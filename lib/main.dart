@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'education_page.dart';
 import 'features/submission/submission_page.dart';
 import 'features/schedule/schedule_page.dart';
+import 'features/location/location_page.dart';
 
 void main() => runApp(const KelolaKitaApp());
 
@@ -84,6 +85,7 @@ class _AppShellState extends State<_AppShell> {
           icon: Icon(Icons.menu_book_outlined),
           label: 'Edukasi',
         ),
+        NavigationDestination(icon: Icon(Icons.add_location), label: "Lokasi"),
       ],
     ),
   );

@@ -50,10 +50,7 @@ class SubmissionPage extends StatelessWidget {
                 color: colors.secondaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.person_outline,
-                color: colors.onSurface,
-              ),
+              child: Icon(Icons.person_outline, color: colors.onSurface),
             ),
           ],
         ),
@@ -66,17 +63,11 @@ class SubmissionPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: const [
               Expanded(
-                child: _StatCard(
-                  count: '02',
-                  label: 'Total pengajuan',
-                ),
+                child: _StatCard(count: '02', label: 'Total pengajuan'),
               ),
               SizedBox(width: 16),
               Expanded(
-                child: _StatCard(
-                  count: '01',
-                  label: 'Menunggu\npemeriksaan',
-                ),
+                child: _StatCard(count: '01', label: 'Menunggu\npemeriksaan'),
               ),
             ],
           ),
@@ -127,10 +118,7 @@ class SubmissionPage extends StatelessWidget {
             ),
             child: const Text(
               'Ajukan barang lain',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
             ),
           ),
         ),
@@ -140,10 +128,7 @@ class SubmissionPage extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.count,
-    required this.label,
-  });
+  const _StatCard({required this.count, required this.label});
 
   final String count;
   final String label;
@@ -218,11 +203,7 @@ class _SubmissionItemCard extends StatelessWidget {
                   color: colors.secondaryContainer,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  icon,
-                  color: colors.onSurface,
-                  size: 26,
-                ),
+                child: Icon(icon, color: colors.onSurface, size: 26),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -255,10 +236,7 @@ class _SubmissionItemCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                color: colors.onSurfaceVariant,
-              ),
+              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
             ],
           ),
         ),
