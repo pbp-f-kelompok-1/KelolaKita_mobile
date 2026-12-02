@@ -65,7 +65,8 @@ class _AppShellState extends State<_AppShell> {
         0 => const Center(child: Text('KelolaKita')),
         1 => const SubmissionPage(),
         2 => const SchedulePage(),
-        _ => const EducationPage(),
+        3 => const EducationPage(),
+        _ => const LocationPage(),
       },
     ),
     bottomNavigationBar: NavigationBar(
