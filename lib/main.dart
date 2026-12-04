@@ -63,10 +63,10 @@ class _AppShellState extends State<_AppShell> {
     body: SafeArea(
       child: switch (selected) {
         0 => const Center(child: Text('KelolaKita')),
-        1 => const SubmissionPage(),
-        2 => const SchedulePage(),
-        3 => const EducationPage(),
-        _ => const LocationPage(),
+        1 => const LocationPage(),
+        2 => const SubmissionPage(),
+        3 => const SchedulePage(),
+        _ => const EducationPage(),
       },
     ),
     bottomNavigationBar: NavigationBar(
@@ -77,6 +77,7 @@ class _AppShellState extends State<_AppShell> {
           icon: Icon(Icons.home_outlined),
           label: 'Beranda',
         ),
+        NavigationDestination(icon: Icon(Icons.add_location), label: "Lokasi"),
         NavigationDestination(icon: _AddNavigationIcon(), label: 'Ajukan'),
         NavigationDestination(
           icon: Icon(Icons.event_outlined),
@@ -86,7 +87,6 @@ class _AppShellState extends State<_AppShell> {
           icon: Icon(Icons.menu_book_outlined),
           label: 'Edukasi',
         ),
-        NavigationDestination(icon: Icon(Icons.add_location), label: "Lokasi"),
       ],
     ),
   );

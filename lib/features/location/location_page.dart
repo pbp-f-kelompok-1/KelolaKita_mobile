@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'location_form_page.dart';
 
 class LocationPage extends StatefulWidget {
   const LocationPage({super.key});
@@ -10,21 +15,123 @@ class LocationPage extends StatefulWidget {
   State<LocationPage> createState() => _LocationPageState();
 }
 
+class _DropPoint {
+  final String name;
+  final String area;
+  final String address;
+  final String description;
+  final String distance;
+  final String openUntil;
+  final DropPointType type;
+  final LatLng location;
+
+  const _DropPoint({
+    required this.name,
+    required this.area,
+    required this.address,
+    required this.description,
+    required this.distance,
+    required this.openUntil,
+    required this.type,
+    required this.location,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'area': area,
+    'address': address,
+    'description': description,
+    'distance': distance,
+    'openUntil': openUntil,
+    'type': type.name,
+    'lat': location.latitude,
+    'lng': location.longitude,
+  };
+
+  factory _DropPoint.fromJson(Map<String, dynamic> json) => _DropPoint(
+    name: json['name'] as String,
+    area: json['area'] as String,
+    address: json['address'] as String? ?? '',
+    description: json['description'] as String? ?? '',
+    distance: json['distance'] as String,
+    openUntil: json['openUntil'] as String,
+    type: DropPointType.values.firstWhere(
+      (t) => t.name == json['type'],
+      orElse: () => DropPointType.bankSampah,
+    ),
+    location: LatLng(
+      (json['lat'] as num).toDouble(),
+      (json['lng'] as num).toDouble(),
+    ),
+  );
+}
+
 class _LocationPageState extends State<LocationPage> {
+  static const _prefsKey = 'nearby_points_v2';
+
   final MapController _mapController = MapController();
+
   LatLng? _currentPosition;
   bool _loading = true;
   String? _error;
 
+  final List<_DropPoint> _nearbyPoints = [
+    const _DropPoint(
+      name: 'Bank Sampah Melati',
+      area: 'Tebet',
+      address: 'Jl. Tebet Raya No. 12, Jakarta Selatan',
+      description: 'Menerima sampah plastik, kertas, dan logam.',
+      distance: '850 m',
+      openUntil: '16.00',
+      type: DropPointType.bankSampah,
+      location: LatLng(-6.2297, 106.8508),
+    ),
+    const _DropPoint(
+      name: 'Bank Sampah Cempaka',
+      area: 'Pancoran, Jakarta Selatan',
+      address: 'Jl. Cempaka No. 5, Pancoran, Jakarta Selatan',
+      description: 'Setoran sampah terpilah setiap hari kerja.',
+      distance: '1.2 km',
+      openUntil: '15.00',
+      type: DropPointType.bankSampah,
+      location: LatLng(-6.2441, 106.8470),
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
+    _loadSavedPoints();
     _determinePosition();
+  }
+
+  Future<void> _loadSavedPoints() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_prefsKey);
+    if (raw == null) return;
+
+    try {
+      final list = (jsonDecode(raw) as List)
+          .map((e) => _DropPoint.fromJson(e as Map<String, dynamic>))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _nearbyPoints
+          ..clear()
+          ..addAll(list);
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _savePoints() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = jsonEncode(_nearbyPoints.map((p) => p.toJson()).toList());
+    await prefs.setString(_prefsKey, raw);
   }
 
   Future<void> _determinePosition() async {
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         setState(() {
           _error = 'Location services are disabled.';
@@ -66,59 +173,282 @@ class _LocationPageState extends State<LocationPage> {
     }
   }
 
+  Future<void> _openAddForm() async {
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(builder: (_) => const LocationFormPage()),
+    );
+
+    if (result == null) return;
+
+    final newLocation = result['location'] as LatLng;
+    final distanceLabel = _formatDistance(newLocation);
+
+    final newPoint = _DropPoint(
+      name: result['name'] as String,
+      area: result['area'] as String,
+      address: result['address'] as String? ?? '',
+      description: result['description'] as String? ?? '',
+      openUntil: (result['openUntil'] as String?)?.isNotEmpty == true
+          ? result['openUntil'] as String
+          : '-',
+      type: result['type'] as DropPointType? ?? DropPointType.bankSampah,
+      distance: distanceLabel,
+      location: newLocation,
+    );
+
+    setState(() {
+      _nearbyPoints.add(newPoint);
+    });
+    await _savePoints();
+
+    _mapController.move(newLocation, 16);
+
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${newPoint.name} ditambahkan')));
+    }
+  }
+
+  Future<void> _openEditForm(_DropPoint point) async {
+    final index = _nearbyPoints.indexOf(point);
+    if (index == -1) return;
+
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => LocationFormPage(
+          initial: {
+            'name': point.name,
+            'area': point.area,
+            'address': point.address,
+            'description': point.description,
+            'openUntil': point.openUntil,
+            'type': point.type,
+            'location': point.location,
+          },
+        ),
+      ),
+    );
+
+    if (result == null) return;
+
+    final newLocation = result['location'] as LatLng;
+    setState(() {
+      _nearbyPoints[index] = _DropPoint(
+        name: result['name'] as String,
+        area: result['area'] as String,
+        address: result['address'] as String? ?? '',
+        description: result['description'] as String? ?? '',
+        openUntil: (result['openUntil'] as String?)?.isNotEmpty == true
+            ? result['openUntil'] as String
+            : '-',
+        type: result['type'] as DropPointType? ?? point.type,
+        distance: _formatDistance(newLocation),
+        location: newLocation,
+      );
+    });
+    await _savePoints();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Perubahan disimpan')));
+    }
+  }
+
+  String _formatDistance(LatLng target) {
+    if (_currentPosition == null) return '-';
+    final meters = Geolocator.distanceBetween(
+      _currentPosition!.latitude,
+      _currentPosition!.longitude,
+      target.latitude,
+      target.longitude,
+    );
+    if (meters < 1000) {
+      return '${meters.round()} m';
+    }
+    return '${(meters / 1000).toStringAsFixed(1)} km';
+  }
+
+  void _showDetail(_DropPoint point) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        final theme = Theme.of(context);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            20 + MediaQuery.of(context).viewInsets.bottom,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(point.type.icon, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    point.type.label,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                point.name,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                point.address.isNotEmpty ? point.address : point.area,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (point.description.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(point.description, style: theme.textTheme.bodyMedium),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Icon(
+                    Icons.access_time,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text('Buka sampai ${point.openUntil}'),
+                  const SizedBox(width: 16),
+                  Icon(
+                    Icons.place_outlined,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(point.distance),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _openEditForm(point);
+                      },
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        _mapController.move(point.location, 16);
+                      },
+                      icon: const Icon(Icons.center_focus_strong_outlined),
+                      label: const Text('Fokuskan'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(_error!, textAlign: TextAlign.center),
-        ),
-      );
-    }
-
-    final center =
-        _currentPosition ??
-        const LatLng(-6.2088, 106.8456); // fallback: Jakarta
+    final theme = Theme.of(context);
+    final center = _currentPosition ?? const LatLng(-6.2088, 106.8456);
 
     return Scaffold(
-      body: FlutterMap(
-        mapController: _mapController,
-        options: MapOptions(initialCenter: center, initialZoom: 16),
-        children: [
-          TileLayer(
-            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-            userAgentPackageName:
-                'com.yourcompany.kelolakita', // use your actual app id
-          ),
-          if (_currentPosition != null)
-            MarkerLayer(
-              markers: [
-                Marker(
-                  point: _currentPosition!,
-                  width: 48,
-                  height: 48,
-                  child: const Icon(
-                    Icons.location_on,
-                    color: Colors.red,
-                    size: 40,
+      appBar: AppBar(title: const Text('Titik setoran')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _openAddForm,
+        icon: const Icon(Icons.add_location_alt_outlined),
+        label: const Text('Tambah lokasi'),
+      ),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            if (_loading)
+              const Center(child: CircularProgressIndicator())
+            else if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                   ),
                 ),
-              ],
-            ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          if (_currentPosition != null) {
-            _mapController.move(_currentPosition!, 16);
-          }
-        },
-        child: const Icon(Icons.my_location),
+              )
+            else
+              FlutterMap(
+                mapController: _mapController,
+                options: MapOptions(
+                  initialCenter: center,
+                  initialZoom: 15,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+                  ),
+                ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.yourcompany.kelolakita',
+                  ),
+                  MarkerLayer(
+                    markers: [
+                      if (_currentPosition != null)
+                        Marker(
+                          point: _currentPosition!,
+                          width: 40,
+                          height: 40,
+                          child: Icon(
+                            Icons.my_location,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      for (final point in _nearbyPoints)
+                        Marker(
+                          point: point.location,
+                          width: 40,
+                          height: 40,
+                          child: GestureDetector(
+                            onTap: () => _showDetail(point),
+                            child: Icon(
+                              point.type.icon,
+                              color: Colors.redAccent,
+                              size: 32,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
