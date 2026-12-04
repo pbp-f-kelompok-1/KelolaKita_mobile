@@ -76,28 +76,7 @@ class _LocationPageState extends State<LocationPage> {
   String? _error;
   int? _selectedIndex;
 
-  final List<_DropPoint> _nearbyPoints = [
-    const _DropPoint(
-      name: 'Bank Sampah Melati',
-      area: 'Tebet',
-      address: 'Jl. Tebet Raya No. 12, Jakarta Selatan',
-      description: 'Menerima sampah plastik, kertas, dan logam.',
-      distance: '850 m',
-      openUntil: '16.00',
-      type: DropPointType.bankSampah,
-      location: LatLng(-6.2297, 106.8508),
-    ),
-    const _DropPoint(
-      name: 'Bank Sampah Cempaka',
-      area: 'Pancoran, Jakarta Selatan',
-      address: 'Jl. Cempaka No. 5, Pancoran, Jakarta Selatan',
-      description: 'Setoran sampah terpilah setiap hari kerja.',
-      distance: '1.2 km',
-      openUntil: '15.00',
-      type: DropPointType.bankSampah,
-      location: LatLng(-6.2441, 106.8470),
-    ),
-  ];
+  final List<_DropPoint> _nearbyPoints = [];
 
   @override
   void initState() {
@@ -277,6 +256,49 @@ class _LocationPageState extends State<LocationPage> {
     final point = _nearbyPoints[index];
     setState(() => _selectedIndex = index);
     _mapController.move(point.location, 16);
+  }
+
+  Future<void> _confirmDelete(int index) async {
+    final point = _nearbyPoints[index];
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus titik setoran?'),
+        content: Text('"${point.name}" akan dihapus secara permanen.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() {
+      _nearbyPoints.removeAt(index);
+      if (_selectedIndex == index) {
+        _selectedIndex = null;
+      } else if (_selectedIndex != null && _selectedIndex! > index) {
+        _selectedIndex = _selectedIndex! - 1;
+      }
+    });
+    await _savePoints();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('${point.name} dihapus')));
+    }
   }
 
   @override
@@ -483,9 +505,11 @@ class _LocationPageState extends State<LocationPage> {
                   ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                color: theme.colorScheme.onSurfaceVariant,
+              IconButton(
+                onPressed: () => _confirmDelete(index),
+                icon: const Icon(Icons.delete_outline),
+                color: theme.colorScheme.error,
+                tooltip: 'Hapus',
               ),
             ],
           ),
