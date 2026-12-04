@@ -74,6 +74,7 @@ class _LocationPageState extends State<LocationPage> {
   LatLng? _currentPosition;
   bool _loading = true;
   String? _error;
+  int? _selectedIndex;
 
   final List<_DropPoint> _nearbyPoints = [
     const _DropPoint(
@@ -198,6 +199,7 @@ class _LocationPageState extends State<LocationPage> {
 
     setState(() {
       _nearbyPoints.add(newPoint);
+      _selectedIndex = _nearbyPoints.length - 1;
     });
     await _savePoints();
 
@@ -210,9 +212,8 @@ class _LocationPageState extends State<LocationPage> {
     }
   }
 
-  Future<void> _openEditForm(_DropPoint point) async {
-    final index = _nearbyPoints.indexOf(point);
-    if (index == -1) return;
+  Future<void> _openEditForm(int index) async {
+    final point = _nearbyPoints[index];
 
     final result = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(
@@ -246,8 +247,11 @@ class _LocationPageState extends State<LocationPage> {
         distance: _formatDistance(newLocation),
         location: newLocation,
       );
+      _selectedIndex = index;
     });
     await _savePoints();
+
+    _mapController.move(newLocation, 16);
 
     if (mounted) {
       ScaffoldMessenger.of(context)
@@ -269,108 +273,10 @@ class _LocationPageState extends State<LocationPage> {
     return '${(meters / 1000).toStringAsFixed(1)} km';
   }
 
-  void _showDetail(_DropPoint point) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) {
-        final theme = Theme.of(context);
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            20,
-            20,
-            20 + MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(point.type.icon, color: theme.colorScheme.primary),
-                  const SizedBox(width: 8),
-                  Text(
-                    point.type.label,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                point.name,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                point.address.isNotEmpty ? point.address : point.area,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (point.description.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                Text(point.description, style: theme.textTheme.bodyMedium),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Icon(
-                    Icons.access_time,
-                    size: 18,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Text('Buka sampai ${point.openUntil}'),
-                  const SizedBox(width: 16),
-                  Icon(
-                    Icons.place_outlined,
-                    size: 18,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(point.distance),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        _openEditForm(point);
-                      },
-                      icon: const Icon(Icons.edit_outlined),
-                      label: const Text('Edit'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        _mapController.move(point.location, 16);
-                      },
-                      icon: const Icon(Icons.center_focus_strong_outlined),
-                      label: const Text('Fokuskan'),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  void _goToPoint(int index) {
+    final point = _nearbyPoints[index];
+    setState(() => _selectedIndex = index);
+    _mapController.move(point.location, 16);
   }
 
   @override
@@ -386,68 +292,203 @@ class _LocationPageState extends State<LocationPage> {
         label: const Text('Tambah lokasi'),
       ),
       body: SafeArea(
-        child: Stack(
+        child: Column(
           children: [
-            if (_loading)
-              const Center(child: CircularProgressIndicator())
-            else if (_error != null)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: Text(
-                    _error!,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-                  ),
-                ),
-              )
-            else
-              FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: center,
-                  initialZoom: 15,
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
-                  ),
-                ),
+            SizedBox(
+              height: 280,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.yourcompany.kelolakita',
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      if (_currentPosition != null)
-                        Marker(
-                          point: _currentPosition!,
-                          width: 40,
-                          height: 40,
-                          child: Icon(
-                            Icons.my_location,
-                            color: theme.colorScheme.primary,
+                  if (_loading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                      for (final point in _nearbyPoints)
-                        Marker(
-                          point: point.location,
-                          width: 40,
-                          height: 40,
-                          child: GestureDetector(
-                            onTap: () => _showDetail(point),
-                            child: Icon(
-                              point.type.icon,
-                              color: Colors.redAccent,
-                              size: 32,
+                      ),
+                    )
+                  else
+                    FlutterMap(
+                      mapController: _mapController,
+                      options: MapOptions(
+                        initialCenter: center,
+                        initialZoom: 15,
+                        interactionOptions: const InteractionOptions(
+                          flags:
+                              InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+                        ),
+                      ),
+                      children: [
+                        TileLayer(
+                          urlTemplate:
+                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                          userAgentPackageName: 'com.yourcompany.kelolakita',
+                        ),
+                        MarkerLayer(
+                          markers: [
+                            if (_currentPosition != null)
+                              Marker(
+                                point: _currentPosition!,
+                                width: 40,
+                                height: 40,
+                                child: Icon(
+                                  Icons.my_location,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            for (var i = 0; i < _nearbyPoints.length; i++)
+                              Marker(
+                                point: _nearbyPoints[i].location,
+                                width: 40,
+                                height: 40,
+                                child: GestureDetector(
+                                  onTap: () => _goToPoint(i),
+                                  child: Icon(
+                                    _nearbyPoints[i].type.icon,
+                                    color: _selectedIndex == i
+                                        ? theme.colorScheme.primary
+                                        : Colors.redAccent,
+                                    size: 32,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: _nearbyPoints.isEmpty
+                  ? Center(
+                      child: Text(
+                        'Belum ada titik setoran. Tekan tombol di bawah untuk menambahkan.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
+                      itemCount: _nearbyPoints.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (context, index) =>
+                          _buildPointCard(theme, index),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPointCard(ThemeData theme, int index) {
+    final point = _nearbyPoints[index];
+    final selected = _selectedIndex == index;
+
+    return Card(
+      color: selected ? theme.colorScheme.primaryContainer : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(24),
+        onTap: () => _goToPoint(index),
+        onLongPress: () => _openEditForm(index),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  point.type.icon,
+                  color: theme.colorScheme.onSecondaryContainer,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            point.name,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            point.type.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onPrimaryContainer,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      point.address.isNotEmpty
+                          ? '${point.address} · ${point.distance}'
+                          : '${point.area} · ${point.distance}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (point.description.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        point.description,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      'Buka sampai ${point.openUntil}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-          ],
+              Icon(
+                Icons.chevron_right,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
         ),
       ),
     );
