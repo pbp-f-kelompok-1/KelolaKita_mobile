@@ -10,6 +10,7 @@ import 'event_detail_page.dart';
 import 'event_list_page.dart';
 import 'partner_list_page.dart';
 import 'widgets/education_widgets.dart';
+import 'widgets/staff_login_sheet.dart';
 
 class _HubSnapshot {
   const _HubSnapshot({
@@ -38,6 +39,7 @@ class _EducationPageState extends State<EducationPage> {
   late final EducationApi _api;
   late final bool _ownsApi;
   late Future<_HubSnapshot> _hubFuture;
+  bool _checkingStaff = false;
 
   @override
   void initState() {
@@ -132,10 +134,35 @@ class _EducationPageState extends State<EducationPage> {
     );
   }
 
-  void _showPendingFeature(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _openManageFlow() async {
+    if (_checkingStaff) return;
+    setState(() => _checkingStaff = true);
+    var authorized = false;
+    try {
+      final status = await _api.checkStaffStatus();
+      authorized = status.isStaff;
+    } on EducationApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _checkingStaff = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    } catch (_) {
+      authorized = false;
+    }
+
+    if (!mounted) return;
+    setState(() => _checkingStaff = false);
+    if (!authorized) {
+      authorized = await showStaffLoginSheet(context, _api);
+    }
+    if (!mounted || !authorized) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Sesi pengelola terverifikasi. Membuka panel kelola...'),
+      ),
+    );
   }
 
   @override
@@ -181,8 +208,7 @@ class _EducationPageState extends State<EducationPage> {
                   ),
                   const SizedBox(width: 12),
                   OutlinedButton.icon(
-                    onPressed: () =>
-                        _showPendingFeature('Panel kelola pengelola segera hadir.'),
+                    onPressed: _checkingStaff ? null : _openManageFlow,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: EduColors.lime,
                       side: const BorderSide(color: EduColors.line),
