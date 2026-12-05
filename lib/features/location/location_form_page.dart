@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 
 enum DropPointType {
   komunitas,
@@ -54,6 +57,7 @@ class _LocationFormPageState extends State<LocationFormPage> {
 
   LatLng _pickedLocation = const LatLng(-6.2088, 106.8456);
   bool _loadingLocation = false;
+  bool _loadingAddress = false;
   String? _locationError;
 
   @override
@@ -73,6 +77,72 @@ class _LocationFormPageState extends State<LocationFormPage> {
       _pickedLocation = i!['location'] as LatLng;
     } else {
       _useCurrentLocation(silent: true);
+    }
+  }
+
+  Future<void> _reverseGeocode(LatLng point) async {
+    setState(() => _loadingAddress = true);
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/reverse'
+        '?format=jsonv2&lat=${point.latitude}&lon=${point.longitude}'
+        '&addressdetails=1&accept-language=id',
+      );
+
+      final response = await http
+          .get(
+            uri,
+            headers: {
+              'User-Agent': 'com.yourcompany.kelolakita (kontak@contoh.com)',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode != 200) return;
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final address = data['address'] as Map<String, dynamic>?;
+
+      String? str(String key) {
+        final v = address?[key];
+        return (v is String && v.trim().isNotEmpty) ? v.trim() : null;
+      }
+
+      final streetLine = [
+        str('house_number'),
+        str('road'),
+      ].whereType<String>().join(' ');
+      final suburb = str('suburb') ?? str('village') ?? str('neighbourhood');
+      final city = str('city') ?? str('town') ?? str('county');
+      final state = str('state');
+
+      final addressParts = [
+        streetLine,
+        suburb,
+      ].whereType<String>().where((s) => s.trim().isNotEmpty).toList();
+
+      final builtAddress = addressParts.isNotEmpty
+          ? addressParts.join(', ')
+          : (data['display_name'] as String?);
+
+      final areaParts = [
+        city,
+        state,
+      ].whereType<String>().where((s) => s.trim().isNotEmpty).toList();
+      final builtArea = areaParts.join(', ');
+
+      if (!mounted) return;
+      setState(() {
+        if (builtAddress != null && builtAddress.trim().isNotEmpty) {
+          _addressController.text = builtAddress.trim();
+        }
+        if (builtArea.isNotEmpty && _areaController.text.trim().isEmpty) {
+          _areaController.text = builtArea;
+        }
+      });
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _loadingAddress = false);
     }
   }
 
@@ -115,6 +185,7 @@ class _LocationFormPageState extends State<LocationFormPage> {
         _loadingLocation = false;
       });
       _mapController.move(newLocation, 16);
+      _reverseGeocode(newLocation);
     } catch (e) {
       setState(() {
         _locationError = silent ? null : e.toString();
@@ -125,6 +196,7 @@ class _LocationFormPageState extends State<LocationFormPage> {
 
   void _onMapTap(TapPosition tapPosition, LatLng point) {
     setState(() => _pickedLocation = point);
+    _reverseGeocode(point);
   }
 
   void _save() {
@@ -205,10 +277,21 @@ class _LocationFormPageState extends State<LocationFormPage> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _addressController,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: 'Alamat lengkap',
                 hintText: 'Contoh: Jl. Tebet Raya No. 10, RT 05/RW 02',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
+                suffixIcon: _loadingAddress
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : null,
+                helperText: 'Terisi otomatis saat memilih lokasi di peta.',
               ),
               maxLines: 2,
               validator: (value) => (value == null || value.trim().isEmpty)
