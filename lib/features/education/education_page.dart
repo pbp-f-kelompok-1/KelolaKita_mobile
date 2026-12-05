@@ -322,6 +322,13 @@ class _EducationPageState extends State<EducationPage> {
                       ),
                     ),
                 ],
+                const SizedBox(height: 20),
+                const EduSectionHeader(
+                  title: 'Produk guna ulang',
+                  subtitle: 'Alternatif ramah lingkungan untuk aktivitas harian.',
+                ),
+                const SizedBox(height: 12),
+                _ReusableProductsCarousel(api: _api),
               ],
             ],
           );
@@ -766,6 +773,92 @@ class _PartnerPreviewTile extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ReusableProductsCarousel extends StatelessWidget {
+  const _ReusableProductsCarousel({required this.api});
+
+  final EducationApi api;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 268,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: kReusableProducts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final product = kReusableProducts[index];
+          return SizedBox(
+            width: 224,
+            child: Card(
+              color: EduColors.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(EduRadii.card),
+                side: const BorderSide(color: EduColors.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: 118,
+                    child: EduNetworkImage(
+                      url: api.staticAssetUrl(product.imagePath),
+                      fallbackIcon: Icons.eco_outlined,
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            product.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: EduColors.text,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            product.summary,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: EduColors.muted,
+                              height: 1.35,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            product.impactNote,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: EduColors.lime,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
