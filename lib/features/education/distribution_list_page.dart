@@ -83,11 +83,7 @@ class _DistributionListPageState extends State<DistributionListPage> {
   Widget build(BuildContext context) {
     final stats = _stats;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Penyaluran'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar('Penyaluran'),
       body: RefreshIndicator(
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,

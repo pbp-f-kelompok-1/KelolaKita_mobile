@@ -115,11 +115,7 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Ubah Artikel' : 'Tulis Artikel'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar(_isEditing ? 'Ubah Artikel' : 'Tulis Artikel'),
       body: Form(
         key: _formKey,
         child: ListView(

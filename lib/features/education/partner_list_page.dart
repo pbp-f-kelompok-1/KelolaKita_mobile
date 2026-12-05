@@ -238,11 +238,7 @@ class _PartnerListPageState extends State<PartnerListPage> {
         _selectedCategory.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Mitra Penyaluran'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar('Mitra Penyaluran'),
       body: RefreshIndicator(
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,

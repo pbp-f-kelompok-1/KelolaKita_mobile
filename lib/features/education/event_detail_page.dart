@@ -24,11 +24,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Agenda'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar('Agenda'),
       body: FutureBuilder<EducationEvent>(
         future: _detailFuture,
         builder: (context, snapshot) {

@@ -57,14 +57,54 @@ ButtonStyle eduSecondaryButtonStyle() => OutlinedButton.styleFrom(
   textStyle: const TextStyle(fontWeight: FontWeight.w600),
 );
 
+AppBar eduAppBar(
+  String title, {
+  List<Widget>? actions,
+  PreferredSizeWidget? bottom,
+}) => AppBar(
+  title: Text(title),
+  centerTitle: false,
+  titleSpacing: 4,
+  backgroundColor: EduColors.page,
+  foregroundColor: EduColors.text,
+  surfaceTintColor: Colors.transparent,
+  scrolledUnderElevation: 0,
+  elevation: 0,
+  titleTextStyle: const TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
+    color: EduColors.text,
+  ),
+  iconTheme: const IconThemeData(color: EduColors.text, size: 22),
+  actions: actions,
+  bottom:
+      bottom ??
+      PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Divider(
+          height: 1,
+          thickness: 1,
+          color: EduColors.line.withValues(alpha: 0.45),
+        ),
+      ),
+);
+
 InputDecoration eduInputDecoration(String label, {String? hint}) =>
     InputDecoration(
       labelText: label,
       hintText: hint,
       filled: true,
       fillColor: EduColors.surface,
-      labelStyle: const TextStyle(color: EduColors.muted),
-      hintStyle: const TextStyle(color: EduColors.control),
+      labelStyle: const TextStyle(
+        color: EduColors.muted,
+        fontWeight: FontWeight.w500,
+      ),
+      hintStyle: const TextStyle(
+        color: EduColors.control,
+        fontWeight: FontWeight.w400,
+      ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(EduRadii.inner),
         borderSide: const BorderSide(color: EduColors.line),

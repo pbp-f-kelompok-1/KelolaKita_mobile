@@ -172,11 +172,7 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Ubah Penyaluran' : 'Tambah Penyaluran'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar(_isEditing ? 'Ubah Penyaluran' : 'Tambah Penyaluran'),
       body: Form(
         key: _formKey,
         child: ListView(

@@ -88,11 +88,7 @@ class _EventListPageState extends State<EventListPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Agenda Komunitas'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar('Agenda Komunitas'),
       body: RefreshIndicator(
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,

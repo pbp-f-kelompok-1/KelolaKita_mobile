@@ -375,6 +375,10 @@ void main() {
     await tester.pumpWidget(_wrap(ArticleListPage(api: api)));
     await tester.pumpAndSettle();
 
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.centerTitle, isFalse);
+    expect(appBar.titleTextStyle?.fontWeight, FontWeight.w700);
+
     expect(find.text('Panduan Memilah Plastik'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Muat lebih banyak'),

@@ -117,11 +117,7 @@ class _ArticleListPageState extends State<ArticleListPage> {
         _searchController.text.trim().isNotEmpty || _selectedCategory.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Artikel Edukasi'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar('Artikel Edukasi'),
       body: RefreshIndicator(
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,

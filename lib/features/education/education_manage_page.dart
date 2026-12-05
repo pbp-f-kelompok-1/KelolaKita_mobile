@@ -217,10 +217,8 @@ class _EducationManagePageState extends State<EducationManagePage> {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Pusat Edukasi'),
-          backgroundColor: EduColors.page,
-          surfaceTintColor: Colors.transparent,
+        appBar: eduAppBar(
+          'Pusat Edukasi',
           actions: [
             TextButton.icon(
               onPressed: _signingOut ? null : _logout,

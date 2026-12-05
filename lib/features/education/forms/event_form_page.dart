@@ -164,11 +164,7 @@ class _EventFormPageState extends State<EventFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEditing ? 'Ubah Agenda' : 'Tambah Agenda'),
-        backgroundColor: EduColors.page,
-        surfaceTintColor: Colors.transparent,
-      ),
+      appBar: eduAppBar(_isEditing ? 'Ubah Agenda' : 'Tambah Agenda'),
       body: Form(
         key: _formKey,
         child: ListView(
