@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'article_detail_page.dart';
 import 'article_list_page.dart';
+import 'distribution_list_page.dart';
 import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
@@ -110,6 +111,14 @@ class _EducationPageState extends State<EducationPage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EventDetailPage(event: event, api: _api),
+      ),
+    );
+  }
+
+  void _openDistributionList() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DistributionListPage(api: _api),
       ),
     );
   }
@@ -247,8 +256,7 @@ class _EducationPageState extends State<EducationPage> {
                 _QuickNavGrid(
                   onOpenArticles: _openArticleCatalog,
                   onOpenEvents: _openEventList,
-                  onOpenDistributions: () =>
-                      _showPendingFeature('Catatan penyaluran segera dibuka.'),
+                  onOpenDistributions: _openDistributionList,
                   onOpenPartners: () =>
                       _showPendingFeature('Direktori mitra segera dibuka.'),
                 ),
@@ -306,8 +314,7 @@ class _EducationPageState extends State<EducationPage> {
                 EduSectionHeader(
                   title: 'Catatan penyaluran terbaru',
                   actionLabel: 'Semua',
-                  onAction: () =>
-                      _showPendingFeature('Catatan penyaluran segera dibuka.'),
+                  onAction: _openDistributionList,
                 ),
                 const SizedBox(height: 10),
                 if (data.distributions.page.results.isEmpty)
