@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'article_detail_page.dart';
 import 'article_list_page.dart';
 import 'education_api.dart';
 import 'education_models.dart';
@@ -82,7 +83,7 @@ class _EducationPageState extends State<EducationPage> {
   void _openArticle(EducationArticle article) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => _ArticlePage(article: article, api: _api),
+        builder: (_) => ArticleDetailPage(article: article, api: _api),
       ),
     );
   }
@@ -90,10 +91,7 @@ class _EducationPageState extends State<EducationPage> {
   void _openArticleCatalog() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ArticleListPage(
-          api: _api,
-          onSelectArticle: _openArticle,
-        ),
+        builder: (_) => ArticleListPage(api: _api),
       ),
     );
   }
@@ -869,58 +867,6 @@ class _ReusableProductsCarousel extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-class _ArticlePage extends StatefulWidget {
-  const _ArticlePage({required this.article, required this.api});
-
-  final EducationArticle article;
-  final EducationApi api;
-
-  @override
-  State<_ArticlePage> createState() => _ArticlePageState();
-}
-
-class _ArticlePageState extends State<_ArticlePage> {
-  late Future<EducationArticle> _detailFuture = widget.api.fetchArticleDetail(
-    widget.article.slug,
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Artikel')),
-      body: FutureBuilder<EducationArticle>(
-        future: _detailFuture,
-        builder: (context, snapshot) => ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              widget.article.title,
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 16),
-            if (snapshot.connectionState != ConnectionState.done)
-              const Center(
-                child: CircularProgressIndicator(
-                  semanticsLabel: 'Memuat artikel',
-                ),
-              )
-            else if (snapshot.hasData)
-              Text(snapshot.data!.body)
-            else
-              EduErrorState(
-                onRetry: () => setState(
-                  () => _detailFuture = widget.api.fetchArticleDetail(
-                    widget.article.slug,
-                  ),
-                ),
-              ),
-          ],
-        ),
       ),
     );
   }

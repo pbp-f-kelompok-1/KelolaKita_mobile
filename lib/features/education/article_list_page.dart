@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'article_detail_page.dart';
 import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
@@ -219,7 +220,20 @@ class _ArticleListPageState extends State<ArticleListPage> {
               for (final article in _articles) ...[
                 _ArticleCatalogCard(
                   article: article,
-                  onTap: () => widget.onSelectArticle?.call(article),
+                  onTap: () {
+                    if (widget.onSelectArticle != null) {
+                      widget.onSelectArticle!(article);
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ArticleDetailPage(
+                            article: article,
+                            api: widget.api,
+                          ),
+                        ),
+                      );
+                    }
+                  },
                 ),
                 const SizedBox(height: 12),
               ],
