@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
+import 'forms/article_form_page.dart';
 import 'widgets/education_widgets.dart';
 
 class EducationManagePage extends StatefulWidget {
@@ -155,6 +156,26 @@ class _EducationManagePageState extends State<EducationManagePage> {
     ).showSnackBar(SnackBar(content: Text('$label segera tersedia.')));
   }
 
+  Future<void> _openArticleForm([EducationArticle? article]) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ArticleFormPage(api: widget.api, article: article),
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            article == null
+                ? 'Artikel berhasil disimpan.'
+                : 'Artikel berhasil diperbarui.',
+          ),
+        ),
+      );
+      _loadTab(_articles, () => widget.api.fetchManageArticles());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -195,7 +216,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
               emptyIcon: Icons.menu_book_outlined,
               emptyTitle: 'Belum ada artikel',
               emptySubtitle: 'Tambahkan panduan edukasi pertama.',
-              onAdd: () => _showFormPending('Formulir artikel'),
+              onAdd: () => _openArticleForm(),
               onRefresh: () =>
                   _loadTab(_articles, () => widget.api.fetchManageArticles()),
               onLoadMore: () => _loadMoreTab(
@@ -210,7 +231,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
                       '${article.categoryLabel} · ${article.readMinutes} menit baca',
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
-                  onEdit: () => _showFormPending('Ubah artikel'),
+                  onEdit: () => _openArticleForm(article),
                   onDelete: article.id == null
                       ? null
                       : () => _confirmAndDelete(
