@@ -1,0 +1,406 @@
+import 'package:flutter/material.dart';
+
+import '../education_theme.dart';
+
+const List<String> _idMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+String eduMonthShort(DateTime dateTime) =>
+    _idMonths[dateTime.toLocal().month - 1];
+
+String formatEduDate(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  return '${local.day} ${_idMonths[local.month - 1]} ${local.year}';
+}
+
+String formatEduTime(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  return '${_twoDigits(local.hour)}.${_twoDigits(local.minute)}';
+}
+
+String formatEduDateTime(DateTime dateTime) =>
+    '${formatEduDate(dateTime)}, ${formatEduTime(dateTime)} WIB';
+
+String formatEduTimeRange(DateTime start, [DateTime? end]) {
+  final startLabel = formatEduTime(start);
+  if (end == null) return '$startLabel WIB';
+  return '$startLabel–${formatEduTime(end)} WIB';
+}
+
+ButtonStyle eduPrimaryButtonStyle() => FilledButton.styleFrom(
+  backgroundColor: EduColors.primaryButton,
+  foregroundColor: EduColors.onAccent,
+  minimumSize: const Size(48, 48),
+  shape: const StadiumBorder(),
+  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+);
+
+ButtonStyle eduSecondaryButtonStyle() => OutlinedButton.styleFrom(
+  foregroundColor: EduColors.text,
+  side: const BorderSide(color: EduColors.line),
+  minimumSize: const Size(48, 48),
+  shape: const StadiumBorder(),
+  textStyle: const TextStyle(fontWeight: FontWeight.w600),
+);
+
+InputDecoration eduInputDecoration(String label, {String? hint}) =>
+    InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: EduColors.surface,
+      labelStyle: const TextStyle(color: EduColors.muted),
+      hintStyle: const TextStyle(color: EduColors.control),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.lime, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.danger),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.danger, width: 1.5),
+      ),
+    );
+
+class EduSectionHeader extends StatelessWidget {
+  const EduSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: EduColors.text,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: EduColors.muted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              foregroundColor: EduColors.lime,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            child: Text(
+              actionLabel!,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class EduStatusBadge extends StatelessWidget {
+  const EduStatusBadge({
+    super.key,
+    required this.label,
+    this.foreground = EduColors.lime,
+    this.background,
+  });
+
+  final String label;
+  final Color foreground;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: background ?? foreground.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(EduRadii.pill),
+        border: Border.all(color: foreground.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class EduStatCard extends StatelessWidget {
+  const EduStatCard({
+    super.key,
+    required this.value,
+    required this.label,
+    this.onTap,
+  });
+
+  final String value;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: EduColors.lime,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: EduColors.muted,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class EduIconBox extends StatelessWidget {
+  const EduIconBox({
+    super.key,
+    required this.icon,
+    this.size = 48,
+    this.color = EduColors.lime,
+    this.background = EduColors.raised,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, color: color, size: 22),
+    );
+  }
+}
+
+class EduEmptyState extends StatelessWidget {
+  const EduEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            EduIconBox(icon: icon, size: 52),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: EduColors.text,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: EduColors.muted,
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 14),
+              OutlinedButton(
+                onPressed: onAction,
+                style: eduSecondaryButtonStyle(),
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EduErrorState extends StatelessWidget {
+  const EduErrorState({
+    super.key,
+    this.message = 'Konten belum bisa dimuat.',
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const EduIconBox(
+              icon: Icons.wifi_off_rounded,
+              color: EduColors.danger,
+              background: EduColors.dangerSoft,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: EduColors.text),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: onRetry,
+              style: eduPrimaryButtonStyle(),
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EduNetworkImage extends StatelessWidget {
+  const EduNetworkImage({
+    super.key,
+    required this.url,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.fallbackIcon = Icons.menu_book_outlined,
+  });
+
+  final String url;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final IconData fallbackIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fallback() => Container(
+      width: width,
+      height: height,
+      color: EduColors.forest,
+      alignment: Alignment.center,
+      child: Icon(fallbackIcon, color: EduColors.lime, size: 36),
+    );
+
+    if (url.trim().isEmpty) return fallback();
+    return Image.network(
+      url,
+      width: width,
+      height: height,
+      fit: fit,
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+      errorBuilder: (_, _, _) => fallback(),
+    );
+  }
+}
