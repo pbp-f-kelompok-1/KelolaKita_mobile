@@ -119,9 +119,15 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
       appBar: eduAppBar(_isEditing ? 'Ubah Artikel' : 'Tulis Artikel'),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-          children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            padding: eduResponsivePadding(
+              constraints.maxWidth,
+              top: 16,
+              bottom: 32,
+              maxWidth: kEduMaxReadingWidth,
+            ),
+            children: [
             if (_serverError != null) ...[
               Container(
                 padding: const EdgeInsets.all(14),
@@ -257,6 +263,7 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
                   : Text(_isEditing ? 'Simpan perubahan' : 'Simpan artikel'),
             ),
           ],
+        ),
         ),
       ),
     );

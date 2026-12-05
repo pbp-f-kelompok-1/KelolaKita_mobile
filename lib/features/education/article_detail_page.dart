@@ -39,9 +39,15 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
               .where((p) => p.isNotEmpty)
               .toList();
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            children: [
+          return LayoutBuilder(
+            builder: (context, constraints) => ListView(
+              padding: eduResponsivePadding(
+                constraints.maxWidth,
+                top: 12,
+                bottom: 32,
+                maxWidth: kEduMaxReadingWidth,
+              ),
+              children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(EduRadii.card),
                 child: AspectRatio(
@@ -135,7 +141,8 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                   ),
                   if (i < paragraphs.length - 1) const SizedBox(height: 14),
                 ],
-            ],
+              ],
+            ),
           );
         },
       ),

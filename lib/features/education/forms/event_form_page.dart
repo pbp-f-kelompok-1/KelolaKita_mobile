@@ -168,9 +168,15 @@ class _EventFormPageState extends State<EventFormPage> {
       appBar: eduAppBar(_isEditing ? 'Ubah Agenda' : 'Tambah Agenda'),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-          children: [
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            padding: eduResponsivePadding(
+              constraints.maxWidth,
+              top: 16,
+              bottom: 32,
+              maxWidth: kEduMaxReadingWidth,
+            ),
+            children: [
             if (_serverError != null) ...[
               Container(
                 padding: const EdgeInsets.all(14),
@@ -357,6 +363,7 @@ class _EventFormPageState extends State<EventFormPage> {
                   : Text(_isEditing ? 'Simpan perubahan' : 'Simpan agenda'),
             ),
           ],
+        ),
         ),
       ),
     );

@@ -248,6 +248,50 @@ void main() {
         ),
       );
     });
+
+    test('falls back to cached public JSON when offline and throws after clearCache', () async {
+      var failOffline = false;
+      final api = EducationApi(
+        baseUrl: origin,
+        publicClient: MockClient((request) async {
+          if (failOffline) {
+            throw http.ClientException('Network down');
+          }
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'next': null,
+              'previous': null,
+              'results': [
+                {
+                  'slug': 'artikel-cache',
+                  'title': 'Artikel Cache Offline',
+                  'summary': 'Ringkasan cache',
+                  'category': 'panduan',
+                  'category_label': 'Panduan',
+                },
+              ],
+            }),
+            200,
+          );
+        }),
+        authClient: MockClient((_) async => http.Response('{}', 200)),
+      );
+      addTearDown(api.close);
+
+      final initial = await api.fetchArticles();
+      expect(initial.results.single.title, 'Artikel Cache Offline');
+
+      failOffline = true;
+      final cached = await api.fetchArticles();
+      expect(cached.results.single.title, 'Artikel Cache Offline');
+
+      api.clearCache();
+      await expectLater(
+        () => api.fetchArticles(),
+        throwsA(isA<EducationApiException>()),
+      );
+    });
   });
 
   group('EducationApi staff auth & CRUD', () {

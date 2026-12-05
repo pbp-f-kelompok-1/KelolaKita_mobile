@@ -13,6 +13,7 @@ void showPartnerDetailSheet(BuildContext context, EducationPartner partner) {
     context: context,
     backgroundColor: EduColors.surface,
     isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 560),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(EduRadii.card)),
     ),
@@ -244,130 +245,156 @@ class _PartnerListPageState extends State<PartnerListPage> {
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,
         onRefresh: _loadInitial,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            TextField(
-              controller: _searchController,
-              maxLength: 100,
-              textInputAction: TextInputAction.search,
-              style: const TextStyle(color: EduColors.text),
-              onChanged: _onSearchChanged,
-              onSubmitted: (_) {
-                _debounce?.cancel();
-                _loadInitial();
-              },
-              decoration:
-                  eduInputDecoration(
-                    'Cari mitra',
-                    hint: 'Cari nama panti asuhan atau komunitas...',
-                  ).copyWith(
-                    counterText: '',
-                    prefixIcon: const Icon(
-                      LucideIcons.search,
-                      color: EduColors.muted,
-                      size: 18,
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: eduResponsivePadding(
+              constraints.maxWidth,
+              top: 12,
+              bottom: 28,
+            ),
+            children: [
+              TextField(
+                controller: _searchController,
+                maxLength: 100,
+                textInputAction: TextInputAction.search,
+                style: const TextStyle(color: EduColors.text),
+                onChanged: _onSearchChanged,
+                onSubmitted: (_) {
+                  _debounce?.cancel();
+                  _loadInitial();
+                },
+                decoration:
+                    eduInputDecoration(
+                      'Cari mitra',
+                      hint: 'Cari nama panti asuhan atau komunitas...',
+                    ).copyWith(
+                      counterText: '',
+                      prefixIcon: const Icon(
+                        LucideIcons.search,
+                        color: EduColors.muted,
+                        size: 18,
+                      ),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Hapus pencarian',
+                              icon: const Icon(
+                                LucideIcons.x,
+                                color: EduColors.muted,
+                                size: 18,
+                              ),
+                              onPressed: () {
+                                _debounce?.cancel();
+                                _searchController.clear();
+                                _loadInitial();
+                              },
+                            )
+                          : null,
                     ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Hapus pencarian',
-                            icon: const Icon(
-                              LucideIcons.x,
-                              color: EduColors.muted,
-                              size: 18,
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _PartnerFilterChip(
+                    label: 'Semua',
+                    selected: _selectedCategory.isEmpty,
+                    onSelected: () {
+                      setState(() => _selectedCategory = '');
+                      _loadInitial();
+                    },
+                  ),
+                  _PartnerFilterChip(
+                    label: 'Panti Asuhan',
+                    selected: _selectedCategory == 'panti_asuhan',
+                    onSelected: () {
+                      setState(() => _selectedCategory = 'panti_asuhan');
+                      _loadInitial();
+                    },
+                  ),
+                  _PartnerFilterChip(
+                    label: 'Komunitas',
+                    selected: _selectedCategory == 'komunitas',
+                    onSelected: () {
+                      setState(() => _selectedCategory = 'komunitas');
+                      _loadInitial();
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _loading
+                    ? const Padding(
+                        key: ValueKey('loading'),
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: EduColors.primaryButton,
+                            semanticsLabel: 'Memuat daftar mitra',
+                          ),
+                        ),
+                      )
+                    : _errorMessage != null
+                    ? KeyedSubtree(
+                        key: const ValueKey('error'),
+                        child: EduErrorState(
+                          message: _errorMessage!,
+                          onRetry: _loadInitial,
+                        ),
+                      )
+                    : _partners.isEmpty
+                    ? KeyedSubtree(
+                        key: const ValueKey('empty'),
+                        child: EduEmptyState(
+                          icon: LucideIcons.usersRound,
+                          title: 'Mitra tidak ditemukan',
+                          subtitle: hasFilter
+                              ? 'Coba kata kunci atau kategori mitra lain.'
+                              : 'Belum ada mitra penyaluran aktif.',
+                          actionLabel: hasFilter ? 'Reset filter' : null,
+                          onAction: hasFilter ? _resetFilters : null,
+                        ),
+                      )
+                    : Column(
+                        key: const ValueKey('content'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          EduResponsiveGrid(
+                            children: [
+                              for (final partner in _partners)
+                                _PartnerDirectoryCard(
+                                  partner: partner,
+                                  onTap: () =>
+                                      showPartnerDetailSheet(context, partner),
+                                ),
+                            ],
+                          ),
+                          if (_nextUrl != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: OutlinedButton(
+                                onPressed: _loadingMore ? null : _loadMore,
+                                style: eduSecondaryButtonStyle(),
+                                child: _loadingMore
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: EduColors.primaryButton,
+                                        ),
+                                      )
+                                    : const Text('Muat lebih banyak'),
+                              ),
                             ),
-                            onPressed: () {
-                              _debounce?.cancel();
-                              _searchController.clear();
-                              _loadInitial();
-                            },
-                          )
-                        : null,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _PartnerFilterChip(
-                  label: 'Semua',
-                  selected: _selectedCategory.isEmpty,
-                  onSelected: () {
-                    setState(() => _selectedCategory = '');
-                    _loadInitial();
-                  },
-                ),
-                _PartnerFilterChip(
-                  label: 'Panti Asuhan',
-                  selected: _selectedCategory == 'panti_asuhan',
-                  onSelected: () {
-                    setState(() => _selectedCategory = 'panti_asuhan');
-                    _loadInitial();
-                  },
-                ),
-                _PartnerFilterChip(
-                  label: 'Komunitas',
-                  selected: _selectedCategory == 'komunitas',
-                  onSelected: () {
-                    setState(() => _selectedCategory = 'komunitas');
-                    _loadInitial();
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: EduColors.primaryButton,
-                    semanticsLabel: 'Memuat daftar mitra',
-                  ),
-                ),
-              )
-            else if (_errorMessage != null)
-              EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
-            else if (_partners.isEmpty)
-              EduEmptyState(
-                icon: LucideIcons.usersRound,
-                title: 'Mitra tidak ditemukan',
-                subtitle: hasFilter
-                    ? 'Coba kata kunci atau kategori mitra lain.'
-                    : 'Belum ada mitra penyaluran aktif.',
-                actionLabel: hasFilter ? 'Reset filter' : null,
-                onAction: hasFilter ? _resetFilters : null,
-              )
-            else ...[
-              for (final partner in _partners) ...[
-                _PartnerDirectoryCard(
-                  partner: partner,
-                  onTap: () => showPartnerDetailSheet(context, partner),
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (_nextUrl != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: OutlinedButton(
-                    onPressed: _loadingMore ? null : _loadMore,
-                    style: eduSecondaryButtonStyle(),
-                    child: _loadingMore
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: EduColors.primaryButton,
-                            ),
-                          )
-                        : const Text('Muat lebih banyak'),
-                  ),
-                ),
+                        ],
+                      ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );

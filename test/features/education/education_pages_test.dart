@@ -37,6 +37,7 @@ Widget _wrap(Widget child) => MaterialApp(theme: _testTheme(), home: child);
 
 EducationApi _createMockApi({
   bool failPublicOnce = false,
+  bool failDelete = false,
   VoidCallback? onArticleDeleted,
   VoidCallback? onArticleCreated,
 }) {
@@ -283,6 +284,12 @@ EducationApi _createMockApi({
     }
     if (path == '/api/education/manage/articles/1/' &&
         request.method == 'DELETE') {
+      if (failDelete) {
+        return http.Response(
+          jsonEncode({'detail': 'Gagal hapus dari server'}),
+          500,
+        );
+      }
       onArticleDeleted?.call();
       return http.Response('', 204);
     }
@@ -667,5 +674,67 @@ void main() {
       LucideIcons.trees,
     );
     expect(eduPartnerIcon('komunitas', 'Komunitas Warga'), LucideIcons.usersRound);
+  });
+
+  testWidgets('EducationPage and ArticleListPage adapt across mobile and tablet without middot slop', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    final api = _createMockApi();
+    addTearDown(api.close);
+
+    await tester.pumpWidget(_wrap(Scaffold(body: EducationPage(api: api))));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('·'), findsNothing);
+    expect(find.textContaining('•'), findsNothing);
+    expect(find.textContaining('menit baca'), findsNothing);
+
+    tester.view.physicalSize = const Size(1024, 768);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byType(EduResponsiveGrid),
+        matching: find.byType(Wrap),
+      ),
+      findsWidgets,
+    );
+
+    await tester.pumpWidget(_wrap(ArticleListPage(api: api)));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('·'), findsNothing);
+    expect(find.textContaining('•'), findsNothing);
+    expect(find.textContaining('mnt'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(EduResponsiveGrid),
+        matching: find.byType(Wrap),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('EducationManagePage rolls back optimistic delete when API fails', (
+    tester,
+  ) async {
+    final api = _createMockApi(failDelete: true);
+    addTearDown(api.close);
+
+    await tester.pumpWidget(_wrap(EducationManagePage(api: api)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Draf Panduan Baru'), findsOneWidget);
+    await tester.tap(find.text('Hapus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Draf Panduan Baru'), findsOneWidget);
+    expect(find.text('Gagal hapus dari server'), findsOneWidget);
   });
 }

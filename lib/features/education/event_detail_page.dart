@@ -34,9 +34,15 @@ class _EventDetailPageState extends State<EventDetailPage> {
           final isUnsupported404 =
               error is EducationApiException && error.statusCode == 404;
 
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-            children: [
+          return LayoutBuilder(
+            builder: (context, constraints) => ListView(
+              padding: eduResponsivePadding(
+                constraints.maxWidth,
+                top: 12,
+                bottom: 32,
+                maxWidth: kEduMaxReadingWidth,
+              ),
+              children: [
               const Align(
                 alignment: Alignment.centerLeft,
                 child: EduStatusBadge(label: 'Agenda komunitas'),
@@ -192,7 +198,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   }),
                 ),
               ],
-            ],
+              ],
+            ),
           );
         },
       ),

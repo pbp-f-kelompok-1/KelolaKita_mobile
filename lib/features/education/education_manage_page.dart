@@ -88,7 +88,9 @@ class _EducationManagePageState extends State<EducationManagePage> {
     }
   }
 
-  Future<void> _confirmAndDelete({
+  Future<void> _confirmAndDelete<T>({
+    required _TabData<T> state,
+    required T item,
     required String label,
     required Future<void> Function() onDelete,
     required VoidCallback onReload,
@@ -126,6 +128,12 @@ class _EducationManagePageState extends State<EducationManagePage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final originalIndex = state.items.indexOf(item);
+    if (originalIndex >= 0) {
+      setState(() {
+        state.items = List<T>.of(state.items)..removeAt(originalIndex);
+      });
+    }
     try {
       await onDelete();
       if (!mounted) return;
@@ -135,10 +143,24 @@ class _EducationManagePageState extends State<EducationManagePage> {
       onReload();
     } on EducationApiException catch (error) {
       if (!mounted) return;
+      _restoreDeletedItem(state, item, originalIndex);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      if (!mounted) return;
+      _restoreDeletedItem(state, item, originalIndex);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Gagal menghapus data.')));
     }
+  }
+
+  void _restoreDeletedItem<T>(_TabData<T> state, T item, int index) {
+    if (index < 0 || state.items.contains(item)) return;
+    final next = List<T>.of(state.items);
+    next.insert(index.clamp(0, next.length), item);
+    setState(() => state.items = next);
   }
 
   Future<void> _logout() async {
@@ -270,7 +292,9 @@ class _EducationManagePageState extends State<EducationManagePage> {
                   onEdit: () => _openArticleForm(article),
                   onDelete: article.id == null
                       ? null
-                      : () => _confirmAndDelete(
+                      : () => _confirmAndDelete<EducationArticle>(
+                          state: _articles,
+                          item: article,
                           label: article.title,
                           onDelete: () => widget.api.deleteArticle(article.id!),
                           onReload: () => _loadTab(
@@ -303,7 +327,9 @@ class _EducationManagePageState extends State<EducationManagePage> {
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openEventForm(event),
-                  onDelete: () => _confirmAndDelete(
+                  onDelete: () => _confirmAndDelete<EducationEvent>(
+                    state: _events,
+                    item: event,
                     label: event.title,
                     onDelete: () => widget.api.deleteEvent(event.id),
                     onReload: () =>
@@ -340,7 +366,9 @@ class _EducationManagePageState extends State<EducationManagePage> {
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openDistributionForm(entry),
-                  onDelete: () => _confirmAndDelete(
+                  onDelete: () => _confirmAndDelete<EducationDistribution>(
+                    state: _distributions,
+                    item: entry,
                     label: entry.itemName,
                     onDelete: () => widget.api.deleteDistribution(entry.id),
                     onReload: () => _loadTab(
@@ -425,56 +453,83 @@ class _ManageTabView<T> extends StatelessWidget {
       color: EduColors.primaryButton,
       backgroundColor: EduColors.surface,
       onRefresh: onRefresh,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-        children: [
-          FilledButton.icon(
-            onPressed: onAdd,
-            style: eduPrimaryButtonStyle(),
-            icon: const Icon(LucideIcons.plus, size: 20),
-            label: Text(addLabel),
+      child: LayoutBuilder(
+        builder: (context, constraints) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: eduResponsivePadding(
+            constraints.maxWidth,
+            top: 16,
+            bottom: 28,
           ),
-          const SizedBox(height: 16),
-          if (state.loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: EduColors.primaryButton,
-                ),
-              ),
-            )
-          else if (state.error != null)
-            EduErrorState(message: state.error!, onRetry: onRefresh)
-          else if (state.items.isEmpty)
-            EduEmptyState(
-              icon: emptyIcon,
-              title: emptyTitle,
-              subtitle: emptySubtitle,
-            )
-          else ...[
-            for (final item in state.items) ...[
-              itemBuilder(item),
-              const SizedBox(height: 12),
-            ],
-            if (state.nextUrl != null)
-              OutlinedButton(
-                onPressed: state.loadingMore ? null : onLoadMore,
-                style: eduSecondaryButtonStyle(),
-                child: state.loadingMore
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
+          children: [
+            FilledButton.icon(
+              onPressed: onAdd,
+              style: eduPrimaryButtonStyle(),
+              icon: const Icon(LucideIcons.plus, size: 20),
+              label: Text(addLabel),
+            ),
+            const SizedBox(height: 16),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: state.loading
+                  ? const Padding(
+                      key: ValueKey('loading'),
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(
                         child: CircularProgressIndicator(
-                          strokeWidth: 2,
                           color: EduColors.primaryButton,
                         ),
-                      )
-                    : const Text('Muat lebih banyak'),
-              ),
+                      ),
+                    )
+                  : state.error != null
+                  ? KeyedSubtree(
+                      key: const ValueKey('error'),
+                      child: EduErrorState(
+                        message: state.error!,
+                        onRetry: onRefresh,
+                      ),
+                    )
+                  : state.items.isEmpty
+                  ? KeyedSubtree(
+                      key: const ValueKey('empty'),
+                      child: EduEmptyState(
+                        icon: emptyIcon,
+                        title: emptyTitle,
+                        subtitle: emptySubtitle,
+                      ),
+                    )
+                  : Column(
+                      key: const ValueKey('content'),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        EduResponsiveGrid(
+                          children: [
+                            for (final item in state.items) itemBuilder(item),
+                          ],
+                        ),
+                        if (state.nextUrl != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: OutlinedButton(
+                              onPressed: state.loadingMore ? null : onLoadMore,
+                              style: eduSecondaryButtonStyle(),
+                              child: state.loadingMore
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: EduColors.primaryButton,
+                                      ),
+                                    )
+                                  : const Text('Muat lebih banyak'),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
           ],
-        ],
+        ),
       ),
     );
   }

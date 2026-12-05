@@ -123,139 +123,164 @@ class _ArticleListPageState extends State<ArticleListPage> {
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,
         onRefresh: _loadInitial,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            TextField(
-              controller: _searchController,
-              maxLength: 100,
-              textInputAction: TextInputAction.search,
-              style: const TextStyle(color: EduColors.text),
-              onChanged: _onSearchChanged,
-              onSubmitted: (_) {
-                _debounce?.cancel();
-                _loadInitial();
-              },
-              decoration:
-                  eduInputDecoration(
-                    'Cari artikel',
-                    hint: 'Cari judul panduan...',
-                  ).copyWith(
-                    counterText: '',
-                    prefixIcon: const Icon(
-                      LucideIcons.search,
-                      color: EduColors.muted,
-                      size: 18,
-                    ),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            tooltip: 'Hapus pencarian',
-                            icon: const Icon(
-                              LucideIcons.x,
-                              color: EduColors.muted,
-                              size: 18,
-                            ),
-                            onPressed: () {
-                              _debounce?.cancel();
-                              _searchController.clear();
-                              _loadInitial();
-                            },
-                          )
-                        : null,
-                  ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: eduResponsivePadding(
+              constraints.maxWidth,
+              top: 12,
+              bottom: 28,
             ),
-            const SizedBox(height: 12),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _CategoryChip(
-                    label: 'Semua',
-                    selected: _selectedCategory.isEmpty,
-                    onSelected: () {
-                      setState(() => _selectedCategory = '');
-                      _loadInitial();
-                    },
-                  ),
-                  for (final item in kArticleCategories) ...[
-                    const SizedBox(width: 8),
+            children: [
+              TextField(
+                controller: _searchController,
+                maxLength: 100,
+                textInputAction: TextInputAction.search,
+                style: const TextStyle(color: EduColors.text),
+                onChanged: _onSearchChanged,
+                onSubmitted: (_) {
+                  _debounce?.cancel();
+                  _loadInitial();
+                },
+                decoration:
+                    eduInputDecoration(
+                      'Cari artikel',
+                      hint: 'Cari judul panduan...',
+                    ).copyWith(
+                      counterText: '',
+                      prefixIcon: const Icon(
+                        LucideIcons.search,
+                        color: EduColors.muted,
+                        size: 18,
+                      ),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              tooltip: 'Hapus pencarian',
+                              icon: const Icon(
+                                LucideIcons.x,
+                                color: EduColors.muted,
+                                size: 18,
+                              ),
+                              onPressed: () {
+                                _debounce?.cancel();
+                                _searchController.clear();
+                                _loadInitial();
+                              },
+                            )
+                          : null,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
                     _CategoryChip(
-                      label: item.label,
-                      selected: _selectedCategory == item.value,
+                      label: 'Semua',
+                      selected: _selectedCategory.isEmpty,
                       onSelected: () {
-                        setState(() => _selectedCategory = item.value);
+                        setState(() => _selectedCategory = '');
                         _loadInitial();
                       },
                     ),
+                    for (final item in kArticleCategories) ...[
+                      const SizedBox(width: 8),
+                      _CategoryChip(
+                        label: item.label,
+                        selected: _selectedCategory == item.value,
+                        onSelected: () {
+                          setState(() => _selectedCategory = item.value);
+                          _loadInitial();
+                        },
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: EduColors.primaryButton,
-                    semanticsLabel: 'Memuat daftar artikel',
-                  ),
                 ),
-              )
-            else if (_errorMessage != null)
-              EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
-            else if (_articles.isEmpty)
-              EduEmptyState(
-                icon: LucideIcons.searchX,
-                title: 'Artikel tidak ditemukan',
-                subtitle: hasFilter
-                    ? 'Coba kata kunci atau kategori lain.'
-                    : 'Belum ada artikel yang diterbitkan.',
-                actionLabel: hasFilter ? 'Reset filter' : null,
-                onAction: hasFilter ? _resetFilters : null,
-              )
-            else ...[
-              for (final article in _articles) ...[
-                _ArticleCatalogCard(
-                  article: article,
-                  onTap: () {
-                    if (widget.onSelectArticle != null) {
-                      widget.onSelectArticle!(article);
-                    } else {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ArticleDetailPage(
-                            article: article,
-                            api: widget.api,
+              ),
+              const SizedBox(height: 18),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _loading
+                    ? const Padding(
+                        key: ValueKey('loading'),
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: EduColors.primaryButton,
+                            semanticsLabel: 'Memuat daftar artikel',
                           ),
                         ),
-                      );
-                    }
-                  },
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (_nextUrl != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: OutlinedButton(
-                    onPressed: _loadingMore ? null : _loadMore,
-                    style: eduSecondaryButtonStyle(),
-                    child: _loadingMore
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: EduColors.primaryButton,
+                      )
+                    : _errorMessage != null
+                    ? KeyedSubtree(
+                        key: const ValueKey('error'),
+                        child: EduErrorState(
+                          message: _errorMessage!,
+                          onRetry: _loadInitial,
+                        ),
+                      )
+                    : _articles.isEmpty
+                    ? KeyedSubtree(
+                        key: const ValueKey('empty'),
+                        child: EduEmptyState(
+                          icon: LucideIcons.searchX,
+                          title: 'Artikel tidak ditemukan',
+                          subtitle: hasFilter
+                              ? 'Coba kata kunci atau kategori lain.'
+                              : 'Belum ada artikel yang diterbitkan.',
+                          actionLabel: hasFilter ? 'Reset filter' : null,
+                          onAction: hasFilter ? _resetFilters : null,
+                        ),
+                      )
+                    : Column(
+                        key: const ValueKey('content'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          EduResponsiveGrid(
+                            children: [
+                              for (final article in _articles)
+                                _ArticleCatalogCard(
+                                  article: article,
+                                  onTap: () {
+                                    if (widget.onSelectArticle != null) {
+                                      widget.onSelectArticle!(article);
+                                    } else {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => ArticleDetailPage(
+                                            article: article,
+                                            api: widget.api,
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                ),
+                            ],
+                          ),
+                          if (_nextUrl != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: OutlinedButton(
+                                onPressed: _loadingMore ? null : _loadMore,
+                                style: eduSecondaryButtonStyle(),
+                                child: _loadingMore
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: EduColors.primaryButton,
+                                        ),
+                                      )
+                                    : const Text('Muat lebih banyak'),
+                              ),
                             ),
-                          )
-                        : const Text('Muat lebih banyak'),
-                  ),
-                ),
+                        ],
+                      ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );

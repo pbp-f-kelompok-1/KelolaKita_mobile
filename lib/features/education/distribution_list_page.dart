@@ -89,88 +89,112 @@ class _DistributionListPageState extends State<DistributionListPage> {
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,
         onRefresh: _loadInitial,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            const Text(
-              'Catatan barang yang telah disalurkan ke panti asuhan dan komunitas.',
-              style: TextStyle(fontSize: 13, color: EduColors.muted),
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: eduResponsivePadding(
+              constraints.maxWidth,
+              top: 12,
+              bottom: 28,
             ),
-            const SizedBox(height: 16),
-            if (stats != null) ...[
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: EduStatCard(
-                        value: '${stats.totalRecords}',
-                        label: 'Jumlah catatan',
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: EduStatCard(
-                        value: '${stats.totalQuantity}',
-                        label: 'Total kuantitas',
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: EduStatCard(
-                        value: '${stats.totalDestinations}',
-                        label: 'Tujuan berbeda',
-                      ),
-                    ),
-                  ],
-                ),
+            children: [
+              const Text(
+                'Catatan barang yang telah disalurkan ke panti asuhan dan komunitas.',
+                style: TextStyle(fontSize: 13, color: EduColors.muted),
               ),
-              const SizedBox(height: 20),
-            ],
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: EduColors.primaryButton,
-                    semanticsLabel: 'Memuat catatan penyaluran',
+              const SizedBox(height: 16),
+              if (stats != null) ...[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: EduStatCard(
+                          value: '${stats.totalRecords}',
+                          label: 'Jumlah catatan',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: EduStatCard(
+                          value: '${stats.totalQuantity}',
+                          label: 'Total kuantitas',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: EduStatCard(
+                          value: '${stats.totalDestinations}',
+                          label: 'Tujuan berbeda',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              )
-            else if (_errorMessage != null)
-              EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
-            else if (_items.isEmpty)
-              const EduEmptyState(
-                icon: LucideIcons.package,
-                title: 'Belum ada catatan penyaluran',
-                subtitle: 'Catatan akan muncul setelah barang tersalurkan.',
-              )
-            else ...[
-              for (final entry in _items) ...[
-                _DistributionLedgerCard(entry: entry),
-                const SizedBox(height: 12),
+                const SizedBox(height: 20),
               ],
-              if (_nextUrl != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: OutlinedButton(
-                    onPressed: _loadingMore ? null : _loadMore,
-                    style: eduSecondaryButtonStyle(),
-                    child: _loadingMore
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: EduColors.primaryButton,
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _loading
+                    ? const Padding(
+                        key: ValueKey('loading'),
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: EduColors.primaryButton,
+                            semanticsLabel: 'Memuat catatan penyaluran',
+                          ),
+                        ),
+                      )
+                    : _errorMessage != null
+                    ? KeyedSubtree(
+                        key: const ValueKey('error'),
+                        child: EduErrorState(
+                          message: _errorMessage!,
+                          onRetry: _loadInitial,
+                        ),
+                      )
+                    : _items.isEmpty
+                    ? const EduEmptyState(
+                        key: ValueKey('empty'),
+                        icon: LucideIcons.package,
+                        title: 'Belum ada catatan penyaluran',
+                        subtitle:
+                            'Catatan akan muncul setelah barang tersalurkan.',
+                      )
+                    : Column(
+                        key: const ValueKey('content'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          EduResponsiveGrid(
+                            children: [
+                              for (final entry in _items)
+                                _DistributionLedgerCard(entry: entry),
+                            ],
+                          ),
+                          if (_nextUrl != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: OutlinedButton(
+                                onPressed: _loadingMore ? null : _loadMore,
+                                style: eduSecondaryButtonStyle(),
+                                child: _loadingMore
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: EduColors.primaryButton,
+                                        ),
+                                      )
+                                    : const Text('Muat lebih banyak'),
+                              ),
                             ),
-                          )
-                        : const Text('Muat lebih banyak'),
-                  ),
-                ),
+                        ],
+                      ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );

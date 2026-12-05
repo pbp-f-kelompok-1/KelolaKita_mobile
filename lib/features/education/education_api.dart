@@ -39,7 +39,10 @@ class EducationApi {
   final bool _ownsAuthClient;
 
   final Map<String, String> _cookies = {};
+  final Map<Uri, Map<String, dynamic>> _publicCache = {};
   String? _csrfToken;
+
+  void clearCache() => _publicCache.clear();
 
   Uri? get _tryOrigin {
     final base = _base;
@@ -107,12 +110,19 @@ class EducationApi {
           statusCode: response.statusCode,
         );
       }
-      return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      final decoded =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      _publicCache[uri] = decoded;
+      return decoded;
     } on EducationApiException {
       rethrow;
     } on TimeoutException {
+      final cached = _publicCache[uri];
+      if (cached != null) return cached;
       throw const EducationApiException('Waktu koneksi habis. Coba lagi.');
     } on http.ClientException {
+      final cached = _publicCache[uri];
+      if (cached != null) return cached;
       throw const EducationApiException(
         'Tidak dapat terhubung ke server KelolaKita.',
       );

@@ -94,57 +94,80 @@ class _EventListPageState extends State<EventListPage> {
         color: EduColors.primaryButton,
         backgroundColor: EduColors.surface,
         onRefresh: _loadInitial,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            if (_loading)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 48),
-                child: Center(
-                  child: CircularProgressIndicator(
-                    color: EduColors.primaryButton,
-                    semanticsLabel: 'Memuat daftar agenda',
-                  ),
-                ),
-              )
-            else if (_errorMessage != null)
-              EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
-            else if (_events.isEmpty)
-              const EduEmptyState(
-                icon: LucideIcons.calendarDays,
-                title: 'Belum ada agenda mendatang',
-                subtitle:
-                    'Agenda baru akan tampil di sini setelah dijadwalkan pengelola.',
-              )
-            else ...[
-              for (final event in _events) ...[
-                _EventListCard(
-                  event: event,
-                  onTap: () => _openDetail(event),
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (_nextUrl != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: OutlinedButton(
-                    onPressed: _loadingMore ? null : _loadMore,
-                    style: eduSecondaryButtonStyle(),
-                    child: _loadingMore
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: EduColors.primaryButton,
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: eduResponsivePadding(
+              constraints.maxWidth,
+              top: 12,
+              bottom: 28,
+            ),
+            children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                child: _loading
+                    ? const Padding(
+                        key: ValueKey('loading'),
+                        padding: EdgeInsets.symmetric(vertical: 48),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: EduColors.primaryButton,
+                            semanticsLabel: 'Memuat daftar agenda',
+                          ),
+                        ),
+                      )
+                    : _errorMessage != null
+                    ? KeyedSubtree(
+                        key: const ValueKey('error'),
+                        child: EduErrorState(
+                          message: _errorMessage!,
+                          onRetry: _loadInitial,
+                        ),
+                      )
+                    : _events.isEmpty
+                    ? const EduEmptyState(
+                        key: ValueKey('empty'),
+                        icon: LucideIcons.calendarDays,
+                        title: 'Belum ada agenda mendatang',
+                        subtitle:
+                            'Agenda baru akan tampil di sini setelah dijadwalkan pengelola.',
+                      )
+                    : Column(
+                        key: const ValueKey('content'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          EduResponsiveGrid(
+                            children: [
+                              for (final event in _events)
+                                _EventListCard(
+                                  event: event,
+                                  onTap: () => _openDetail(event),
+                                ),
+                            ],
+                          ),
+                          if (_nextUrl != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 16),
+                              child: OutlinedButton(
+                                onPressed: _loadingMore ? null : _loadMore,
+                                style: eduSecondaryButtonStyle(),
+                                child: _loadingMore
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: EduColors.primaryButton,
+                                        ),
+                                      )
+                                    : const Text('Muat lebih banyak'),
+                              ),
                             ),
-                          )
-                        : const Text('Muat lebih banyak'),
-                  ),
-                ),
+                        ],
+                      ),
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );

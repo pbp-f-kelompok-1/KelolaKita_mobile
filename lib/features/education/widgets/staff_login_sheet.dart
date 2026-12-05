@@ -10,6 +10,7 @@ Future<bool> showStaffLoginSheet(BuildContext context, EducationApi api) async {
     context: context,
     backgroundColor: EduColors.surface,
     isScrollControlled: true,
+    constraints: const BoxConstraints(maxWidth: 560),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(EduRadii.card)),
     ),

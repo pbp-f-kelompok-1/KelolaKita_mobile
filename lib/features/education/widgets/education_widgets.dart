@@ -4,6 +4,69 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 // Ikon modul Edukasi memakai Lucide (https://lucide.dev/icons/, lisensi ISC), seragam dengan web KelolaKita.
 import '../education_theme.dart';
 
+const double kEduTabletBreakpoint = 600;
+const double kEduMaxWideWidth = 1040;
+const double kEduMaxReadingWidth = 760;
+
+bool isEduTabletWidth(double width) => width >= kEduTabletBreakpoint;
+
+EdgeInsets eduResponsivePadding(
+  double viewportWidth, {
+  double top = 16,
+  double bottom = 28,
+  double maxWidth = kEduMaxWideWidth,
+}) {
+  final baseSide = isEduTabletWidth(viewportWidth) ? 28.0 : 20.0;
+  final extra = (viewportWidth - maxWidth) / 2;
+  final side = extra > baseSide ? extra : baseSide;
+  return EdgeInsets.fromLTRB(side, top, side, bottom);
+}
+
+class EduResponsiveGrid extends StatelessWidget {
+  const EduResponsiveGrid({
+    super.key,
+    required this.children,
+    this.spacing = 12,
+    this.tabletColumns = 2,
+    this.breakpoint = kEduTabletBreakpoint,
+  });
+
+  final List<Widget> children;
+  final double spacing;
+  final int tabletColumns;
+  final double breakpoint;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < breakpoint || tabletColumns <= 1) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < children.length; i++) ...[
+                if (i > 0) SizedBox(height: spacing),
+                children[i],
+              ],
+            ],
+          );
+        }
+        final itemWidth =
+            (constraints.maxWidth - spacing * (tabletColumns - 1)) /
+            tabletColumns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final child in children) SizedBox(width: itemWidth, child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
 const List<String> _idMonths = [
   'Jan',
   'Feb',
