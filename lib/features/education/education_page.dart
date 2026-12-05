@@ -1,252 +1,824 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 
-const _apiBase = String.fromEnvironment('API_BASE_URL');
+import 'education_api.dart';
+import 'education_models.dart';
+import 'education_theme.dart';
+import 'widgets/education_widgets.dart';
 
-Future<Map<String, dynamic>> _fetch(String path) async {
-  final origin = Uri.tryParse(_apiBase);
-  if (origin == null ||
-      !origin.hasAuthority ||
-      (origin.scheme != 'https' && origin.scheme != 'http')) {
-    throw const FormatException('API_BASE_URL harus berupa URL HTTP(S).');
-  }
-  final response = await http
-      .get(origin.resolve('/api/education/$path'))
-      .timeout(const Duration(seconds: 10));
-  if (response.statusCode != 200) {
-    throw http.ClientException('HTTP ${response.statusCode}');
-  }
-  return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-}
+class _HubSnapshot {
+  const _HubSnapshot({
+    required this.articles,
+    required this.events,
+    required this.distributions,
+    required this.partners,
+  });
 
-Future<List<Map<String, dynamic>>> _list(String resource) async {
-  final json = await _fetch('$resource/');
-  return (json['results'] as List).cast<Map<String, dynamic>>();
+  final PaginatedResult<EducationArticle> articles;
+  final PaginatedResult<EducationEvent> events;
+  final DistributionPageResult distributions;
+  final PaginatedResult<EducationPartner>? partners;
 }
 
 class EducationPage extends StatefulWidget {
-  const EducationPage({super.key});
+  const EducationPage({super.key, this.api});
+
+  final EducationApi? api;
 
   @override
   State<EducationPage> createState() => _EducationPageState();
 }
 
 class _EducationPageState extends State<EducationPage> {
-  late var _content = _load();
+  late final EducationApi _api;
+  late final bool _ownsApi;
+  late Future<_HubSnapshot> _hubFuture;
 
-  Future<List<List<Map<String, dynamic>>>> _load() =>
-      Future.wait([_list('articles'), _list('events'), _list('distributions')]);
+  @override
+  void initState() {
+    super.initState();
+    _ownsApi = widget.api == null;
+    _api = widget.api ?? EducationApi();
+    _hubFuture = _loadHub();
+  }
 
-  void _retry() => setState(() => _content = _load());
+  @override
+  void dispose() {
+    if (_ownsApi) _api.close();
+    super.dispose();
+  }
 
-  void _openArticle(Map<String, dynamic> article) {
+  Future<_HubSnapshot> _loadHub() async {
+    final core = await Future.wait<Object?>([
+      _api.fetchArticles(),
+      _api.fetchEvents(),
+      _api.fetchDistributions(),
+    ]);
+    PaginatedResult<EducationPartner>? partners;
+    try {
+      partners = await _api.fetchPartners();
+    } on EducationApiException catch (error) {
+      // Server CP1 lama belum menyediakan /partners/; tetap tampilkan hub inti.
+      if (error.statusCode != 404) rethrow;
+    }
+    return _HubSnapshot(
+      articles: core[0] as PaginatedResult<EducationArticle>,
+      events: core[1] as PaginatedResult<EducationEvent>,
+      distributions: core[2] as DistributionPageResult,
+      partners: partners,
+    );
+  }
+
+  Future<void> _refresh() async {
+    final next = _loadHub();
+    setState(() => _hubFuture = next);
+    try {
+      await next;
+    } catch (_) {
+      // Kesalahan ditampilkan lewat FutureBuilder.
+    }
+  }
+
+  void _openArticle(EducationArticle article) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => _ArticlePage(
-          title: article['title'] as String,
-          slug: article['slug'] as String,
-        ),
+        builder: (_) => _ArticlePage(article: article, api: _api),
       ),
     );
   }
 
+  void _showPendingFeature(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: _content,
-    builder: (context, snapshot) {
-      final sections = snapshot.data;
-      return ListView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-        children: [
-          Text(
-            'Edukasi & komunitas',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 4),
-          const Text('Ide sederhana, kebiasaan lebih baik.'),
-          const SizedBox(height: 24),
-          Text(
-            'Bukan dibuang.\nBisa berguna lagi.',
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 16),
-          if (snapshot.connectionState != ConnectionState.done)
-            const Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Memuat edukasi',
-              ),
-            )
-          else if (sections == null)
-            _LoadError(onRetry: _retry)
-          else ...[
-            if (sections[0].isNotEmpty) _featured(sections[0].first),
-            _section(
-              'Baca selanjutnya',
-              sections[0]
-                  .skip(1)
-                  .map(
-                    (article) => _item(
-                      Icons.menu_book_outlined,
-                      article['title'] as String,
-                      _metadata(article),
-                      onTap: () => _openArticle(article),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return RefreshIndicator(
+      color: EduColors.primaryButton,
+      backgroundColor: EduColors.surface,
+      onRefresh: _refresh,
+      child: FutureBuilder<_HubSnapshot>(
+        future: _hubFuture,
+        builder: (context, snapshot) {
+          final data = snapshot.data;
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Edukasi & komunitas',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            color: EduColors.text,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Ide sederhana, kebiasaan lebih baik.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: EduColors.muted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () =>
+                        _showPendingFeature('Panel kelola pengelola segera hadir.'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: EduColors.lime,
+                      side: const BorderSide(color: EduColors.line),
+                      backgroundColor: EduColors.surface,
+                      minimumSize: const Size(48, 48),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    icon: const Icon(Icons.tune_rounded, size: 18),
+                    label: const Text(
+                      'Kelola',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Bukan dibuang.\nBisa berguna lagi.',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  height: 1.12,
+                  letterSpacing: -0.5,
+                  color: EduColors.text,
+                ),
+              ),
+              const SizedBox(height: 18),
+              if (snapshot.connectionState != ConnectionState.done)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: EduColors.primaryButton,
+                      semanticsLabel: 'Memuat edukasi',
+                    ),
+                  ),
+                )
+              else if (data == null)
+                EduErrorState(
+                  message: snapshot.error is EducationApiException
+                      ? (snapshot.error as EducationApiException).message
+                      : 'Konten belum bisa dimuat.',
+                  onRetry: () => setState(() => _hubFuture = _loadHub()),
+                )
+              else ...[
+                if (data.articles.results.isNotEmpty)
+                  _HeroArticleCard(
+                    article: data.articles.results.first,
+                    onRead: () => _openArticle(data.articles.results.first),
+                  )
+                else
+                  const EduEmptyState(
+                    icon: Icons.menu_book_outlined,
+                    title: 'Belum ada panduan terbit',
+                    subtitle:
+                        'Artikel edukasi akan tampil di sini setelah diterbitkan pengelola.',
+                  ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: EduStatCard(
+                        value: '${data.partners?.count ?? 0}',
+                        label: 'Mitra penyaluran aktif',
+                        onTap: () =>
+                            _showPendingFeature('Direktori mitra segera dibuka.'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: EduStatCard(
+                        value: '${data.events.count}',
+                        label: 'Agenda mendatang',
+                        onTap: () =>
+                            _showPendingFeature('Daftar agenda segera dibuka.'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _QuickNavGrid(
+                  onOpenArticles: () =>
+                      _showPendingFeature('Katalog artikel segera dibuka.'),
+                  onOpenEvents: () =>
+                      _showPendingFeature('Daftar agenda segera dibuka.'),
+                  onOpenDistributions: () =>
+                      _showPendingFeature('Catatan penyaluran segera dibuka.'),
+                  onOpenPartners: () =>
+                      _showPendingFeature('Direktori mitra segera dibuka.'),
+                ),
+                const SizedBox(height: 24),
+                EduSectionHeader(
+                  title: 'Panduan terbaru',
+                  actionLabel: 'Semua',
+                  onAction: () =>
+                      _showPendingFeature('Katalog artikel segera dibuka.'),
+                ),
+                const SizedBox(height: 10),
+                if (data.articles.results.length <= 1)
+                  const EduEmptyState(
+                    icon: Icons.article_outlined,
+                    title: 'Belum ada artikel tambahan',
+                    subtitle: 'Artikel terbaru lainnya akan tampil di sini.',
+                  )
+                else
+                  ...data.articles.results
+                      .skip(1)
+                      .take(4)
+                      .map(
+                        (article) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _ArticlePreviewTile(
+                            article: article,
+                            onTap: () => _openArticle(article),
+                          ),
+                        ),
+                      ),
+                const SizedBox(height: 20),
+                EduSectionHeader(
+                  title: 'Agenda mendatang',
+                  actionLabel: 'Lihat semua',
+                  onAction: () =>
+                      _showPendingFeature('Daftar agenda segera dibuka.'),
+                ),
+                const SizedBox(height: 10),
+                if (data.events.results.isEmpty)
+                  const EduEmptyState(
+                    icon: Icons.event_outlined,
+                    title: 'Belum ada agenda mendatang',
+                    subtitle:
+                        'Agenda baru akan tampil setelah dijadwalkan pengelola.',
+                  )
+                else
+                  ...data.events.results.take(3).map(
+                    (event) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _EventPreviewTile(event: event),
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                EduSectionHeader(
+                  title: 'Catatan penyaluran terbaru',
+                  actionLabel: 'Semua',
+                  onAction: () =>
+                      _showPendingFeature('Catatan penyaluran segera dibuka.'),
+                ),
+                const SizedBox(height: 10),
+                if (data.distributions.page.results.isEmpty)
+                  const EduEmptyState(
+                    icon: Icons.volunteer_activism_outlined,
+                    title: 'Belum ada catatan penyaluran',
+                    subtitle:
+                        'Catatan akan muncul setelah barang tersalurkan.',
+                  )
+                else
+                  ...data.distributions.page.results.take(3).map(
+                    (entry) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _DistributionPreviewTile(entry: entry),
+                    ),
+                  ),
+                if (data.partners != null) ...[
+                  const SizedBox(height: 20),
+                  EduSectionHeader(
+                    title: 'Mitra penyaluran',
+                    actionLabel: 'Semua',
+                    onAction: () =>
+                        _showPendingFeature('Direktori mitra segera dibuka.'),
+                  ),
+                  const SizedBox(height: 10),
+                  if (data.partners!.results.isEmpty)
+                    const EduEmptyState(
+                      icon: Icons.handshake_outlined,
+                      title: 'Belum ada mitra aktif',
+                      subtitle:
+                          'Mitra panti asuhan dan komunitas akan tampil di sini.',
+                    )
+                  else
+                    ...data.partners!.results.take(3).map(
+                      (partner) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _PartnerPreviewTile(partner: partner),
+                      ),
+                    ),
+                ],
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HeroArticleCard extends StatelessWidget {
+  const _HeroArticleCard({required this.article, required this.onRead});
+
+  final EducationArticle article;
+  final VoidCallback onRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: EduColors.forest,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: InkWell(
+        onTap: onRead,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: EduNetworkImage(url: article.coverUrl),
             ),
-            _section(
-              'Agenda komunitas',
-              sections[1].map(
-                (event) => _item(
-                  Icons.calendar_today_outlined,
-                  event['title'] as String,
-                  "${_date(event['start_at'])} · ${event['location_name']}",
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      EduColors.page.withValues(alpha: 0.32),
+                      EduColors.page.withValues(alpha: 0.88),
+                      EduColors.forest.withValues(alpha: 0.96),
+                    ],
+                  ),
                 ),
               ),
             ),
-            _section(
-              'Catatan penyaluran',
-              sections[2].map(
-                (entry) => _item(
-                  Icons.volunteer_activism_outlined,
-                  entry['item_name'] as String,
-                  "${entry['quantity']} barang · ${entry['destination_name']} · ${_date(entry['distributed_at'])}",
-                ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      EduStatusBadge(label: article.categoryLabel),
+                      const SizedBox(width: 10),
+                      Text(
+                        '${article.readMinutes} menit baca',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: EduColors.text.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 52),
+                  Text(
+                    article.title,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: EduColors.text,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    article.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: EduColors.text.withValues(alpha: 0.88),
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton.icon(
+                    onPressed: onRead,
+                    style: eduPrimaryButtonStyle(),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: const Text('Baca panduan'),
+                  ),
+                ],
               ),
             ),
           ],
-        ],
-      );
-    },
-  );
-
-  String _metadata(Map<String, dynamic> article) =>
-      "${article['category_label']} · ${article['read_minutes']} menit baca";
-
-  String _date(dynamic value) {
-    final date = DateTime.parse(value as String);
-    return MaterialLocalizations.of(context).formatMediumDate(date.toLocal());
-  }
-
-  Widget _featured(Map<String, dynamic> article) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: () => _openArticle(article),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 144,
-            child: Image.network(
-              article['cover_url'] as String,
-              fit: BoxFit.cover,
-              webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-              errorBuilder: (_, _, _) =>
-                  const Icon(Icons.menu_book_outlined, size: 40),
-            ),
-          ),
-          ListTile(
-            title: Text(article['title'] as String),
-            subtitle: Text(_metadata(article)),
-          ),
-        ],
+        ),
       ),
-    ),
-  );
-
-  Widget _section(String title, Iterable<Widget> items) => Padding(
-    padding: const EdgeInsets.only(top: 24),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        if (items.isEmpty)
-          Text(
-            title == 'Baca selanjutnya'
-                ? 'Belum ada artikel tambahan.'
-                : 'Belum ada data.',
-          )
-        else
-          ...items.map(
-            (item) =>
-                Padding(padding: const EdgeInsets.only(bottom: 8), child: item),
-          ),
-      ],
-    ),
-  );
-
-  Widget _item(
-    IconData icon,
-    String title,
-    String subtitle, {
-    VoidCallback? onTap,
-  }) => Card(
-    child: ListTile(
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Text(subtitle),
-      onTap: onTap,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-    ),
-  );
+    );
+  }
 }
 
-class _LoadError extends StatelessWidget {
-  const _LoadError({required this.onRetry});
+class _QuickNavGrid extends StatelessWidget {
+  const _QuickNavGrid({
+    required this.onOpenArticles,
+    required this.onOpenEvents,
+    required this.onOpenDistributions,
+    required this.onOpenPartners,
+  });
 
-  final VoidCallback onRetry;
+  final VoidCallback onOpenArticles;
+  final VoidCallback onOpenEvents;
+  final VoidCallback onOpenDistributions;
+  final VoidCallback onOpenPartners;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const Text('Konten belum bisa dimuat.'),
-      const SizedBox(height: 8),
-      FilledButton(onPressed: onRetry, child: const Text('Coba lagi')),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final items = [
+      (icon: Icons.menu_book_outlined, label: 'Artikel', onTap: onOpenArticles),
+      (icon: Icons.event_outlined, label: 'Agenda', onTap: onOpenEvents),
+      (
+        icon: Icons.volunteer_activism_outlined,
+        label: 'Penyaluran',
+        onTap: onOpenDistributions,
+      ),
+      (icon: Icons.handshake_outlined, label: 'Mitra', onTap: onOpenPartners),
+    ];
+
+    return Row(
+      children: [
+        for (int i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: Card(
+              color: EduColors.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(EduRadii.inner),
+                side: const BorderSide(color: EduColors.line),
+              ),
+              child: InkWell(
+                onTap: items[i].onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 72),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 12,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(items[i].icon, color: EduColors.lime, size: 22),
+                        const SizedBox(height: 6),
+                        Text(
+                          items[i].label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: EduColors.text,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ArticlePreviewTile extends StatelessWidget {
+  const _ArticlePreviewTile({required this.article, required this.onTap});
+
+  final EducationArticle article;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: EduColors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(EduRadii.inner),
+                child: SizedBox(
+                  width: 68,
+                  height: 68,
+                  child: EduNetworkImage(url: article.coverUrl),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      article.categoryLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: EduColors.lime,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      article.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: EduColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${article.readMinutes} menit baca',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: EduColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: EduColors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EventPreviewTile extends StatelessWidget {
+  const _EventPreviewTile({required this.event});
+
+  final EducationEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final local = event.startAt.toLocal();
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 54,
+              decoration: BoxDecoration(
+                color: EduColors.raised,
+                borderRadius: BorderRadius.circular(EduRadii.inner),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '${local.day}',
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: EduColors.lime,
+                    ),
+                  ),
+                  Text(
+                    eduMonthShort(local),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: EduColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    event.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: EduColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${formatEduTimeRange(event.startAt, event.endAt)} · ${event.locationName}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: EduColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DistributionPreviewTile extends StatelessWidget {
+  const _DistributionPreviewTile({required this.entry});
+
+  final EducationDistribution entry;
+
+  @override
+  Widget build(BuildContext context) {
+    final dateText = entry.distributedAt == null
+        ? 'Terjadwal'
+        : formatEduDate(entry.distributedAt!);
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            const EduIconBox(icon: Icons.volunteer_activism_outlined),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.itemName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: EduColors.text,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${entry.quantity} barang · ${entry.destinationName} · $dateText',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: EduColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PartnerPreviewTile extends StatelessWidget {
+  const _PartnerPreviewTile({required this.partner});
+
+  final EducationPartner partner;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            const EduIconBox(icon: Icons.handshake_outlined),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    partner.categoryLabel,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: EduColors.lime,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    partner.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: EduColors.text,
+                    ),
+                  ),
+                  if (partner.cityLabel.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      partner.cityLabel,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: EduColors.muted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ArticlePage extends StatefulWidget {
-  const _ArticlePage({required this.title, required this.slug});
+  const _ArticlePage({required this.article, required this.api});
 
-  final String title;
-  final String slug;
+  final EducationArticle article;
+  final EducationApi api;
 
   @override
   State<_ArticlePage> createState() => _ArticlePageState();
 }
 
 class _ArticlePageState extends State<_ArticlePage> {
-  late var _article = _load();
-
-  Future<Map<String, dynamic>> _load() =>
-      _fetch('articles/${Uri.encodeComponent(widget.slug)}/');
+  late Future<EducationArticle> _detailFuture = widget.api.fetchArticleDetail(
+    widget.article.slug,
+  );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Artikel')),
-    body: FutureBuilder(
-      future: _article,
-      builder: (context, snapshot) => ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(widget.title, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 16),
-          if (snapshot.connectionState != ConnectionState.done)
-            const Center(
-              child: CircularProgressIndicator(
-                semanticsLabel: 'Memuat artikel',
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Artikel')),
+      body: FutureBuilder<EducationArticle>(
+        future: _detailFuture,
+        builder: (context, snapshot) => ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            Text(
+              widget.article.title,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: 16),
+            if (snapshot.connectionState != ConnectionState.done)
+              const Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Memuat artikel',
+                ),
+              )
+            else if (snapshot.hasData)
+              Text(snapshot.data!.body)
+            else
+              EduErrorState(
+                onRetry: () => setState(
+                  () => _detailFuture = widget.api.fetchArticleDetail(
+                    widget.article.slug,
+                  ),
+                ),
               ),
-            )
-          else if (snapshot.hasData)
-            Text(snapshot.data!['body'] as String)
-          else
-            _LoadError(onRetry: () => setState(() => _article = _load())),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
