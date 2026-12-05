@@ -4,6 +4,7 @@ import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
 import 'forms/article_form_page.dart';
+import 'forms/event_form_page.dart';
 import 'widgets/education_widgets.dart';
 
 class EducationManagePage extends StatefulWidget {
@@ -176,6 +177,26 @@ class _EducationManagePageState extends State<EducationManagePage> {
     }
   }
 
+  Future<void> _openEventForm([EducationEvent? event]) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => EventFormPage(api: widget.api, event: event),
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            event == null
+                ? 'Agenda berhasil disimpan.'
+                : 'Agenda berhasil diperbarui.',
+          ),
+        ),
+      );
+      _loadTab(_events, () => widget.api.fetchManageEvents());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -251,7 +272,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
               emptyIcon: Icons.event_outlined,
               emptyTitle: 'Belum ada agenda',
               emptySubtitle: 'Tambahkan agenda komunitas mendatang.',
-              onAdd: () => _showFormPending('Formulir agenda'),
+              onAdd: () => _openEventForm(),
               onRefresh: () =>
                   _loadTab(_events, () => widget.api.fetchManageEvents()),
               onLoadMore: () => _loadMoreTab(
@@ -266,7 +287,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
                       '${formatEduDateTime(event.startAt)} · ${event.locationName}',
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
-                  onEdit: () => _showFormPending('Ubah agenda'),
+                  onEdit: () => _openEventForm(event),
                   onDelete: () => _confirmAndDelete(
                     label: event.title,
                     onDelete: () => widget.api.deleteEvent(event.id),
