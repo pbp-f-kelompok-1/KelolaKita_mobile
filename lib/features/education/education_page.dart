@@ -4,6 +4,7 @@ import 'article_detail_page.dart';
 import 'article_list_page.dart';
 import 'distribution_list_page.dart';
 import 'education_api.dart';
+import 'education_manage_page.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
 import 'event_detail_page.dart';
@@ -158,11 +159,13 @@ class _EducationPageState extends State<EducationPage> {
       authorized = await showStaffLoginSheet(context, _api);
     }
     if (!mounted || !authorized) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Sesi pengelola terverifikasi. Membuka panel kelola...'),
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EducationManagePage(api: _api),
       ),
     );
+    if (!mounted) return;
+    await _refresh();
   }
 
   @override

@@ -1,0 +1,510 @@
+import 'package:flutter/material.dart';
+
+import 'education_api.dart';
+import 'education_models.dart';
+import 'education_theme.dart';
+import 'widgets/education_widgets.dart';
+
+class EducationManagePage extends StatefulWidget {
+  const EducationManagePage({super.key, required this.api});
+
+  final EducationApi api;
+
+  @override
+  State<EducationManagePage> createState() => _EducationManagePageState();
+}
+
+class _EducationManagePageState extends State<EducationManagePage> {
+  final _articles = _TabData<EducationArticle>();
+  final _events = _TabData<EducationEvent>();
+  final _distributions = _TabData<EducationDistribution>();
+
+  bool _signingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTab(_articles, () => widget.api.fetchManageArticles());
+    _loadTab(_events, () => widget.api.fetchManageEvents());
+    _loadTab(_distributions, () => widget.api.fetchManageDistributions());
+  }
+
+  Future<void> _loadTab<T>(
+    _TabData<T> state,
+    Future<PaginatedResult<T>> Function() loader,
+  ) async {
+    setState(() {
+      state.loading = true;
+      state.error = null;
+    });
+    try {
+      final res = await loader();
+      if (!mounted) return;
+      setState(() {
+        state.items = res.results;
+        state.nextUrl = res.next;
+        state.loading = false;
+      });
+    } on EducationApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        state.error = error.message;
+        state.loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        state.error = 'Data pengelolaan belum bisa dimuat.';
+        state.loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMoreTab<T>(
+    _TabData<T> state,
+    Future<PaginatedResult<T>> Function(String nextUrl) loader,
+  ) async {
+    final next = state.nextUrl;
+    if (next == null || state.loadingMore) return;
+    setState(() => state.loadingMore = true);
+    try {
+      final res = await loader(next);
+      if (!mounted) return;
+      setState(() {
+        state.items = [...state.items, ...res.results];
+        state.nextUrl = res.next;
+        state.loadingMore = false;
+      });
+    } on EducationApiException catch (error) {
+      if (!mounted) return;
+      setState(() => state.loadingMore = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  Future<void> _confirmAndDelete({
+    required String label,
+    required Future<void> Function() onDelete,
+    required VoidCallback onReload,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: EduColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(EduRadii.card),
+          side: const BorderSide(color: EduColors.line),
+        ),
+        title: const Text(
+          'Hapus data?',
+          style: TextStyle(color: EduColors.text, fontWeight: FontWeight.w700),
+        ),
+        content: Text(
+          'Data "$label" akan dihapus permanen dari KelolaKita.',
+          style: const TextStyle(color: EduColors.muted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Batal', style: TextStyle(color: EduColors.muted)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: EduColors.dangerSoft,
+              foregroundColor: EduColors.danger,
+            ),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await onDelete();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('"$label" berhasil dihapus.')),
+      );
+      onReload();
+    } on EducationApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  Future<void> _logout() async {
+    if (_signingOut) return;
+    setState(() => _signingOut = true);
+    try {
+      await widget.api.staffLogout();
+    } catch (_) {
+      // Tetap tutup dashboard saat logout dipicu.
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop();
+  }
+
+  void _showFormPending(String label) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('$label segera tersedia.')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Pusat Edukasi'),
+          backgroundColor: EduColors.page,
+          surfaceTintColor: Colors.transparent,
+          actions: [
+            TextButton.icon(
+              onPressed: _signingOut ? null : _logout,
+              icon: const Icon(Icons.logout_rounded, size: 18),
+              label: const Text('Keluar'),
+              style: TextButton.styleFrom(
+                foregroundColor: EduColors.danger,
+                minimumSize: const Size(48, 48),
+              ),
+            ),
+          ],
+          bottom: const TabBar(
+            labelColor: EduColors.lime,
+            unselectedLabelColor: EduColors.muted,
+            indicatorColor: EduColors.primaryButton,
+            dividerColor: EduColors.line,
+            tabs: [
+              Tab(text: 'Artikel'),
+              Tab(text: 'Agenda'),
+              Tab(text: 'Penyaluran'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _ManageTabView<EducationArticle>(
+              state: _articles,
+              addLabel: 'Tulis artikel',
+              emptyIcon: Icons.menu_book_outlined,
+              emptyTitle: 'Belum ada artikel',
+              emptySubtitle: 'Tambahkan panduan edukasi pertama.',
+              onAdd: () => _showFormPending('Formulir artikel'),
+              onRefresh: () =>
+                  _loadTab(_articles, () => widget.api.fetchManageArticles()),
+              onLoadMore: () => _loadMoreTab(
+                _articles,
+                (url) => widget.api.fetchManageArticles(nextUrl: url),
+              ),
+              itemBuilder: (article) {
+                final badge = _articleStatusBadge(article);
+                return _ManageItemCard(
+                  title: article.title,
+                  subtitle:
+                      '${article.categoryLabel} · ${article.readMinutes} menit baca',
+                  badgeLabel: badge.label,
+                  badgeColor: badge.color,
+                  onEdit: () => _showFormPending('Ubah artikel'),
+                  onDelete: article.id == null
+                      ? null
+                      : () => _confirmAndDelete(
+                          label: article.title,
+                          onDelete: () => widget.api.deleteArticle(article.id!),
+                          onReload: () => _loadTab(
+                            _articles,
+                            () => widget.api.fetchManageArticles(),
+                          ),
+                        ),
+                );
+              },
+            ),
+            _ManageTabView<EducationEvent>(
+              state: _events,
+              addLabel: 'Tambah agenda',
+              emptyIcon: Icons.event_outlined,
+              emptyTitle: 'Belum ada agenda',
+              emptySubtitle: 'Tambahkan agenda komunitas mendatang.',
+              onAdd: () => _showFormPending('Formulir agenda'),
+              onRefresh: () =>
+                  _loadTab(_events, () => widget.api.fetchManageEvents()),
+              onLoadMore: () => _loadMoreTab(
+                _events,
+                (url) => widget.api.fetchManageEvents(nextUrl: url),
+              ),
+              itemBuilder: (event) {
+                final badge = _eventStatusBadge(event);
+                return _ManageItemCard(
+                  title: event.title,
+                  subtitle:
+                      '${formatEduDateTime(event.startAt)} · ${event.locationName}',
+                  badgeLabel: badge.label,
+                  badgeColor: badge.color,
+                  onEdit: () => _showFormPending('Ubah agenda'),
+                  onDelete: () => _confirmAndDelete(
+                    label: event.title,
+                    onDelete: () => widget.api.deleteEvent(event.id),
+                    onReload: () =>
+                        _loadTab(_events, () => widget.api.fetchManageEvents()),
+                  ),
+                );
+              },
+            ),
+            _ManageTabView<EducationDistribution>(
+              state: _distributions,
+              addLabel: 'Tambah catatan',
+              emptyIcon: Icons.volunteer_activism_outlined,
+              emptyTitle: 'Belum ada catatan penyaluran',
+              emptySubtitle:
+                  'Catat barang yang disalurkan ke panti atau komunitas.',
+              onAdd: () => _showFormPending('Formulir penyaluran'),
+              onRefresh: () => _loadTab(
+                _distributions,
+                () => widget.api.fetchManageDistributions(),
+              ),
+              onLoadMore: () => _loadMoreTab(
+                _distributions,
+                (url) => widget.api.fetchManageDistributions(nextUrl: url),
+              ),
+              itemBuilder: (entry) {
+                final badge = _distributionStatusBadge(entry);
+                final datePart = entry.distributedAt == null
+                    ? 'Belum ditentukan'
+                    : formatEduDate(entry.distributedAt!);
+                return _ManageItemCard(
+                  title: entry.itemName,
+                  subtitle:
+                      '${entry.quantity} barang · ${entry.destinationName} · $datePart',
+                  badgeLabel: badge.label,
+                  badgeColor: badge.color,
+                  onEdit: () => _showFormPending('Ubah catatan'),
+                  onDelete: () => _confirmAndDelete(
+                    label: entry.itemName,
+                    onDelete: () => widget.api.deleteDistribution(entry.id),
+                    onReload: () => _loadTab(
+                      _distributions,
+                      () => widget.api.fetchManageDistributions(),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+({String label, Color color}) _articleStatusBadge(EducationArticle article) {
+  if (!article.isPublished) return (label: 'Draf', color: EduColors.muted);
+  if (article.publishedAt != null &&
+      article.publishedAt!.isAfter(DateTime.now())) {
+    return (label: 'Terjadwal', color: EduColors.warning);
+  }
+  return (label: 'Terbit', color: EduColors.success);
+}
+
+({String label, Color color}) _eventStatusBadge(EducationEvent event) {
+  if (!event.isPublished) return (label: 'Draf', color: EduColors.muted);
+  if (event.startAt.isBefore(DateTime.now())) {
+    return (label: 'Selesai', color: EduColors.muted);
+  }
+  return (label: 'Terbit', color: EduColors.success);
+}
+
+({String label, Color color}) _distributionStatusBadge(
+  EducationDistribution entry,
+) {
+  switch (entry.status) {
+    case 'delivered':
+      return (label: entry.statusLabel, color: EduColors.success);
+    case 'planned':
+      return (label: entry.statusLabel, color: EduColors.warning);
+    default:
+      return (label: entry.statusLabel, color: EduColors.danger);
+  }
+}
+
+class _TabData<T> {
+  bool loading = true;
+  bool loadingMore = false;
+  String? error;
+  String? nextUrl;
+  List<T> items = const [];
+}
+
+class _ManageTabView<T> extends StatelessWidget {
+  const _ManageTabView({
+    required this.state,
+    required this.addLabel,
+    required this.emptyIcon,
+    required this.emptyTitle,
+    required this.emptySubtitle,
+    required this.onAdd,
+    required this.onRefresh,
+    required this.onLoadMore,
+    required this.itemBuilder,
+  });
+
+  final _TabData<T> state;
+  final String addLabel;
+  final IconData emptyIcon;
+  final String emptyTitle;
+  final String emptySubtitle;
+  final VoidCallback onAdd;
+  final Future<void> Function() onRefresh;
+  final Future<void> Function() onLoadMore;
+  final Widget Function(T item) itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      color: EduColors.primaryButton,
+      backgroundColor: EduColors.surface,
+      onRefresh: onRefresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        children: [
+          FilledButton.icon(
+            onPressed: onAdd,
+            style: eduPrimaryButtonStyle(),
+            icon: const Icon(Icons.add_rounded, size: 20),
+            label: Text(addLabel),
+          ),
+          const SizedBox(height: 16),
+          if (state.loading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 48),
+              child: Center(
+                child: CircularProgressIndicator(
+                  color: EduColors.primaryButton,
+                ),
+              ),
+            )
+          else if (state.error != null)
+            EduErrorState(message: state.error!, onRetry: onRefresh)
+          else if (state.items.isEmpty)
+            EduEmptyState(
+              icon: emptyIcon,
+              title: emptyTitle,
+              subtitle: emptySubtitle,
+            )
+          else ...[
+            for (final item in state.items) ...[
+              itemBuilder(item),
+              const SizedBox(height: 12),
+            ],
+            if (state.nextUrl != null)
+              OutlinedButton(
+                onPressed: state.loadingMore ? null : onLoadMore,
+                style: eduSecondaryButtonStyle(),
+                child: state.loadingMore
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: EduColors.primaryButton,
+                        ),
+                      )
+                    : const Text('Muat lebih banyak'),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ManageItemCard extends StatelessWidget {
+  const _ManageItemCard({
+    required this.title,
+    required this.subtitle,
+    required this.badgeLabel,
+    required this.badgeColor,
+    required this.onEdit,
+    this.onDelete,
+  });
+
+  final String title;
+  final String subtitle;
+  final String badgeLabel;
+  final Color badgeColor;
+  final VoidCallback onEdit;
+  final VoidCallback? onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: EduColors.text,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                EduStatusBadge(label: badgeLabel, foreground: badgeColor),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 12, color: EduColors.muted),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  onPressed: onEdit,
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: const Text('Ubah'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: EduColors.lime,
+                    minimumSize: const Size(48, 40),
+                  ),
+                ),
+                if (onDelete != null) ...[
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    label: const Text('Hapus'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: EduColors.danger,
+                      minimumSize: const Size(48, 40),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
