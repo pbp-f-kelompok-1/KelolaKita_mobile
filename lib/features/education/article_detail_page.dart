@@ -120,11 +120,11 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                   message: snapshot.error is EducationApiException
                       ? (snapshot.error as EducationApiException).message
                       : 'Isi artikel belum bisa dimuat.',
-                  onRetry: () => setState(
-                    () => _detailFuture = widget.api.fetchArticleDetail(
+                  onRetry: () => setState(() {
+                    _detailFuture = widget.api.fetchArticleDetail(
                       widget.article.slug,
-                    ),
-                  ),
+                    );
+                  }),
                 )
               else if (paragraphs.isEmpty)
                 Text(

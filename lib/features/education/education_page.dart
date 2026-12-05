@@ -79,7 +79,9 @@ class _EducationPageState extends State<EducationPage> {
 
   Future<void> _refresh() async {
     final next = _loadHub();
-    setState(() => _hubFuture = next);
+    setState(() {
+      _hubFuture = next;
+    });
     try {
       await next;
     } catch (_) {
@@ -254,7 +256,9 @@ class _EducationPageState extends State<EducationPage> {
                   message: snapshot.error is EducationApiException
                       ? (snapshot.error as EducationApiException).message
                       : 'Konten belum bisa dimuat.',
-                  onRetry: () => setState(() => _hubFuture = _loadHub()),
+                  onRetry: () => setState(() {
+                    _hubFuture = _loadHub();
+                  }),
                 )
               else ...[
                 if (data.articles.results.isNotEmpty)

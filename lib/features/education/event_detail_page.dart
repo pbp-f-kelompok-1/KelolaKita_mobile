@@ -188,11 +188,11 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   message: error is EducationApiException
                       ? error.message
                       : 'Detail agenda belum bisa dimuat.',
-                  onRetry: () => setState(
-                    () => _detailFuture = widget.api.fetchEventDetail(
+                  onRetry: () => setState(() {
+                    _detailFuture = widget.api.fetchEventDetail(
                       widget.event.id,
-                    ),
-                  ),
+                    );
+                  }),
                 ),
               ],
             ],
