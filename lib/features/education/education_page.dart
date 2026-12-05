@@ -5,6 +5,8 @@ import 'article_list_page.dart';
 import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
+import 'event_detail_page.dart';
+import 'event_list_page.dart';
 import 'widgets/education_widgets.dart';
 
 class _HubSnapshot {
@@ -92,6 +94,22 @@ class _EducationPageState extends State<EducationPage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ArticleListPage(api: _api),
+      ),
+    );
+  }
+
+  void _openEventList() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EventListPage(api: _api),
+      ),
+    );
+  }
+
+  void _openEventDetail(EducationEvent event) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => EventDetailPage(event: event, api: _api),
       ),
     );
   }
@@ -220,8 +238,7 @@ class _EducationPageState extends State<EducationPage> {
                       child: EduStatCard(
                         value: '${data.events.count}',
                         label: 'Agenda mendatang',
-                        onTap: () =>
-                            _showPendingFeature('Daftar agenda segera dibuka.'),
+                        onTap: _openEventList,
                       ),
                     ),
                   ],
@@ -229,8 +246,7 @@ class _EducationPageState extends State<EducationPage> {
                 const SizedBox(height: 16),
                 _QuickNavGrid(
                   onOpenArticles: _openArticleCatalog,
-                  onOpenEvents: () =>
-                      _showPendingFeature('Daftar agenda segera dibuka.'),
+                  onOpenEvents: _openEventList,
                   onOpenDistributions: () =>
                       _showPendingFeature('Catatan penyaluran segera dibuka.'),
                   onOpenPartners: () =>
@@ -266,8 +282,7 @@ class _EducationPageState extends State<EducationPage> {
                 EduSectionHeader(
                   title: 'Agenda mendatang',
                   actionLabel: 'Lihat semua',
-                  onAction: () =>
-                      _showPendingFeature('Daftar agenda segera dibuka.'),
+                  onAction: _openEventList,
                 ),
                 const SizedBox(height: 10),
                 if (data.events.results.isEmpty)
@@ -281,7 +296,10 @@ class _EducationPageState extends State<EducationPage> {
                   ...data.events.results.take(3).map(
                     (event) => Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: _EventPreviewTile(event: event),
+                      child: _EventPreviewTile(
+                        event: event,
+                        onTap: () => _openEventDetail(event),
+                      ),
                     ),
                   ),
                 const SizedBox(height: 20),
@@ -587,81 +605,87 @@ class _ArticlePreviewTile extends StatelessWidget {
 }
 
 class _EventPreviewTile extends StatelessWidget {
-  const _EventPreviewTile({required this.event});
+  const _EventPreviewTile({required this.event, required this.onTap});
 
   final EducationEvent event;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final local = event.startAt.toLocal();
     return Card(
       color: EduColors.surface,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(EduRadii.card),
         side: const BorderSide(color: EduColors.line),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 54,
-              decoration: BoxDecoration(
-                color: EduColors.raised,
-                borderRadius: BorderRadius.circular(EduRadii.inner),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: EduColors.raised,
+                  borderRadius: BorderRadius.circular(EduRadii.inner),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '${local.day}',
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: EduColors.lime,
+                      ),
+                    ),
+                    Text(
+                      eduMonthShort(local),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: EduColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '${local.day}',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: EduColors.lime,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      event.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: EduColors.text,
+                      ),
                     ),
-                  ),
-                  Text(
-                    eduMonthShort(local),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: EduColors.muted,
+                    const SizedBox(height: 4),
+                    Text(
+                      '${formatEduTimeRange(event.startAt, event.endAt)} · ${event.locationName}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: EduColors.muted,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    event.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: EduColors.text,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${formatEduTimeRange(event.startAt, event.endAt)} · ${event.locationName}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: EduColors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+              const Icon(Icons.chevron_right, color: EduColors.muted),
+            ],
+          ),
         ),
       ),
     );
