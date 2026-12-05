@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'article_list_page.dart';
 import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
@@ -82,6 +83,17 @@ class _EducationPageState extends State<EducationPage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => _ArticlePage(article: article, api: _api),
+      ),
+    );
+  }
+
+  void _openArticleCatalog() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ArticleListPage(
+          api: _api,
+          onSelectArticle: _openArticle,
+        ),
       ),
     );
   }
@@ -218,8 +230,7 @@ class _EducationPageState extends State<EducationPage> {
                 ),
                 const SizedBox(height: 16),
                 _QuickNavGrid(
-                  onOpenArticles: () =>
-                      _showPendingFeature('Katalog artikel segera dibuka.'),
+                  onOpenArticles: _openArticleCatalog,
                   onOpenEvents: () =>
                       _showPendingFeature('Daftar agenda segera dibuka.'),
                   onOpenDistributions: () =>
@@ -231,8 +242,7 @@ class _EducationPageState extends State<EducationPage> {
                 EduSectionHeader(
                   title: 'Panduan terbaru',
                   actionLabel: 'Semua',
-                  onAction: () =>
-                      _showPendingFeature('Katalog artikel segera dibuka.'),
+                  onAction: _openArticleCatalog,
                 ),
                 const SizedBox(height: 10),
                 if (data.articles.results.length <= 1)
