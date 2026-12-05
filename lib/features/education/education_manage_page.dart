@@ -4,6 +4,7 @@ import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
 import 'forms/article_form_page.dart';
+import 'forms/distribution_form_page.dart';
 import 'forms/event_form_page.dart';
 import 'widgets/education_widgets.dart';
 
@@ -151,12 +152,6 @@ class _EducationManagePageState extends State<EducationManagePage> {
     Navigator.of(context).pop();
   }
 
-  void _showFormPending(String label) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('$label segera tersedia.')));
-  }
-
   Future<void> _openArticleForm([EducationArticle? article]) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -194,6 +189,26 @@ class _EducationManagePageState extends State<EducationManagePage> {
         ),
       );
       _loadTab(_events, () => widget.api.fetchManageEvents());
+    }
+  }
+
+  Future<void> _openDistributionForm([EducationDistribution? entry]) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => DistributionFormPage(api: widget.api, entry: entry),
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            entry == null
+                ? 'Catatan penyaluran berhasil disimpan.'
+                : 'Catatan penyaluran berhasil diperbarui.',
+          ),
+        ),
+      );
+      _loadTab(_distributions, () => widget.api.fetchManageDistributions());
     }
   }
 
@@ -304,7 +319,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
               emptyTitle: 'Belum ada catatan penyaluran',
               emptySubtitle:
                   'Catat barang yang disalurkan ke panti atau komunitas.',
-              onAdd: () => _showFormPending('Formulir penyaluran'),
+              onAdd: () => _openDistributionForm(),
               onRefresh: () => _loadTab(
                 _distributions,
                 () => widget.api.fetchManageDistributions(),
@@ -324,7 +339,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
                       '${entry.quantity} barang · ${entry.destinationName} · $datePart',
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
-                  onEdit: () => _showFormPending('Ubah catatan'),
+                  onEdit: () => _openDistributionForm(entry),
                   onDelete: () => _confirmAndDelete(
                     label: entry.itemName,
                     onDelete: () => widget.api.deleteDistribution(entry.id),
