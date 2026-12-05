@@ -248,11 +248,9 @@ class _DistributionLedgerCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  [
-                    entry.destinationName,
-                    if (entry.destinationCategory.isNotEmpty)
-                      entry.destinationCategory,
-                  ].join(' · '),
+                  entry.destinationCategory.isNotEmpty
+                      ? '${entry.destinationName} (${entry.destinationCategory})'
+                      : entry.destinationName,
                   style: const TextStyle(fontSize: 12, color: EduColors.muted),
                 ),
                 Text(

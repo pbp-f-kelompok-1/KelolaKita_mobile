@@ -330,25 +330,13 @@ class _ArticleCatalogCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          article.categoryLabel,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: EduColors.lime,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '· ${article.readMinutes} mnt',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: EduColors.muted,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      article.categoryLabel,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: EduColors.lime,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(

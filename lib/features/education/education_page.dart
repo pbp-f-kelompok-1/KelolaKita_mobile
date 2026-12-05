@@ -457,19 +457,7 @@ class _HeroArticleCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      EduStatusBadge(label: article.categoryLabel),
-                      const SizedBox(width: 10),
-                      Text(
-                        '${article.readMinutes} menit baca',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: EduColors.text.withValues(alpha: 0.85),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                  EduStatusBadge(label: article.categoryLabel),
                   const SizedBox(height: 52),
                   Text(
                     article.title,
@@ -647,14 +635,18 @@ class _ArticlePreviewTile extends StatelessWidget {
                         color: EduColors.text,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${article.readMinutes} menit baca',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: EduColors.muted,
+                    if (article.summary.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        article.summary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: EduColors.muted,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -739,14 +731,27 @@ class _EventPreviewTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${formatEduTimeRange(event.startAt, event.endAt)} · ${event.locationName}',
+                      formatEduTimeRange(event.startAt, event.endAt),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: EduColors.muted,
+                        fontWeight: FontWeight.w600,
+                        color: EduColors.lime,
                       ),
                     ),
+                    if (event.locationName.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        event.locationName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: EduColors.muted,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -801,12 +806,23 @@ class _DistributionPreviewTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${entry.destinationName} · $dateText',
-                    maxLines: 2,
+                    entry.destinationName,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
+                      fontWeight: FontWeight.w500,
                       color: EduColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    dateText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: EduColors.control,
                     ),
                   ),
                 ],

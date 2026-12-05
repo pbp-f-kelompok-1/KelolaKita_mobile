@@ -231,7 +231,7 @@ class _EventListCard extends StatelessWidget {
                       [
                         event.locationName,
                         if (event.locationCity.isNotEmpty) event.locationCity,
-                      ].join(' · '),
+                      ].join(', '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(

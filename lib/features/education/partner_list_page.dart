@@ -472,17 +472,39 @@ class _PartnerDirectoryCard extends StatelessWidget {
                     if (partner.cityLabel.isNotEmpty ||
                         partner.openHours.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(
-                        [
-                          if (partner.cityLabel.isNotEmpty) partner.cityLabel,
-                          if (partner.openHours.isNotEmpty) partner.openHours,
-                        ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: EduColors.muted,
-                        ),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (partner.cityLabel.isNotEmpty)
+                            Text(
+                              partner.cityLabel,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: EduColors.muted,
+                              ),
+                            ),
+                          if (partner.openHours.isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  LucideIcons.clock,
+                                  size: 12,
+                                  color: EduColors.muted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  partner.openHours,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: EduColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
                       ),
                     ],
                   ],

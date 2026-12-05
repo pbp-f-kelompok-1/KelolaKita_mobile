@@ -262,8 +262,9 @@ class _EducationManagePageState extends State<EducationManagePage> {
                 final badge = _articleStatusBadge(article);
                 return _ManageItemCard(
                   title: article.title,
-                  subtitle:
-                      '${article.categoryLabel} · ${article.readMinutes} menit baca',
+                  subtitle: article.publishedAt == null
+                      ? article.categoryLabel
+                      : '${article.categoryLabel}\n${formatEduDate(article.publishedAt!)}',
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openArticleForm(article),
@@ -298,7 +299,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
                 return _ManageItemCard(
                   title: event.title,
                   subtitle:
-                      '${formatEduDateTime(event.startAt)} · ${event.locationName}',
+                      '${formatEduDateTime(event.startAt)}\n${event.locationName}',
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openEventForm(event),
@@ -335,7 +336,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
                 return _ManageItemCard(
                   title: entry.itemName,
                   subtitle:
-                      '${entry.quantity} barang · ${entry.destinationName} · $datePart',
+                      '${entry.quantity} barang ke ${entry.destinationName}\n$datePart',
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openDistributionForm(entry),

@@ -63,12 +63,6 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                         color: EduColors.muted,
                       ),
                     ),
-                  Text(
-                    '${current.readMinutes} menit baca',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: EduColors.muted,
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 14),
