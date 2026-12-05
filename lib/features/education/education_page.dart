@@ -8,6 +8,7 @@ import 'education_models.dart';
 import 'education_theme.dart';
 import 'event_detail_page.dart';
 import 'event_list_page.dart';
+import 'partner_list_page.dart';
 import 'widgets/education_widgets.dart';
 
 class _HubSnapshot {
@@ -119,6 +120,14 @@ class _EducationPageState extends State<EducationPage> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => DistributionListPage(api: _api),
+      ),
+    );
+  }
+
+  void _openPartnerList() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PartnerListPage(api: _api),
       ),
     );
   }
@@ -238,8 +247,7 @@ class _EducationPageState extends State<EducationPage> {
                       child: EduStatCard(
                         value: '${data.partners?.count ?? 0}',
                         label: 'Mitra penyaluran aktif',
-                        onTap: () =>
-                            _showPendingFeature('Direktori mitra segera dibuka.'),
+                        onTap: _openPartnerList,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -257,8 +265,7 @@ class _EducationPageState extends State<EducationPage> {
                   onOpenArticles: _openArticleCatalog,
                   onOpenEvents: _openEventList,
                   onOpenDistributions: _openDistributionList,
-                  onOpenPartners: () =>
-                      _showPendingFeature('Direktori mitra segera dibuka.'),
+                  onOpenPartners: _openPartnerList,
                 ),
                 const SizedBox(height: 24),
                 EduSectionHeader(
@@ -336,8 +343,7 @@ class _EducationPageState extends State<EducationPage> {
                   EduSectionHeader(
                     title: 'Mitra penyaluran',
                     actionLabel: 'Semua',
-                    onAction: () =>
-                        _showPendingFeature('Direktori mitra segera dibuka.'),
+                    onAction: _openPartnerList,
                   ),
                   const SizedBox(height: 10),
                   if (data.partners!.results.isEmpty)
@@ -351,7 +357,10 @@ class _EducationPageState extends State<EducationPage> {
                     ...data.partners!.results.take(3).map(
                       (partner) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
-                        child: _PartnerPreviewTile(partner: partner),
+                        child: _PartnerPreviewTile(
+                          partner: partner,
+                          onTap: () => showPartnerDetailSheet(context, partner),
+                        ),
                       ),
                     ),
                 ],
@@ -756,61 +765,67 @@ class _DistributionPreviewTile extends StatelessWidget {
 }
 
 class _PartnerPreviewTile extends StatelessWidget {
-  const _PartnerPreviewTile({required this.partner});
+  const _PartnerPreviewTile({required this.partner, required this.onTap});
 
   final EducationPartner partner;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       color: EduColors.surface,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(EduRadii.card),
         side: const BorderSide(color: EduColors.line),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            const EduIconBox(icon: Icons.handshake_outlined),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    partner.categoryLabel,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: EduColors.lime,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    partner.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: EduColors.text,
-                    ),
-                  ),
-                  if (partner.cityLabel.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              const EduIconBox(icon: Icons.handshake_outlined),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      partner.cityLabel,
+                      partner.categoryLabel,
                       style: const TextStyle(
-                        fontSize: 12,
-                        color: EduColors.muted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: EduColors.lime,
                       ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      partner.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: EduColors.text,
+                      ),
+                    ),
+                    if (partner.cityLabel.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        partner.cityLabel,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: EduColors.muted,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+              const Icon(Icons.chevron_right, color: EduColors.muted),
+            ],
+          ),
         ),
       ),
     );
