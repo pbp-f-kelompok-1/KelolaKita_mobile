@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'education_api.dart';
 import 'education_models.dart';
@@ -222,7 +223,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
           actions: [
             TextButton.icon(
               onPressed: _signingOut ? null : _logout,
-              icon: const Icon(Icons.logout_rounded, size: 18),
+              icon: const Icon(LucideIcons.logOut, size: 18),
               label: const Text('Keluar'),
               style: TextButton.styleFrom(
                 foregroundColor: EduColors.danger,
@@ -247,7 +248,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
             _ManageTabView<EducationArticle>(
               state: _articles,
               addLabel: 'Tulis artikel',
-              emptyIcon: Icons.menu_book_outlined,
+              emptyIcon: LucideIcons.bookOpen,
               emptyTitle: 'Belum ada artikel',
               emptySubtitle: 'Tambahkan panduan edukasi pertama.',
               onAdd: () => _openArticleForm(),
@@ -282,7 +283,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
             _ManageTabView<EducationEvent>(
               state: _events,
               addLabel: 'Tambah agenda',
-              emptyIcon: Icons.event_outlined,
+              emptyIcon: LucideIcons.calendarDays,
               emptyTitle: 'Belum ada agenda',
               emptySubtitle: 'Tambahkan agenda komunitas mendatang.',
               onAdd: () => _openEventForm(),
@@ -313,7 +314,7 @@ class _EducationManagePageState extends State<EducationManagePage> {
             _ManageTabView<EducationDistribution>(
               state: _distributions,
               addLabel: 'Tambah catatan',
-              emptyIcon: Icons.volunteer_activism_outlined,
+              emptyIcon: LucideIcons.package,
               emptyTitle: 'Belum ada catatan penyaluran',
               emptySubtitle:
                   'Catat barang yang disalurkan ke panti atau komunitas.',
@@ -430,7 +431,7 @@ class _ManageTabView<T> extends StatelessWidget {
           FilledButton.icon(
             onPressed: onAdd,
             style: eduPrimaryButtonStyle(),
-            icon: const Icon(Icons.add_rounded, size: 20),
+            icon: const Icon(LucideIcons.plus, size: 20),
             label: Text(addLabel),
           ),
           const SizedBox(height: 16),
@@ -536,7 +537,7 @@ class _ManageItemCard extends StatelessWidget {
               children: [
                 TextButton.icon(
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  icon: const Icon(LucideIcons.pencil, size: 16),
                   label: const Text('Ubah'),
                   style: TextButton.styleFrom(
                     foregroundColor: EduColors.lime,
@@ -547,7 +548,7 @@ class _ManageItemCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   TextButton.icon(
                     onPressed: onDelete,
-                    icon: const Icon(Icons.delete_outline, size: 16),
+                    icon: const Icon(LucideIcons.trash2, size: 16),
                     label: const Text('Hapus'),
                     style: TextButton.styleFrom(
                       foregroundColor: EduColors.danger,

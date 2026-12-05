@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../education_api.dart';
 import '../education_models.dart';
@@ -241,7 +242,7 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
               )
             else if (_destinations.isEmpty)
               const EduEmptyState(
-                icon: Icons.handshake_outlined,
+                icon: LucideIcons.usersRound,
                 title: 'Belum ada tujuan mitra',
                 subtitle:
                     'Tambahkan lokasi Panti Asuhan atau Komunitas aktif terlebih dahulu.',
@@ -290,8 +291,9 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
               ),
               child: ListTile(
                 leading: const Icon(
-                  Icons.calendar_today_outlined,
+                  LucideIcons.calendar,
                   color: EduColors.lime,
+                  size: 20,
                 ),
                 title: Text(
                   _status == 'delivered'
@@ -308,12 +310,17 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
                 trailing: _distributedAt != null
                     ? IconButton(
                         tooltip: 'Hapus tanggal',
-                        icon: const Icon(Icons.close, color: EduColors.muted),
+                        icon: const Icon(
+                          LucideIcons.x,
+                          color: EduColors.muted,
+                          size: 18,
+                        ),
                         onPressed: () => setState(() => _distributedAt = null),
                       )
                     : const Icon(
-                        Icons.edit_calendar_outlined,
+                        LucideIcons.calendarClock,
                         color: EduColors.muted,
+                        size: 20,
                       ),
                 onTap: _pickDate,
               ),

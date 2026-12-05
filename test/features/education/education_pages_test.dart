@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kelolakita_mobile/features/education/article_list_page.dart';
 import 'package:kelolakita_mobile/features/education/distribution_list_page.dart';
 import 'package:kelolakita_mobile/features/education/education_api.dart';
@@ -350,6 +351,10 @@ void main() {
 
     expect(find.text('Panduan Memilah Plastik'), findsOneWidget);
     expect(find.text('Baca panduan'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.bookOpen), findsWidgets);
+    expect(find.byIcon(LucideIcons.calendarDays), findsOneWidget);
+    expect(find.byIcon(LucideIcons.package), findsWidgets);
+    expect(find.byIcon(LucideIcons.usersRound), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('Merawat Pakaian Layak Pakai'),
       300,

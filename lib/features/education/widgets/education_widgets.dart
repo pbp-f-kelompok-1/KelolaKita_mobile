@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+// Ikon modul Edukasi memakai Lucide (https://lucide.dev/icons/, lisensi ISC), seragam dengan web KelolaKita.
 import '../education_theme.dart';
 
 const List<String> _idMonths = [
@@ -292,7 +294,7 @@ class EduIconBox extends StatelessWidget {
         borderRadius: BorderRadius.circular(EduRadii.inner),
       ),
       alignment: Alignment.center,
-      child: Icon(icon, color: color, size: 22),
+      child: Icon(icon, color: color, size: 20),
     );
   }
 }
@@ -382,7 +384,7 @@ class EduErrorState extends StatelessWidget {
         child: Column(
           children: [
             const EduIconBox(
-              icon: Icons.wifi_off_rounded,
+              icon: LucideIcons.wifiOff,
               color: EduColors.danger,
               background: EduColors.dangerSoft,
             ),
@@ -414,7 +416,7 @@ class EduNetworkImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
-    this.fallbackIcon = Icons.menu_book_outlined,
+    this.fallbackIcon = LucideIcons.bookOpen,
   });
 
   final String url;

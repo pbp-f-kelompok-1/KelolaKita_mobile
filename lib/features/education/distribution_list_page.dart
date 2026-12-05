@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'education_api.dart';
 import 'education_models.dart';
@@ -141,7 +142,7 @@ class _DistributionListPageState extends State<DistributionListPage> {
               EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
             else if (_items.isEmpty)
               const EduEmptyState(
-                icon: Icons.volunteer_activism_outlined,
+                icon: LucideIcons.package,
                 title: 'Belum ada catatan penyaluran',
                 subtitle: 'Catatan akan muncul setelah barang tersalurkan.',
               )

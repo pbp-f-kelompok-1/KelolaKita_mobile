@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../education_api.dart';
 import '../education_theme.dart';
@@ -170,9 +171,10 @@ class _StaffLoginSheetState extends State<_StaffLoginSheet> {
                           : 'Sembunyikan kata sandi',
                       icon: Icon(
                         _obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
+                            ? LucideIcons.eye
+                            : LucideIcons.eyeOff,
                         color: EduColors.muted,
+                        size: 18,
                       ),
                       onPressed: () =>
                           setState(() => _obscurePassword = !_obscurePassword),

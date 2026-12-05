@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../education_api.dart';
 import '../education_models.dart';
@@ -218,7 +219,7 @@ class _EventFormPageState extends State<EventFormPage> {
               )
             else if (_locations.isEmpty)
               const EduEmptyState(
-                icon: Icons.location_off_outlined,
+                icon: LucideIcons.mapPinOff,
                 title: 'Belum ada lokasi aktif',
                 subtitle: 'Tambahkan lokasi aktif sebelum membuat agenda.',
               )
@@ -253,8 +254,9 @@ class _EventFormPageState extends State<EventFormPage> {
                 children: [
                   ListTile(
                     leading: const Icon(
-                      Icons.event_available_outlined,
+                      LucideIcons.calendarCheck,
                       color: EduColors.lime,
+                      size: 20,
                     ),
                     title: const Text(
                       'Mulai',
@@ -268,8 +270,9 @@ class _EventFormPageState extends State<EventFormPage> {
                       ),
                     ),
                     trailing: const Icon(
-                      Icons.edit_calendar_outlined,
+                      LucideIcons.calendarClock,
                       color: EduColors.muted,
+                      size: 20,
                     ),
                     onTap: () async {
                       final picked = await _pickDateTime(_startAt);
@@ -281,8 +284,9 @@ class _EventFormPageState extends State<EventFormPage> {
                   const Divider(color: EduColors.line, height: 1),
                   ListTile(
                     leading: const Icon(
-                      Icons.event_busy_outlined,
+                      LucideIcons.calendarX,
                       color: EduColors.lime,
+                      size: 20,
                     ),
                     title: const Text(
                       'Selesai (opsional)',
@@ -301,14 +305,16 @@ class _EventFormPageState extends State<EventFormPage> {
                         ? IconButton(
                             tooltip: 'Hapus waktu selesai',
                             icon: const Icon(
-                              Icons.close,
+                              LucideIcons.x,
                               color: EduColors.muted,
+                              size: 18,
                             ),
                             onPressed: () => setState(() => _endAt = null),
                           )
                         : const Icon(
-                            Icons.edit_calendar_outlined,
+                            LucideIcons.calendarClock,
                             color: EduColors.muted,
+                            size: 20,
                           ),
                     onTap: () async {
                       final picked = await _pickDateTime(_endAt ?? _startAt);

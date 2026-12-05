@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'education_api.dart';
 import 'education_models.dart';
@@ -111,7 +112,7 @@ class _EventListPageState extends State<EventListPage> {
               EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
             else if (_events.isEmpty)
               const EduEmptyState(
-                icon: Icons.event_outlined,
+                icon: LucideIcons.calendarDays,
                 title: 'Belum ada agenda mendatang',
                 subtitle:
                     'Agenda baru akan tampil di sini setelah dijadwalkan pengelola.',
@@ -241,7 +242,11 @@ class _EventListCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: EduColors.muted),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: EduColors.muted,
+                size: 20,
+              ),
             ],
           ),
         ),

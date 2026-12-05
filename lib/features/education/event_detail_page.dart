@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'education_api.dart';
 import 'education_models.dart';
@@ -72,7 +73,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                     children: [
                       Row(
                         children: [
-                          const EduIconBox(icon: Icons.calendar_today_outlined),
+                          const EduIconBox(icon: LucideIcons.calendarDays),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -115,7 +116,7 @@ class _EventDetailPageState extends State<EventDetailPage> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const EduIconBox(icon: Icons.location_on_outlined),
+                          const EduIconBox(icon: LucideIcons.mapPin),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(

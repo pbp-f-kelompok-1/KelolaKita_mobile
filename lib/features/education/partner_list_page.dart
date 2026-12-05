@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'education_api.dart';
 import 'education_models.dart';
@@ -57,25 +58,25 @@ void showPartnerDetailSheet(BuildContext context, EducationPartner partner) {
               const SizedBox(height: 18),
               if (partner.address.isNotEmpty)
                 _PartnerFactRow(
-                  icon: Icons.location_on_outlined,
+                  icon: LucideIcons.mapPin,
                   label: 'Alamat',
                   value: partner.address,
                 ),
               if (partner.cityLabel.isNotEmpty)
                 _PartnerFactRow(
-                  icon: Icons.map_outlined,
+                  icon: LucideIcons.map,
                   label: 'Kota / Provinsi',
                   value: partner.cityLabel,
                 ),
               if (partner.openHours.isNotEmpty)
                 _PartnerFactRow(
-                  icon: Icons.schedule_outlined,
+                  icon: LucideIcons.clock,
                   label: 'Jam buka',
                   value: partner.openHours,
                 ),
               if (partner.contactPerson.isNotEmpty)
                 _PartnerFactRow(
-                  icon: Icons.phone_outlined,
+                  icon: LucideIcons.phone,
                   label: 'Kontak',
                   value: partner.contactPerson,
                 ),
@@ -264,15 +265,17 @@ class _PartnerListPageState extends State<PartnerListPage> {
                   ).copyWith(
                     counterText: '',
                     prefixIcon: const Icon(
-                      Icons.search,
+                      LucideIcons.search,
                       color: EduColors.muted,
+                      size: 18,
                     ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             tooltip: 'Hapus pencarian',
                             icon: const Icon(
-                              Icons.close,
+                              LucideIcons.x,
                               color: EduColors.muted,
+                              size: 18,
                             ),
                             onPressed: () {
                               _debounce?.cancel();
@@ -329,7 +332,7 @@ class _PartnerListPageState extends State<PartnerListPage> {
               EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
             else if (_partners.isEmpty)
               EduEmptyState(
-                icon: Icons.handshake_outlined,
+                icon: LucideIcons.usersRound,
                 title: 'Mitra tidak ditemukan',
                 subtitle: hasFilter
                     ? 'Coba kata kunci atau kategori mitra lain.'
@@ -426,7 +429,7 @@ class _PartnerDirectoryCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const EduIconBox(icon: Icons.handshake_outlined),
+              const EduIconBox(icon: LucideIcons.usersRound),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -481,7 +484,11 @@ class _PartnerDirectoryCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: EduColors.muted),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: EduColors.muted,
+                size: 20,
+              ),
             ],
           ),
         ),

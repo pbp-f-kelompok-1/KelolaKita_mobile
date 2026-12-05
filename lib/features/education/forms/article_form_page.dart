@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../education_api.dart';
 import '../education_models.dart';
@@ -215,8 +216,9 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
                   const Divider(color: EduColors.line, height: 1),
                   ListTile(
                     leading: const Icon(
-                      Icons.schedule_outlined,
+                      LucideIcons.clock,
                       color: EduColors.lime,
+                      size: 20,
                     ),
                     title: const Text(
                       'Tanggal terbit',
@@ -230,8 +232,9 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
                       ),
                     ),
                     trailing: const Icon(
-                      Icons.edit_calendar_outlined,
+                      LucideIcons.calendarClock,
                       color: EduColors.muted,
+                      size: 20,
                     ),
                     onTap: _pickPublishedAt,
                   ),

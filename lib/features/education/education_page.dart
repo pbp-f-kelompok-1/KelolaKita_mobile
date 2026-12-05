@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'article_detail_page.dart';
 import 'article_list_page.dart';
@@ -222,7 +223,7 @@ class _EducationPageState extends State<EducationPage> {
                       shape: const StadiumBorder(),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                     ),
-                    icon: const Icon(Icons.tune_rounded, size: 18),
+                    icon: const Icon(LucideIcons.slidersHorizontal, size: 18),
                     label: const Text(
                       'Kelola',
                       style: TextStyle(fontWeight: FontWeight.w700),
@@ -268,7 +269,7 @@ class _EducationPageState extends State<EducationPage> {
                   )
                 else
                   const EduEmptyState(
-                    icon: Icons.menu_book_outlined,
+                    icon: LucideIcons.bookOpen,
                     title: 'Belum ada panduan terbit',
                     subtitle:
                         'Artikel edukasi akan tampil di sini setelah diterbitkan pengelola.',
@@ -309,7 +310,7 @@ class _EducationPageState extends State<EducationPage> {
                 const SizedBox(height: 10),
                 if (data.articles.results.length <= 1)
                   const EduEmptyState(
-                    icon: Icons.article_outlined,
+                    icon: LucideIcons.bookOpen,
                     title: 'Belum ada artikel tambahan',
                     subtitle: 'Artikel terbaru lainnya akan tampil di sini.',
                   )
@@ -335,7 +336,7 @@ class _EducationPageState extends State<EducationPage> {
                 const SizedBox(height: 10),
                 if (data.events.results.isEmpty)
                   const EduEmptyState(
-                    icon: Icons.event_outlined,
+                    icon: LucideIcons.calendarDays,
                     title: 'Belum ada agenda mendatang',
                     subtitle:
                         'Agenda baru akan tampil setelah dijadwalkan pengelola.',
@@ -359,7 +360,7 @@ class _EducationPageState extends State<EducationPage> {
                 const SizedBox(height: 10),
                 if (data.distributions.page.results.isEmpty)
                   const EduEmptyState(
-                    icon: Icons.volunteer_activism_outlined,
+                    icon: LucideIcons.package,
                     title: 'Belum ada catatan penyaluran',
                     subtitle:
                         'Catatan akan muncul setelah barang tersalurkan.',
@@ -381,7 +382,7 @@ class _EducationPageState extends State<EducationPage> {
                   const SizedBox(height: 10),
                   if (data.partners!.results.isEmpty)
                     const EduEmptyState(
-                      icon: Icons.handshake_outlined,
+                      icon: LucideIcons.usersRound,
                       title: 'Belum ada mitra aktif',
                       subtitle:
                           'Mitra panti asuhan dan komunitas akan tampil di sini.',
@@ -492,7 +493,7 @@ class _HeroArticleCard extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: onRead,
                     style: eduPrimaryButtonStyle(),
-                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    icon: const Icon(LucideIcons.arrowRight, size: 18),
                     label: const Text('Baca panduan'),
                   ),
                 ],
@@ -521,14 +522,14 @@ class _QuickNavGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (icon: Icons.menu_book_outlined, label: 'Artikel', onTap: onOpenArticles),
-      (icon: Icons.event_outlined, label: 'Agenda', onTap: onOpenEvents),
+      (icon: LucideIcons.bookOpen, label: 'Artikel', onTap: onOpenArticles),
+      (icon: LucideIcons.calendarDays, label: 'Agenda', onTap: onOpenEvents),
       (
-        icon: Icons.volunteer_activism_outlined,
+        icon: LucideIcons.package,
         label: 'Penyaluran',
         onTap: onOpenDistributions,
       ),
-      (icon: Icons.handshake_outlined, label: 'Mitra', onTap: onOpenPartners),
+      (icon: LucideIcons.usersRound, label: 'Mitra', onTap: onOpenPartners),
     ];
 
     return Row(
@@ -546,7 +547,7 @@ class _QuickNavGrid extends StatelessWidget {
               child: InkWell(
                 onTap: items[i].onTap,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 72),
+                  constraints: const BoxConstraints(minHeight: 84),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -555,8 +556,21 @@ class _QuickNavGrid extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(items[i].icon, color: EduColors.lime, size: 22),
-                        const SizedBox(height: 6),
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: EduColors.raised,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            items[i].icon,
+                            color: EduColors.lime,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
                           items[i].label,
                           maxLines: 1,
@@ -644,7 +658,11 @@ class _ArticlePreviewTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: EduColors.muted),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: EduColors.muted,
+                size: 20,
+              ),
             ],
           ),
         ),
@@ -732,7 +750,11 @@ class _EventPreviewTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: EduColors.muted),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: EduColors.muted,
+                size: 20,
+              ),
             ],
           ),
         ),
@@ -761,7 +783,7 @@ class _DistributionPreviewTile extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            const EduIconBox(icon: Icons.volunteer_activism_outlined),
+            const EduIconBox(icon: LucideIcons.package),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -818,7 +840,7 @@ class _PartnerPreviewTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const EduIconBox(icon: Icons.handshake_outlined),
+              const EduIconBox(icon: LucideIcons.usersRound),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -856,7 +878,11 @@ class _PartnerPreviewTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right, color: EduColors.muted),
+              const Icon(
+                LucideIcons.chevronRight,
+                color: EduColors.muted,
+                size: 20,
+              ),
             ],
           ),
         ),
@@ -896,7 +922,7 @@ class _ReusableProductsCarousel extends StatelessWidget {
                     height: 118,
                     child: EduNetworkImage(
                       url: api.staticAssetUrl(product.imagePath),
-                      fallbackIcon: Icons.eco_outlined,
+                      fallbackIcon: LucideIcons.leaf,
                     ),
                   ),
                   Expanded(

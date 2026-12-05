@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'article_detail_page.dart';
 import 'education_api.dart';
@@ -143,15 +144,17 @@ class _ArticleListPageState extends State<ArticleListPage> {
                   ).copyWith(
                     counterText: '',
                     prefixIcon: const Icon(
-                      Icons.search,
+                      LucideIcons.search,
                       color: EduColors.muted,
+                      size: 18,
                     ),
                     suffixIcon: _searchController.text.isNotEmpty
                         ? IconButton(
                             tooltip: 'Hapus pencarian',
                             icon: const Icon(
-                              Icons.close,
+                              LucideIcons.x,
                               color: EduColors.muted,
+                              size: 18,
                             ),
                             onPressed: () {
                               _debounce?.cancel();
@@ -204,7 +207,7 @@ class _ArticleListPageState extends State<ArticleListPage> {
               EduErrorState(message: _errorMessage!, onRetry: _loadInitial)
             else if (_articles.isEmpty)
               EduEmptyState(
-                icon: Icons.search_off_rounded,
+                icon: LucideIcons.searchX,
                 title: 'Artikel tidak ditemukan',
                 subtitle: hasFilter
                     ? 'Coba kata kunci atau kategori lain.'
