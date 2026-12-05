@@ -783,7 +783,7 @@ class _DistributionPreviewTile extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            const EduIconBox(icon: LucideIcons.package),
+            EduIconBox(icon: eduDistributionIcon(entry.itemName)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -801,11 +801,41 @@ class _DistributionPreviewTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${entry.quantity} barang · ${entry.destinationName} · $dateText',
+                    '${entry.destinationName} · $dateText',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 12,
+                      color: EduColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: EduColors.raised,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: EduColors.line),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${entry.quantity}',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: EduColors.lime,
+                    ),
+                  ),
+                  const Text(
+                    'brg',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
                       color: EduColors.muted,
                     ),
                   ),
@@ -827,6 +857,7 @@ class _PartnerPreviewTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = eduPartnerAccent(partner.category);
     return Card(
       color: EduColors.surface,
       clipBehavior: Clip.antiAlias,
@@ -840,7 +871,10 @@ class _PartnerPreviewTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              const EduIconBox(icon: LucideIcons.usersRound),
+              EduIconBox(
+                icon: eduPartnerIcon(partner.category, partner.name),
+                color: accent,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -848,10 +882,10 @@ class _PartnerPreviewTile extends StatelessWidget {
                   children: [
                     Text(
                       partner.categoryLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: EduColors.lime,
+                        color: accent,
                       ),
                     ),
                     const SizedBox(height: 2),

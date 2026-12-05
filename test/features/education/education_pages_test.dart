@@ -17,6 +17,7 @@ import 'package:kelolakita_mobile/features/education/forms/article_form_page.dar
 import 'package:kelolakita_mobile/features/education/forms/distribution_form_page.dart';
 import 'package:kelolakita_mobile/features/education/forms/event_form_page.dart';
 import 'package:kelolakita_mobile/features/education/partner_list_page.dart';
+import 'package:kelolakita_mobile/features/education/widgets/education_widgets.dart';
 
 ThemeData _testTheme() => ThemeData(
   colorScheme:
@@ -468,6 +469,8 @@ void main() {
 
     expect(find.text('Panti Ananda'), findsOneWidget);
     expect(find.text('Komunitas Aksi Hijau'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.houseHeart), findsOneWidget);
+    expect(find.byIcon(LucideIcons.sprout), findsOneWidget);
 
     await tester.tap(find.text('Komunitas').first);
     await tester.pumpAndSettle();
@@ -636,5 +639,33 @@ void main() {
       find.text('Tanggal penyaluran wajib diisi untuk status Tersalurkan.'),
       findsOneWidget,
     );
+  });
+
+  test('contextual icon helpers map distributions and partners accurately', () {
+    expect(
+      eduDistributionIcon('Pakaian layak pakai untuk Keluarga Kecil'),
+      LucideIcons.shirt,
+    );
+    expect(eduDistributionIcon('Buku bacaan SMA'), LucideIcons.bookOpen);
+    expect(eduDistributionIcon('Mainan edukatif'), LucideIcons.puzzle);
+    expect(eduDistributionIcon('Barang lainnya'), LucideIcons.packageCheck);
+
+    expect(
+      eduPartnerIcon('panti_asuhan', 'Panti Asuhan Kasih Ibu'),
+      LucideIcons.houseHeart,
+    );
+    expect(
+      eduPartnerIcon('komunitas', 'Komunitas Bank Sampah Warga'),
+      LucideIcons.recycle,
+    );
+    expect(
+      eduPartnerIcon('komunitas', 'Komunitas Aksi Hijau'),
+      LucideIcons.sprout,
+    );
+    expect(
+      eduPartnerIcon('komunitas', 'Komunitas Bumi Berseri'),
+      LucideIcons.trees,
+    );
+    expect(eduPartnerIcon('komunitas', 'Komunitas Warga'), LucideIcons.usersRound);
   });
 }

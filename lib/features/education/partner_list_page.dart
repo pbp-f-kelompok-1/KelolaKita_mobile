@@ -415,6 +415,7 @@ class _PartnerDirectoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = eduPartnerAccent(partner.category);
     return Card(
       color: EduColors.surface,
       clipBehavior: Clip.antiAlias,
@@ -429,7 +430,10 @@ class _PartnerDirectoryCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const EduIconBox(icon: LucideIcons.usersRound),
+              EduIconBox(
+                icon: eduPartnerIcon(partner.category, partner.name),
+                color: accent,
+              ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -437,10 +441,10 @@ class _PartnerDirectoryCard extends StatelessWidget {
                   children: [
                     Text(
                       partner.categoryLabel,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: EduColors.lime,
+                        color: accent,
                       ),
                     ),
                     const SizedBox(height: 4),

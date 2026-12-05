@@ -201,6 +201,11 @@ class _DistributionLedgerCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                EduIconBox(
+                  icon: eduDistributionIcon(entry.itemName),
+                  size: 42,
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     entry.itemName,

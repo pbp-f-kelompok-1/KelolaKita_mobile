@@ -270,6 +270,66 @@ class EduStatCard extends StatelessWidget {
   }
 }
 
+IconData eduDistributionIcon(String itemName) {
+  final lower = itemName.toLowerCase();
+  if (lower.contains('pakaian') ||
+      lower.contains('baju') ||
+      lower.contains('kemeja') ||
+      lower.contains('jaket')) {
+    return LucideIcons.shirt;
+  }
+  if (lower.contains('buku') ||
+      lower.contains('bacaan') ||
+      lower.contains('pelajaran')) {
+    return LucideIcons.bookOpen;
+  }
+  if (lower.contains('mainan') || lower.contains('edukatif')) {
+    return LucideIcons.puzzle;
+  }
+  if (lower.contains('alat tulis') || lower.contains('belajar')) {
+    return LucideIcons.pencilRuler;
+  }
+  if (lower.contains('sekolah')) return LucideIcons.backpack;
+  if (lower.contains('tas') || lower.contains('tote')) {
+    return LucideIcons.shoppingBag;
+  }
+  if (lower.contains('sepatu') || lower.contains('sandal')) {
+    return LucideIcons.footprints;
+  }
+  if (lower.contains('rumah tangga') ||
+      lower.contains('perabot') ||
+      lower.contains('meja') ||
+      lower.contains('kursi')) {
+    return LucideIcons.armchair;
+  }
+  if (lower.contains('kebersihan')) return LucideIcons.sprayCan;
+  return LucideIcons.packageCheck;
+}
+
+IconData eduPartnerIcon(String category, String name) {
+  if (category == 'panti_asuhan') return LucideIcons.houseHeart;
+  final lower = name.toLowerCase();
+  if (lower.contains('bank sampah') ||
+      lower.contains('daur ulang') ||
+      lower.contains('recycle')) {
+    return LucideIcons.recycle;
+  }
+  if (lower.contains('bumi') ||
+      lower.contains('hutan') ||
+      lower.contains('taman')) {
+    return LucideIcons.trees;
+  }
+  if (lower.contains('hijau') ||
+      lower.contains('aksi') ||
+      lower.contains('lingkungan')) {
+    return LucideIcons.sprout;
+  }
+  return LucideIcons.usersRound;
+}
+
+Color eduPartnerAccent(String category) =>
+    category == 'panti_asuhan' ? EduColors.warning : EduColors.lime;
+
 class EduIconBox extends StatelessWidget {
   const EduIconBox({
     super.key,
@@ -290,8 +350,16 @@ class EduIconBox extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: background,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(background, EduColors.forest, 0.45)!,
+            background,
+          ],
+        ),
         borderRadius: BorderRadius.circular(EduRadii.inner),
+        border: Border.all(color: color.withValues(alpha: 0.24)),
       ),
       alignment: Alignment.center,
       child: Icon(icon, color: color, size: 20),
