@@ -316,24 +316,43 @@ Platform ini diharapkan dapat membantu masyarakat membangun kebiasaan pengelolaa
 | Name | Link |
 |---|---|
 | Figma Design | [Edukasi Mobile](https://www.figma.com/design/E6eEv496fcyYML29RvCyhH?node-id=230-759) |
-| Deployment |  |
+| Deployment | [KelolaKita PWS](https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id) |
 
 ## Integrasi Data Aplikasi Mobile dan Website (PWS)
 
-Implementasi Checkpoint 1 untuk **Penyaluran, Komunitas & Edukasi** (Glenn Josia Devano) membaca JSON dari Django REST Framework. Website Django dan API menggunakan database yang sama. Buka **Edukasi** pada navigasi bawah untuk melihat artikel, agenda, dan catatan penyaluran. Pilih artikel untuk membaca isinya.
+Implementasi penuh modul **Penyaluran, Komunitas & Edukasi** (`Glenn Josia Devano`) pada branch `module/penyaluran-komunitas-edukasi` di [repo KelolaKita](https://github.com/pbp-f-kelompok-1/KelolaKita) dan [repo KelolaKita_mobile](https://github.com/pbp-f-kelompok-1/KelolaKita_mobile) membaca serta mengelola data melalui Django REST Framework.
 
-| Endpoint publik | Data |
+### Endpoint Publik
+
+| Endpoint | Fungsi & Query |
 |---|---|
-| `GET /api/education/articles/` | Artikel terbit |
-| `GET /api/education/articles/<slug>/` | Isi artikel terbit |
-| `GET /api/education/events/` | Agenda terbit yang akan datang |
-| `GET /api/education/distributions/` | Catatan penyaluran publik yang sudah selesai |
+| `GET /api/education/articles/` | Daftar artikel terbit; mendukung `?q=` (judul), `?category=`, dan pagination |
+| `GET /api/education/articles/<slug>/` | Detail isi artikel terbit |
+| `GET /api/education/events/` | Agenda terbit mendatang beserta info lokasi |
+| `GET /api/education/events/<id>/` | Detail agenda terbit beserta alamat & jam pelaksanaan |
+| `GET /api/education/distributions/` | Catatan penyaluran tersalurkan beserta agregasi `stats` (`total_records`, `total_quantity`, `total_destinations`) |
+| `GET /api/education/partners/` | Direktori panti asuhan & komunitas aktif; mendukung `?q=` dan `?category=` |
 
-Endpoint daftar mengembalikan `count`, `next`, `previous`, dan `results`. Halaman Edukasi Checkpoint 1 menampilkan halaman pertama (maksimal 20 entri per daftar).
+### Endpoint Pengelola (Staff Aktif · Session + CSRF)
 
-Untuk demo lokal, jalankan Django dari [repo KelolaKita](https://github.com/pbp-f-kelompok-1/KelolaKita) yang sudah memuat perubahan Checkpoint 1. Pasang dependensi dari `requirements.txt`, siapkan database pengembangan, lalu jalankan `python manage.py runserver`. Gunakan `API_BASE_URL=http://127.0.0.1:8000` saat menjalankan Flutter Web. Untuk Android debug, jalankan `adb reverse tcp:8000 tcp:8000` dan gunakan URL lokal yang sama pada `flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000`.
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/education/staff/status/` | Status sesi & izin `is_staff` aktif |
+| `GET /api/education/staff/locations/` | Pilihan lokasi aktif (`?scope=partners` untuk tujuan penyaluran, `?include=<uuid>` saat edit) |
+| `GET / POST /api/education/manage/articles/` & `PATCH / DELETE .../<id>/` | CRUD artikel oleh pengelola |
+| `GET / POST /api/education/manage/events/` & `PATCH / DELETE .../<id>/` | CRUD agenda komunitas oleh pengelola |
+| `GET / POST /api/education/manage/distributions/` & `PATCH / DELETE .../<id>/` | CRUD catatan penyaluran oleh pengelola |
 
-Saat endpoint sudah tersedia di PWS, isi `API_BASE_URL` dengan URL HTTPS PWS pada `--dart-define`. Implementasi modul lain dan pengelolaan konten dari Flutter berada di luar Checkpoint 1 Edukasi.
+### Menjalankan dan Menguji Integrasi
+
+- **Lokal (Django + Flutter Web/Android):** jalankan Django (`python manage.py runserver`), lalu jalankan Flutter dengan `--dart-define=API_BASE_URL=http://127.0.0.1:8000` (untuk Android emulator/perangkat fisik via USB, aktifkan `adb reverse tcp:8000 tcp:8000`).
+- **Live PWS:** jalankan Flutter dengan `--dart-define=API_BASE_URL=https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id`.
+- **Verifikasi kode & tes Flutter:**
+
+```bash
+flutter analyze
+flutter test
+```
 
 ## AI Disclosure
 
