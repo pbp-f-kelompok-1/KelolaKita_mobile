@@ -10,7 +10,28 @@ or running Flutter. The server contract is in the sibling backend's
 `AccountApi` owns one `AccountTransport`. The transport owns the current
 masked CSRF token and a cookie store scoped to the configured scheme, host,
 and port. The app shell creates one account controller; account widgets never
-read cookies or store passwords.
+read cookies or store passwords. Other modules may consume its read-only
+`AuthenticationStateView` after coordinating ownership with the shell:
+
+```dart
+void onAccountChanged(AuthenticationStateView account) {
+  if (account.authStatus == AuthStatus.authenticated) {
+    final username = account.profile!.username;
+    // Load data scoped to this confirmed account.
+  } else {
+    // Clear account-scoped UI data on expiry, logout or deactivation.
+  }
+}
+account.addListener(() => onAccountChanged(account));
+```
+
+`initial`, `restoring`, `guest`, `authenticated`, `unavailable`, and `expired`
+are separate states. `profile` is visible only after server verification.
+`unavailable` means session status is unknown; retry with
+`AccountController.retrySession()` when connectivity returns. The `operation`
+field distinguishes restoration, login, registration, refresh, update,
+logout, password change, and deactivation. The view has no mutation or
+credential methods. Module owners must unsubscribe their listeners.
 
 ```dart
 final account = AccountApi();
@@ -23,9 +44,10 @@ final response = await account.transport.request(
 
 The shared `request` method accepts only same-origin absolute paths. Use
 `jsonBody` and `unsafe: true` for writes. Set `requiresSession: true` for
-protected routes. Listen to `onSessionExpired` when a module needs to react
-to an `authentication_required` response. The account controller currently
-handles its own expiry. Other modules have **not** adopted this transport.
+protected routes. Listen to `AuthenticationStateView` for authentication
+changes. The controller owns the transport's single `onSessionExpired`
+callback and notifies its listeners. Other modules have **not** adopted this
+transport.
 Public Education requests remain independent.
 
 Education's staff authentication is a separate teammate-owned flow. Do not
@@ -50,7 +72,13 @@ The store key includes the API origin. Cookie path, Secure, expiry, Max-Age,
 rotation, and deletion are checked before native forwarding. On Flutter Web,
 `BrowserClient.withCredentials` uses browser-managed cookies; HttpOnly
 session cookies are never read into Dart or copied to local storage. The
-browser storage entry is only a restoration marker.
+browser storage entry is only a restoration marker. Web restoration checks
+`GET me/` even if the marker is absent, because browser cookies may outlive
+local storage. Without a marker, `authentication_required` means guest;
+with a marker, it means the remembered session expired. Browser cookie jars
+belong to the origin, so independent HTTP clients do not guarantee separate
+browser sessions. A late browser `Set-Cookie` cannot be fully prevented by
+Dart generation checks; native cookie and storage writes are guarded.
 
 Confirmed logout or deactivation clears local cookies and the masked token.
 Switch accounts by explicitly logging out, bootstrapping CSRF, then logging
