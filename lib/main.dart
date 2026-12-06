@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'education_page.dart';
 import 'features/account/account_api.dart';
 import 'features/account/account_controller.dart';
 import 'features/account/account_page.dart';
+import 'features/education/education_page.dart';
 import 'features/schedule/schedule_page.dart';
 import 'features/submission/submission_page.dart';
 
