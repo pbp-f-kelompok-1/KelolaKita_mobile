@@ -49,6 +49,8 @@ class AccountTransport {
 
   Future<bool> restore() => cookies.restore();
 
+  Future<bool> hasBrowserMarker() => cookies.hasBrowserMarker();
+
   Future<void> markAuthenticated() async {
     if (kIsWeb) {
       await cookies.markBrowserSession();
@@ -81,7 +83,11 @@ class AccountTransport {
   }
 
   Future<String> _loadCsrf() async {
+    final generation = cookies.generation;
     final response = await request('GET', '/api/v1/accounts/csrf/');
+    if (generation != cookies.generation) {
+      throw const AccountException('Sesi telah berubah. Coba lagi.');
+    }
     if (response.statusCode != 200) {
       throw AccountException(
         'Token keamanan belum tersedia.',
@@ -93,7 +99,12 @@ class AccountTransport {
       if (body is! Map<String, dynamic> || body['csrf_token'] is! String) {
         throw const FormatException();
       }
+      if (generation != cookies.generation) {
+        throw const AccountException('Sesi telah berubah. Coba lagi.');
+      }
       return _csrfToken = body['csrf_token'] as String;
+    } on AccountException {
+      rethrow;
     } catch (_) {
       throw const AccountException('Respons token keamanan tidak dikenali.');
     }
@@ -105,6 +116,7 @@ class AccountTransport {
     Map<String, dynamic>? jsonBody,
     bool requiresSession = false,
     bool unsafe = false,
+    bool notifySessionExpired = true,
   }) async {
     if (!sameOriginPath.startsWith('/') || sameOriginPath.startsWith('//')) {
       throw ArgumentError('A same-origin absolute path is required.');
@@ -144,7 +156,9 @@ class AccountTransport {
           code: 'api_version_mismatch',
         );
       }
-      if (requiresSession && response.statusCode == 403) {
+      if (notifySessionExpired &&
+          requiresSession &&
+          response.statusCode == 403) {
         try {
           final body = jsonDecode(utf8.decode(response.bodyBytes));
           if (body is Map && body['code'] == 'authentication_required') {

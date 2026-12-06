@@ -1,9 +1,47 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kelolakita_mobile/features/account/session_cookies.dart';
+import 'package:kelolakita_mobile/features/account/session_store.dart';
 
 import 'account_api_test.dart' show MemorySessionStore;
 
+class DelayedReadStore implements SessionStore {
+  final pendingRead = Completer<String?>();
+  final readStarted = Completer<void>();
+  final values = <String, String>{};
+  @override
+  Future<String?> read(String key) {
+    readStarted.complete();
+    return pendingRead.future;
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
+}
+
 void main() {
+  test('a late storage read cannot restore cookies after clear', () async {
+    final store = DelayedReadStore();
+    final origin = Uri.parse('https://example.com');
+    final jar = SessionCookies(origin, store);
+    final pending = jar.restore();
+    await store.readStarted.future;
+    await jar.clear();
+    store.pendingRead.complete(
+      '[{"name":"sessionid","value":"old","domain":"example.com","path":"/","secure":true,"expires":"2099-01-01T00:00:00.000Z"}]',
+    );
+    expect(await pending, isFalse);
+    expect(jar.header(origin), isNull);
+  });
+
   test(
     'cookie rotation, path, expiry, deletion, and origin isolation',
     () async {

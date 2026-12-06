@@ -15,13 +15,20 @@ class SessionCookies {
   String get storageKey => 'kelolakita.account.v2.${origin.origin}';
 
   Future<bool> restore() async {
-    if (kIsWeb) return (await store.read(storageKey)) != null;
+    if (kIsWeb) return true; // Browser cookies can exist without our marker.
+    if (_items.containsKey('sessionid') && !_items['sessionid']!.isExpired) {
+      return true; // Memory-only browser-close session in this process.
+    }
+    final generation = _generation;
+    await _writeQueue;
     final saved = await store.read(storageKey);
+    if (generation != _generation) return false;
     if (saved == null) return false;
     try {
       final decoded = jsonDecode(saved);
       if (decoded is! List) throw const FormatException();
       for (final item in decoded) {
+        if (generation != _generation) return false;
         final cookie = _Cookie.fromJson(item);
         if (cookie.expires != null &&
             cookie.expires!.isAfter(DateTime.now().toUtc())) {
@@ -74,13 +81,27 @@ class SessionCookies {
     if (!kIsWeb) _persist();
   }
 
-  Future<void> markBrowserSession() => store.write(storageKey, 'browser');
+  Future<void> markBrowserSession() {
+    final generation = _generation;
+    _writeQueue = _writeQueue.then((_) async {
+      if (generation == _generation) {
+        await store.write(storageKey, 'browser');
+      }
+    });
+    return _writeQueue;
+  }
+
+  Future<bool> hasBrowserMarker() async =>
+      kIsWeb && await store.read(storageKey) == 'browser';
 
   Future<void> clear() async {
     _generation++;
+    final generation = _generation;
     _items.clear();
+    _writeQueue = _writeQueue.then((_) async {
+      if (generation == _generation) await store.delete(storageKey);
+    });
     await _writeQueue;
-    await store.delete(storageKey);
   }
 
   void _persist() {

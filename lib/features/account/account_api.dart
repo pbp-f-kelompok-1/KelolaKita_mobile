@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:http/http.dart' as http;
 
 import 'account_profile.dart';
@@ -23,12 +25,14 @@ class AccountApi {
 
   Future<AccountProfile?> restore() async {
     if (!await transport.restore()) return null;
+    final browserMarker = kIsWeb && await transport.hasBrowserMarker();
+    // The controller owns expiry cleanup. A superseded restore must not
+    // clear credentials established by a newer login.
     try {
-      return await profile();
-    } on AccountException catch (error) {
-      if (!error.expired) rethrow;
-      await clearSession();
-      return null;
+      return await profile(notifySessionExpired: !kIsWeb || browserMarker);
+    } on AccountException catch (failure) {
+      if (kIsWeb && !browserMarker && failure.expired) return null;
+      rethrow;
     }
   }
 
@@ -79,11 +83,12 @@ class AccountApi {
     return account;
   }
 
-  Future<AccountProfile> profile() async {
+  Future<AccountProfile> profile({bool notifySessionExpired = true}) async {
     final response = await transport.request(
       'GET',
       '${_root}me/',
       requiresSession: true,
+      notifySessionExpired: notifySessionExpired,
     );
     return _account(_success(response, 200));
   }
