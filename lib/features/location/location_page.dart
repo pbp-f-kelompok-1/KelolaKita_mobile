@@ -70,19 +70,47 @@ class _LocationPageState extends State<LocationPage> {
   static const _prefsKey = 'nearby_points_v2';
 
   final MapController _mapController = MapController();
+  final TextEditingController _searchController = TextEditingController();
 
   LatLng? _currentPosition;
   bool _loading = true;
   String? _error;
   int? _selectedIndex;
+  String _query = '';
 
   final List<_DropPoint> _nearbyPoints = [];
+
+  List<int> get _visibleIndexes {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) {
+      return List.generate(_nearbyPoints.length, (i) => i);
+    }
+    final result = <int>[];
+    for (var i = 0; i < _nearbyPoints.length; i++) {
+      final p = _nearbyPoints[i];
+      if (p.name.toLowerCase().contains(q) ||
+          p.area.toLowerCase().contains(q) ||
+          p.address.toLowerCase().contains(q)) {
+        result.add(i);
+      }
+    }
+    return result;
+  }
 
   @override
   void initState() {
     super.initState();
     _loadSavedPoints();
     _determinePosition();
+    _searchController.addListener(() {
+      setState(() => _query = _searchController.text);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadSavedPoints() async {
@@ -316,6 +344,28 @@ class _LocationPageState extends State<LocationPage> {
       body: SafeArea(
         child: Column(
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Cari nama, wilayah, atau alamat',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _searchController.clear(),
+                        ),
+                  filled: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
             SizedBox(
               height: 280,
               child: Stack(
@@ -365,7 +415,7 @@ class _LocationPageState extends State<LocationPage> {
                                   color: theme.colorScheme.primary,
                                 ),
                               ),
-                            for (var i = 0; i < _nearbyPoints.length; i++)
+                            for (final i in _visibleIndexes)
                               Marker(
                                 point: _nearbyPoints[i].location,
                                 width: 40,
@@ -389,8 +439,12 @@ class _LocationPageState extends State<LocationPage> {
               ),
             ),
             Expanded(
-              child: _nearbyPoints.isEmpty
-                  ? Center(
+              child: Builder(
+                builder: (context) {
+                  final visible = _visibleIndexes;
+
+                  if (_nearbyPoints.isEmpty) {
+                    return Center(
                       child: Text(
                         'Belum ada titik setoran. Tekan tombol di bawah untuk menambahkan.',
                         textAlign: TextAlign.center,
@@ -398,14 +452,30 @@ class _LocationPageState extends State<LocationPage> {
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
-                      itemCount: _nearbyPoints.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (context, index) =>
-                          _buildPointCard(theme, index),
-                    ),
+                    );
+                  }
+
+                  if (visible.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'Tidak ada titik setoran yang cocok.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
+                    itemCount: visible.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, i) =>
+                        _buildPointCard(theme, visible[i]),
+                  );
+                },
+              ),
             ),
           ],
         ),
