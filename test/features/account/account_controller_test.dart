@@ -20,7 +20,11 @@ class ControlledApi extends AccountApi {
   @override
   Future<AccountProfile?> restore() async => user;
   @override
-  Future<AccountProfile> login(String username, String password) async {
+  Future<AccountProfile> login(
+    String username,
+    String password, {
+    bool rememberMe = true,
+  }) async {
     calls++;
     return loginResult!.future;
   }

@@ -20,7 +20,11 @@ class FakeAccountApi extends AccountApi {
   @override
   Future<AccountProfile?> restore() async => current;
   @override
-  Future<AccountProfile> login(String username, String password) async {
+  Future<AccountProfile> login(
+    String username,
+    String password, {
+    bool rememberMe = true,
+  }) async {
     loginCalls++;
     this.password = password;
     return current = user;

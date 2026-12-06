@@ -17,254 +17,153 @@ class MemorySessionStore implements SessionStore {
   Future<void> delete(String key) async => values.remove(key);
 }
 
-// Mirrors the selectors and Django form fields in accounts/profile.html.
-const profileHtml = '''
-<section><div><h2 data-profile-full-name>Rayna Kayla</h2><p>@rayna</p></div></section>
-<dl><div><dt>Poin dampak</dt><dd>17</dd></div><div><dt>Peran</dt><dd>Pengguna</dd></div>
-<div><dt>Profil diperbarui</dt><dd>20 November 2026</dd></div></dl>
-<form data-profile-form><input name="csrfmiddlewaretoken" value="rotated-token">
-<input name="first_name" value="Rayna"><input name="last_name" value="Kayla">
-<input name="email" value="rayna@example.com"><input name="phone_number" value="08123456789">
-<input name="avatar_url" value=""><textarea name="address">Depok &amp; Jakarta</textarea></form>
-''';
-const loginHtml =
-    '<form><input name="csrfmiddlewaretoken" value="initial-token"><input name="password"></form>';
+Map<String, dynamic> accountJson({String name = 'Rayna'}) => {
+  'account': {
+    'id': 42,
+    'username': 'rayna',
+    'first_name': name,
+    'last_name': 'Kayla',
+    'email': 'rayna@example.com',
+    'full_name': '$name Kayla',
+    'is_active': true,
+    'profile': {
+      'role': 'user',
+      'points': 17,
+      'phone_number': '',
+      'address': 'Depok',
+      'avatar_url': '',
+      'updated_at': '2026-12-05T10:30:00+07:00',
+    },
+  },
+};
 
 void main() {
-  late MemorySessionStore store;
-  setUp(() => store = MemorySessionStore());
-
-  AccountApi api(
-    Future<http.Response> Function(http.Request) handler, {
-    String base = 'http://localhost:8000',
-  }) => AccountApi(baseUrl: base, client: MockClient(handler), store: store);
-
-  test('login uses Django CSRF, remember_me, rotated cookies and restores in a new instance', () async {
-    final requests = <http.Request>[];
-    final service = api((request) async {
-      requests.add(request);
-      if (request.url.path == '/accounts/profile/') {
-        expect(request.headers['cookie'], contains('sessionid=session-secret'));
-        return http.Response(profileHtml, 200);
-      }
-      if (request.method == 'GET') {
-        return http.Response(
-          loginHtml,
-          200,
-          headers: {'set-cookie': 'csrftoken=initial; Path=/'},
-        );
-      }
-      expect(request.bodyFields['csrfmiddlewaretoken'], 'initial-token');
-      expect(request.bodyFields['remember_me'], 'on');
-      expect(request.bodyFields['password'], 'sensitive-password');
-      expect(request.headers['cookie'], 'csrftoken=initial');
-      expect(request.followRedirects, isFalse);
-      return http.Response(
-        '',
-        302,
-        headers: {
-          'location': '/',
-          'set-cookie': 'csrftoken=rotated; Path=/, sessionid=session-secret; expires=Fri, 04 Dec 2026 00:00:00 GMT; HttpOnly; Path=/',
-        },
-      );
-    });
-    final profile = await service.login('rayna', 'sensitive-password');
-    expect(profile.fullName, 'Rayna Kayla');
-    expect(profile.address, 'Depok & Jakarta');
-    expect(profile.points, 17);
-    expect(store.values.values.single, isNot(contains('sensitive-password')));
-    final restored = await api((request) async {
-      expect(request.headers['cookie'], contains('sessionid=session-secret'));
-      return http.Response(profileHtml, 200);
-    }).restore();
-    expect(restored!.email, 'rayna@example.com');
-    expect(requests.length, 3);
+  test('strict account envelope and safe partial patch', () {
+    final account = AccountProfile.fromEnvelope(accountJson());
+    expect(account.id, 42);
+    expect(account.points, 17);
+    expect(account.role, 'user');
+    expect(account.fullName, 'Rayna Kayla');
+    expect(
+      () => AccountProfile.fromEnvelope({
+        'account': {'username': 'x'},
+      }),
+      throwsFormatException,
+    );
+    expect(ProfilePatch({'phone_number': ''}).toJson(), {'phone_number': ''});
+    expect(() => ProfilePatch({'role': 'manager'}), throwsFormatException);
   });
 
   test(
-    'registration submits the Django field names and saves its session',
+    'CSRF bootstrap, login rotation, GET me, PATCH, and logout use JSON',
     () async {
-      final service = api((request) async {
-        if (request.url.path.endsWith('/profile/')) {
-          return http.Response(profileHtml, 200);
-        }
-        if (request.method == 'GET') {
-          return http.Response(
-            loginHtml.replaceAll('name="password"', 'name="password1"'),
-            200,
-          );
-        }
-        expect(request.url.path, '/accounts/register/');
-        expect(request.bodyFields['password1'], 'strong-password');
-        expect(request.bodyFields['password2'], 'strong-password');
-        expect(request.bodyFields['last_name'], 'Kayla');
-        return http.Response(
-          '',
-          302,
-          headers: {'set-cookie': 'sessionid=new-session; Path=/'},
-        );
-      });
-      await service.register({
-        'username': 'rayna',
-        'first_name': 'Rayna',
-        'last_name': 'Kayla',
-        'email': 'rayna@example.com',
-        'password1': 'strong-password',
-        'password2': 'strong-password',
-      });
-      expect(store.values.values.single, contains('new-session'));
-    },
-  );
-
-  test('Django login and duplicate email errors reach the caller', () async {
-    for (final errorHtml in [
-      '<div role="alert"><p>Nama pengguna atau kata sandi salah.</p></div>',
-      '<form><p class="mt-1.5 text-sm text-[#a33128]">Email sudah digunakan.</p></form>',
-    ]) {
-      final service = api(
-        (request) async =>
-            http.Response(request.method == 'GET' ? loginHtml : errorHtml, 200),
+      final store = MemorySessionStore();
+      final seen = <String>[];
+      final api = AccountApi(
+        baseUrl: 'http://localhost:8000',
+        store: store,
+        client: MockClient((request) async {
+          seen.add('${request.method} ${request.url.path}');
+          if (request.url.path.endsWith('/csrf/')) {
+            return http.Response(
+              jsonEncode({'csrf_token': 'masked-before'}),
+              200,
+              headers: {'set-cookie': 'csrftoken=before; Path=/'},
+            );
+          }
+          if (request.url.path.endsWith('/login/')) {
+            expect(request.headers['x-csrftoken'], 'masked-before');
+            expect(jsonDecode(request.body)['remember_me'], true);
+            return http.Response(
+              jsonEncode({...accountJson(), 'csrf_token': 'masked-after'}),
+              200,
+              headers: {
+                'set-cookie': 'csrftoken=after; Path=/, sessionid=abc; Max-Age=3600; HttpOnly; Path=/',
+              },
+            );
+          }
+          if (request.url.path.endsWith('/logout/')) {
+            expect(request.headers['x-csrftoken'], 'masked-after');
+            return http.Response(
+              '',
+              204,
+              headers: {'set-cookie': 'sessionid=; Max-Age=0; Path=/'},
+            );
+          }
+          expect(request.headers['cookie'], contains('sessionid=abc'));
+          if (request.method == 'PATCH') {
+            expect(jsonDecode(request.body), {'first_name': 'Baru'});
+            expect(request.headers['x-csrftoken'], 'masked-after');
+            return http.Response(jsonEncode(accountJson(name: 'Baru')), 200);
+          }
+          return http.Response(jsonEncode(accountJson()), 200);
+        }),
       );
-      await expectLater(
-        service.login('rayna', 'wrong'),
-        throwsA(
-          isA<AccountException>().having(
-            (e) => e.message,
-            'message',
-            anyOf(contains('sandi salah'), contains('Email sudah')),
-          ),
-        ),
+      expect((await api.login('rayna', 'password')).username, 'rayna');
+      expect((await api.profile()).id, 42);
+      expect(
+        (await api.updateProfile({'first_name': 'Baru'})).firstName,
+        'Baru',
       );
+      await api.logout();
       expect(store.values, isEmpty);
-    }
-  });
-
-  test('expired saved session is deleted; network failure keeps the session for retry', () async {
-    const key = 'kelolakita.account.v1.http://localhost:8000';
-    store.values[key] = '{"sessionid":"old"}';
-    final offline = api(
-      (request) async => throw http.ClientException('offline'),
-    );
-    await expectLater(offline.restore(), throwsA(isA<AccountException>()));
-    expect(store.values, isNotEmpty);
-    final expired = api(
-      (request) async => http.Response(
-        '',
-        302,
-        headers: {'location': '/accounts/login/?next=/accounts/profile/'},
-      ),
-    );
-    expect(await expired.restore(), isNull);
-    expect(store.values, isEmpty);
-  });
-
-  test('malformed saved session is removed and different server does not restore it', () async {
-    store.values['kelolakita.account.v1.http://localhost:8000'] = 'broken json';
-    expect(
-      await api((_) async => throw StateError('no network')).restore(),
-      isNull,
-    );
-    expect(store.values, isEmpty);
-    store.values['kelolakita.account.v1.http://localhost:8000'] =
-        '{"sessionid":"old"}';
-    expect(
-      await api(
-        (_) async => throw StateError('no network'),
-        base: 'http://localhost:9000',
-      ).restore(),
-      isNull,
-    );
-  });
-
-  test('profile update uses AJAX and fresh CSRF; role and points cannot be submitted', () async {
-    var reads = 0;
-    final service = api((request) async {
-      if (request.method == 'GET') {
-        reads++;
-        return http.Response(profileHtml, 200);
-      }
-      expect(request.headers['X-Requested-With'], 'XMLHttpRequest');
-      expect(request.headers['X-CSRFToken'], 'rotated-token');
-      expect(request.bodyFields['role'], isNull);
-      expect(request.bodyFields['points'], isNull);
-      expect(request.bodyFields['first_name'], 'Baru');
-      return http.Response(jsonEncode({'success': true}), 200);
-    });
-    await service.updateProfile({
-      'first_name': 'Baru',
-      'role': 'manager',
-      'points': '999',
-    });
-    expect(reads, 2);
-  });
-
-  test(
-    'nested Django validation errors are shown without losing the session',
-    () async {
-      final service = api(
-        (request) async => http.Response(
-          request.method == 'GET'
-              ? profileHtml
-              : jsonEncode({
-                  'success': false,
-                  'errors': {
-                    'user': {
-                      'email': ['Email sudah digunakan.'],
-                    },
-                    'profile': {
-                      'avatar_url': ['URL tidak valid.'],
-                    },
-                  },
-                  'non_field_errors': {'user': [], 'profile': []},
-                }),
-          request.method == 'GET' ? 200 : 400,
-        ),
-      );
-      await expectLater(
-        service.updateProfile({}),
-        throwsA(
-          isA<AccountException>().having(
-            (e) => e.message,
-            'message',
-            allOf(contains('Email sudah'), contains('URL tidak')),
-          ),
-        ),
-      );
+      expect(seen, [
+        'GET /api/v1/accounts/csrf/',
+        'POST /api/v1/accounts/login/',
+        'GET /api/v1/accounts/me/',
+        'PATCH /api/v1/accounts/me/',
+        'POST /api/v1/accounts/logout/',
+      ]);
+      api.close();
     },
   );
 
-  test('logout is POST with CSRF and clears persisted credentials', () async {
-    store.values['kelolakita.account.v1.http://localhost:8000'] =
-        '{"sessionid":"old"}';
-    final service = api((request) async {
-      if (request.method == 'GET') return http.Response(profileHtml, 200);
-      expect(request.url.path, '/accounts/logout/');
-      expect(request.bodyFields['csrfmiddlewaretoken'], 'rotated-token');
-      return http.Response('', 302);
-    });
-    await service.logout();
-    expect(store.values, isEmpty);
-  });
-
   test(
-    'missing configuration, CSRF denial and server errors have useful messages',
+    'structured 403 distinguishes expiry from CSRF and preserves fields',
     () async {
-      await expectLater(
-        api((_) async => http.Response('', 200), base: '').profile(),
-        throwsA(
-          isA<AccountException>().having(
-            (e) => e.message,
-            'message',
-            contains('API_BASE_URL'),
+      final store = MemorySessionStore();
+      AccountApi apiFor(
+        String code,
+        int status, {
+        Map<String, dynamic>? errors,
+      }) => AccountApi(
+        baseUrl: 'http://localhost:8000',
+        store: store,
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode({'code': code, 'detail': 'Denied', 'errors': errors}),
+            status,
           ),
         ),
       );
-      for (final status in [403, 404, 500]) {
-        await expectLater(
-          api((_) async => http.Response('', status)).profile(),
-          throwsA(isA<AccountException>()),
-        );
-      }
+      await expectLater(
+        apiFor('authentication_required', 403).profile(),
+        throwsA(
+          isA<AccountException>().having((e) => e.expired, 'expired', true),
+        ),
+      );
+      await expectLater(
+        apiFor('csrf_failed', 403).profile(),
+        throwsA(
+          isA<AccountException>().having((e) => e.expired, 'expired', false),
+        ),
+      );
+      await expectLater(
+        apiFor(
+          'validation_error',
+          400,
+          errors: {
+            'email': ['Taken'],
+          },
+        ).profile(),
+        throwsA(
+          isA<AccountException>().having(
+            (e) => e.fieldErrors['email'],
+            'email',
+            ['Taken'],
+          ),
+        ),
+      );
     },
   );
 }
