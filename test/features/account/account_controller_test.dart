@@ -30,7 +30,7 @@ class ControlledApi extends AccountApi {
   }
 
   @override
-  Future<AccountProfile> profile() async {
+  Future<AccountProfile> profile({bool notifySessionExpired = true}) async {
     if (failure != null) throw failure!;
     return user;
   }
@@ -62,13 +62,14 @@ void main() {
     },
   );
 
-  test('network failure preserves profile, expiry removes profile and stored session', () async {
+  test('network failure hides unverified profile, expiry clears session', () async {
     final api = ControlledApi();
     final controller = AccountController(api);
     await controller.initialize();
     api.failure = const AccountException('Offline');
     expect(await controller.refresh(), isFalse);
-    expect(controller.profile, user);
+    expect(controller.profile, isNull);
+    expect(controller.authStatus, AuthStatus.unavailable);
     expect(api.cleared, 0);
     api.failure = const AccountException('Sesi berakhir', expired: true);
     expect(await controller.refresh(), isFalse);
@@ -77,13 +78,14 @@ void main() {
     controller.dispose();
   });
 
-  test('failed server logout stays signed in and can be retried', () async {
+  test('failed server logout remains unverified and can be retried', () async {
     final api = ControlledApi();
     final controller = AccountController(api);
     await controller.initialize();
     api.failure = const AccountException('Offline');
     expect(await controller.logout(), isFalse);
-    expect(controller.profile, user);
+    expect(controller.profile, isNull);
+    expect(controller.authStatus, AuthStatus.unavailable);
     api.failure = null;
     expect(await controller.logout(), isTrue);
     expect(controller.profile, isNull);
