@@ -11,10 +11,33 @@ class AccountPage extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      if (!controller.initialized ||
-          (controller.busy && controller.profile == null)) {
+      if (controller.authStatus == AuthStatus.initial ||
+          controller.authStatus == AuthStatus.restoring) {
         return const Center(
-          child: CircularProgressIndicator(semanticsLabel: 'Memuat akun'),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(semanticsLabel: 'Memuat akun'),
+              SizedBox(height: 16),
+              Text('Memuat akunmu...'),
+            ],
+          ),
+        );
+      }
+      if (controller.authStatus == AuthStatus.unavailable) {
+        return _AccountLayout(
+          title: 'Akun belum dapat diverifikasi',
+          subtitle: 'Koneksi terputus. Coba lagi saat koneksi tersedia.',
+          children: [
+            const SizedBox(height: 24),
+            const Icon(Icons.wifi_off_outlined, size: 64),
+            if (controller.error != null) _ErrorMessage(controller.error!),
+            FilledButton.icon(
+              onPressed: controller.busy ? null : controller.retrySession,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Coba lagi'),
+            ),
+          ],
         );
       }
       final profile = controller.profile;
@@ -36,27 +59,31 @@ class AccountPage extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             const Text('Masuk untuk melihat dan mengelola profilmu.'),
-            if (controller.error != null) ...[
-              _ErrorMessage(controller.error!),
-              TextButton(
-                onPressed: controller.initialize,
-                child: const Text('Coba pulihkan sesi'),
-              ),
-            ],
+            if (controller.error != null) ...[_ErrorMessage(controller.error!)],
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: () => _open(
-                context,
-                _AccountForm(controller: controller, mode: _FormMode.login),
-              ),
+              onPressed: controller.busy
+                  ? null
+                  : () => _open(
+                      context,
+                      _AccountForm(
+                        controller: controller,
+                        mode: _FormMode.login,
+                      ),
+                    ),
               child: const Text('Masuk'),
             ),
             const SizedBox(height: 12),
             OutlinedButton(
-              onPressed: () => _open(
-                context,
-                _AccountForm(controller: controller, mode: _FormMode.register),
-              ),
+              onPressed: controller.busy
+                  ? null
+                  : () => _open(
+                      context,
+                      _AccountForm(
+                        controller: controller,
+                        mode: _FormMode.register,
+                      ),
+                    ),
               child: const Text('Daftar akun'),
             ),
           ],
@@ -134,7 +161,20 @@ class AccountPage extends StatelessWidget {
           if (controller.error != null) _ErrorMessage(controller.error!),
           const SizedBox(height: 24),
           if (controller.busy)
-            const LinearProgressIndicator(semanticsLabel: 'Memproses akun'),
+            Column(
+              children: [
+                const LinearProgressIndicator(semanticsLabel: 'Memproses akun'),
+                const SizedBox(height: 8),
+                Text(switch (controller.operation) {
+                  AccountOperation.refresh => 'Memuat ulang profil...',
+                  AccountOperation.update => 'Menyimpan profil...',
+                  AccountOperation.logout => 'Keluar dari akun...',
+                  AccountOperation.changePassword => 'Mengubah kata sandi...',
+                  AccountOperation.deactivate => 'Menonaktifkan akun...',
+                  _ => 'Memproses akun...',
+                }),
+              ],
+            ),
           FilledButton.icon(
             onPressed: controller.busy
                 ? null

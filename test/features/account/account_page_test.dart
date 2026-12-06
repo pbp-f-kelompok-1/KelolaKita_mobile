@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kelolakita_mobile/features/account/account_api.dart';
@@ -15,10 +17,17 @@ const user = AccountProfile(
 
 class FakeAccountApi extends AccountApi {
   AccountProfile? current;
+  Completer<AccountProfile?>? pendingRestore;
+  AccountException? restoreFailure;
   String? password;
   int loginCalls = 0;
   @override
-  Future<AccountProfile?> restore() async => current;
+  Future<AccountProfile?> restore() async {
+    if (pendingRestore != null) return pendingRestore!.future;
+    if (restoreFailure != null) throw restoreFailure!;
+    return current;
+  }
+
   @override
   Future<AccountProfile> login(
     String username,
@@ -46,6 +55,39 @@ class FakeAccountApi extends AccountApi {
 }
 
 void main() {
+  testWidgets('loading, unavailable recovery, and expired feedback', (
+    tester,
+  ) async {
+    final api = FakeAccountApi()..pendingRestore = Completer<AccountProfile?>();
+    final controller = AccountController(api);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(KelolaKitaApp(accountController: controller));
+    await tester.tap(find.text('Profil'));
+    await tester.pump();
+    expect(find.text('Memuat akunmu...'), findsOneWidget);
+    api.pendingRestore!.completeError(const AccountException('Offline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Akun belum dapat diverifikasi'), findsOneWidget);
+    expect(find.text('Masuk'), findsNothing);
+    api.pendingRestore = null;
+    api.current = user;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rayna Kayla'), findsOneWidget);
+    await controller.logout();
+    await tester.pumpAndSettle();
+    api.restoreFailure = const AccountException('Expired', expired: true);
+    await controller.initialize();
+    await tester.pumpAndSettle();
+    expect(
+      controller.authStatus,
+      AuthStatus.expired,
+      reason: 'Restore failure: ${controller.error}',
+    );
+    expect(find.text(controller.error!), findsOneWidget);
+    expect(find.text('Masuk'), findsOneWidget);
+  });
+
   Future<AccountController> open(
     WidgetTester tester,
     FakeAccountApi api,
