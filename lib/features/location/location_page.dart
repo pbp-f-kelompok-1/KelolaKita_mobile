@@ -77,22 +77,26 @@ class _LocationPageState extends State<LocationPage> {
   String? _error;
   int? _selectedIndex;
   String _query = '';
+  DropPointType? _typeFilter;
 
   final List<_DropPoint> _nearbyPoints = [];
 
   List<int> get _visibleIndexes {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) {
-      return List.generate(_nearbyPoints.length, (i) => i);
-    }
     final result = <int>[];
     for (var i = 0; i < _nearbyPoints.length; i++) {
       final p = _nearbyPoints[i];
-      if (p.name.toLowerCase().contains(q) ||
-          p.area.toLowerCase().contains(q) ||
-          p.address.toLowerCase().contains(q)) {
-        result.add(i);
+
+      if (_typeFilter != null && p.type != _typeFilter) continue;
+
+      if (q.isNotEmpty &&
+          !p.name.toLowerCase().contains(q) &&
+          !p.area.toLowerCase().contains(q) &&
+          !p.address.toLowerCase().contains(q)) {
+        continue;
       }
+
+      result.add(i);
     }
     return result;
   }
@@ -342,139 +346,379 @@ class _LocationPageState extends State<LocationPage> {
         label: const Text('Tambah lokasi'),
       ),
       body: SafeArea(
-        child: Column(
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Cari nama, wilayah, atau alamat',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close),
-                          onPressed: () => _searchController.clear(),
-                        ),
-                  filled: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
+            _buildMainColumn(theme, center),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                transitionBuilder: (child, animation) => SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 1),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: FadeTransition(opacity: animation, child: child),
                 ),
+                child:
+                    _selectedIndex != null &&
+                        _selectedIndex! < _nearbyPoints.length
+                    ? _buildDetailPanel(theme, _selectedIndex!)
+                    : const SizedBox.shrink(key: ValueKey('no-selection')),
               ),
             ),
-            SizedBox(
-              height: 280,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (_loading)
-                    const Center(child: CircularProgressIndicator())
-                  else if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Center(
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: theme.colorScheme.onSurfaceVariant,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMainColumn(ThemeData theme, LatLng center) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          child: TextField(
+            controller: _searchController,
+            decoration: InputDecoration(
+              hintText: 'Cari nama, wilayah, atau alamat',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => _searchController.clear(),
+                    ),
+              filled: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 36,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            scrollDirection: Axis.horizontal,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: const Text('Semua'),
+                  selected: _typeFilter == null,
+                  onSelected: (_) => setState(() => _typeFilter = null),
+                ),
+              ),
+              for (final type in DropPointType.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    avatar: Icon(type.icon, size: 16),
+                    label: Text(type.label),
+                    selected: _typeFilter == type,
+                    onSelected: (_) => setState(() => _typeFilter = type),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 280,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (_loading)
+                const Center(child: CircularProgressIndicator())
+              else if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: Text(
+                      _error!,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: center,
+                    initialZoom: 15,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
+                    ),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.yourcompany.kelolakita',
+                    ),
+                    MarkerLayer(
+                      markers: [
+                        if (_currentPosition != null)
+                          Marker(
+                            point: _currentPosition!,
+                            width: 40,
+                            height: 40,
+                            child: Icon(
+                              Icons.my_location,
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
-                        ),
+                        for (final i in _visibleIndexes)
+                          Marker(
+                            point: _nearbyPoints[i].location,
+                            width: 40,
+                            height: 40,
+                            child: GestureDetector(
+                              onTap: () => _goToPoint(i),
+                              child: Icon(
+                                _nearbyPoints[i].type.icon,
+                                color: _selectedIndex == i
+                                    ? theme.colorScheme.primary
+                                    : Colors.redAccent,
+                                size: 32,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: Builder(
+            builder: (context) {
+              final visible = _visibleIndexes;
+
+              if (_nearbyPoints.isEmpty) {
+                return Center(
+                  child: Text(
+                    'Belum ada titik setoran. Tekan tombol di bawah untuk menambahkan.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+
+              if (visible.isEmpty) {
+                return Center(
+                  child: Text(
+                    'Tidak ada titik setoran yang cocok.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                );
+              }
+
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
+                itemCount: visible.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (context, i) => _buildPointCard(theme, visible[i]),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDetailPanel(ThemeData theme, int index) {
+    final point = _nearbyPoints[index];
+
+    return Container(
+      key: ValueKey('detail-$index'),
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.18),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      point.name,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
-                    )
-                  else
-                    FlutterMap(
-                      mapController: _mapController,
-                      options: MapOptions(
-                        initialCenter: center,
-                        initialZoom: 15,
-                        interactionOptions: const InteractionOptions(
-                          flags:
-                              InteractiveFlag.pinchZoom | InteractiveFlag.drag,
-                        ),
-                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
                       children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'com.yourcompany.kelolakita',
+                        Icon(
+                          point.type.icon,
+                          size: 16,
+                          color: theme.colorScheme.primary,
                         ),
-                        MarkerLayer(
-                          markers: [
-                            if (_currentPosition != null)
-                              Marker(
-                                point: _currentPosition!,
-                                width: 40,
-                                height: 40,
-                                child: Icon(
-                                  Icons.my_location,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                            for (final i in _visibleIndexes)
-                              Marker(
-                                point: _nearbyPoints[i].location,
-                                width: 40,
-                                height: 40,
-                                child: GestureDetector(
-                                  onTap: () => _goToPoint(i),
-                                  child: Icon(
-                                    _nearbyPoints[i].type.icon,
-                                    color: _selectedIndex == i
-                                        ? theme.colorScheme.primary
-                                        : Colors.redAccent,
-                                    size: 32,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        const SizedBox(width: 4),
+                        Text(
+                          point.type.label,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ],
                     ),
-                ],
+                  ],
+                ),
               ),
+              IconButton(
+                onPressed: () => setState(() => _selectedIndex = null),
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.place_outlined,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  point.address.isNotEmpty ? point.address : point.area,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Icon(
+                Icons.access_time,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text('Buka sampai ${point.openUntil}'),
+              const SizedBox(width: 16),
+              Icon(
+                Icons.near_me_outlined,
+                size: 18,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 6),
+              Text(point.distance),
+            ],
+          ),
+          if (point.description.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(point.description, style: theme.textTheme.bodyMedium),
+          ],
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildDetailAction(
+                  theme: theme,
+                  icon: Icons.center_focus_strong_outlined,
+                  label: 'Fokuskan',
+                  onTap: () => _mapController.move(point.location, 16),
+                ),
+              ),
+              Expanded(
+                child: _buildDetailAction(
+                  theme: theme,
+                  icon: Icons.edit_outlined,
+                  label: 'Edit',
+                  onTap: () => _openEditForm(index),
+                ),
+              ),
+              Expanded(
+                child: _buildDetailAction(
+                  theme: theme,
+                  icon: Icons.delete_outline,
+                  label: 'Hapus',
+                  color: theme.colorScheme.error,
+                  onTap: () => _confirmDelete(index),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailAction({
+    required ThemeData theme,
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final effectiveColor = color ?? theme.colorScheme.primary;
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: effectiveColor.withOpacity(0.12),
+              child: Icon(icon, color: effectiveColor),
             ),
-            Expanded(
-              child: Builder(
-                builder: (context) {
-                  final visible = _visibleIndexes;
-
-                  if (_nearbyPoints.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'Belum ada titik setoran. Tekan tombol di bawah untuk menambahkan.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    );
-                  }
-
-                  if (visible.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'Tidak ada titik setoran yang cocok.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    );
-                  }
-
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
-                    itemCount: visible.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, i) =>
-                        _buildPointCard(theme, visible[i]),
-                  );
-                },
+            const SizedBox(height: 6),
+            Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: effectiveColor,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
