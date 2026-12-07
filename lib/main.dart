@@ -4,6 +4,7 @@ import 'features/account/account_api.dart';
 import 'features/account/account_controller.dart';
 import 'features/account/account_page.dart';
 import 'features/education/education_page.dart';
+import 'features/location/location_page.dart';
 import 'features/schedule/schedule_page.dart';
 import 'features/submission/submission_page.dart';
 
@@ -86,9 +87,10 @@ class _AppShellState extends State<_AppShell> {
     body: SafeArea(
       child: switch (selected) {
         0 => const Center(child: Text('KelolaKita')),
-        1 => const SubmissionPage(),
-        2 => const SchedulePage(),
-        3 => const EducationPage(),
+        1 => const LocationPage(),
+        2 => const SubmissionPage(),
+        3 => const SchedulePage(),
+        4 => const EducationPage(),
         _ => AccountPage(controller: _account),
       },
     ),
@@ -99,6 +101,10 @@ class _AppShellState extends State<_AppShell> {
         NavigationDestination(
           icon: Icon(Icons.home_outlined),
           label: 'Beranda',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.location_on_outlined),
+          label: 'Lokasi',
         ),
         NavigationDestination(icon: _AddNavigationIcon(), label: 'Ajukan'),
         NavigationDestination(
