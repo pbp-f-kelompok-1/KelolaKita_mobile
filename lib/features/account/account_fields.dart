@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'account_design.dart';
-
 class AccountField extends StatefulWidget {
   const AccountField({
     super.key,
@@ -55,6 +53,10 @@ class _AccountFieldState extends State<AccountField> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final fieldOutline = MediaQuery.highContrastOf(context)
+        ? theme.colorScheme.onSurfaceVariant
+        : const Color(0xFF687D6E);
+    final fieldLabel = widget.label.toLowerCase();
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -103,15 +105,18 @@ class _AccountFieldState extends State<AccountField> {
                   horizontal: 14,
                   vertical: 16,
                 ),
-                border: border(accountLine),
-                enabledBorder: border(accountLine),
+                border: border(fieldOutline),
+                enabledBorder: border(fieldOutline),
                 focusedBorder: border(theme.colorScheme.primary, 2),
                 errorMaxLines: 6,
                 suffixIcon: widget.password
                     ? IconButton(
                         tooltip: _hidden
-                            ? 'Tampilkan kata sandi'
-                            : 'Sembunyikan kata sandi',
+                            ? 'Tampilkan $fieldLabel'
+                            : 'Sembunyikan $fieldLabel',
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity.standard,
+                        ),
                         onPressed: widget.enabled
                             ? () => setState(() => _hidden = !_hidden)
                             : null,

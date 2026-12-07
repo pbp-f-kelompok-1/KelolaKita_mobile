@@ -185,6 +185,39 @@ void main() {
     },
   );
 
+  testWidgets('profile settings is visible before details across viewports', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const longProfile = AccountProfile(
+      username: 'rimba',
+      firstName: 'Nama depan pengguna dengan beberapa kata',
+      lastName: 'Nama belakang panjang untuk menguji baris berikutnya',
+      email: 'akun.pengujian.tampilan.yang.sangat.panjang@example.test',
+      address: 'Jalan Kelola Sampah Nomor 79, Kecamatan dengan Nama Panjang',
+    );
+    await open(tester, FakeAccountApi()..current = longProfile);
+    final settings = find.widgetWithText(OutlinedButton, 'Pengaturan akun');
+    final details = find.text('Informasi pribadi');
+    for (final width in [390.0, 430.0, 768.0, 1280.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      expect(settings.hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(settings).dy,
+        lessThan(tester.getTopLeft(details).dy),
+      );
+      expect(tester.getSize(settings).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.text('Ubah kata sandi'), findsOneWidget);
+  });
+
   testWidgets(
     'registration supports a narrow screen and validates password confirmation',
     (tester) async {

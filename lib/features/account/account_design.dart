@@ -277,6 +277,7 @@ class AccountAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final spinning = pending && !MediaQuery.disableAnimationsOf(context);
     final style = ButtonStyle(
       backgroundColor: destructive
           ? WidgetStateProperty.resolveWith(
@@ -284,13 +285,16 @@ class AccountAction extends StatelessWidget {
                   states.contains(WidgetState.disabled) ? null : colors.error,
             )
           : null,
-      foregroundColor: destructive
+      foregroundColor: pending
+          ? WidgetStatePropertyAll(colors.onSurfaceVariant)
+          : destructive
           ? WidgetStateProperty.resolveWith(
               (states) =>
                   states.contains(WidgetState.disabled) ? null : colors.onError,
             )
           : null,
       minimumSize: const WidgetStatePropertyAll(Size(0, 50)),
+      visualDensity: VisualDensity.standard,
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
@@ -298,7 +302,7 @@ class AccountAction extends StatelessWidget {
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
-    final Widget leading = pending
+    final Widget leading = spinning
         ? const SizedBox.square(
             dimension: 16,
             child: CircularProgressIndicator(strokeWidth: 2),
@@ -307,7 +311,10 @@ class AccountAction extends StatelessWidget {
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (pending || icon != null) ...[leading, const SizedBox(width: 10)],
+        if (spinning || (!pending && icon != null)) ...[
+          leading,
+          const SizedBox(width: 10),
+        ],
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );

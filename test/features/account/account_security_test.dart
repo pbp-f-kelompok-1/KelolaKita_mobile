@@ -155,11 +155,20 @@ void main() {
       expect(api.calls, 0);
       final current = _field('current_password');
       await tester.ensureVisible(current);
-      final toggle = find.descendant(
-        of: current,
-        matching: find.byTooltip('Tampilkan kata sandi'),
+      final toggle = find.byWidgetPredicate(
+        (widget) =>
+            widget is IconButton &&
+            widget.tooltip == 'Tampilkan kata sandi saat ini',
       );
+      expect(find.byTooltip('Tampilkan kata sandi baru'), findsOneWidget);
+      expect(
+        find.byTooltip('Tampilkan konfirmasi kata sandi baru'),
+        findsOneWidget,
+      );
+      expect(tester.getSize(toggle).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(toggle).height, greaterThanOrEqualTo(48));
       await _tap(tester, toggle);
+      expect(find.byTooltip('Sembunyikan kata sandi saat ini'), findsOneWidget);
       final inputs = tester
           .widgetList<EditableText>(find.byType(EditableText))
           .toList();
