@@ -531,7 +531,8 @@ class _LocationPageState extends State<LocationPage> {
               return ListView.separated(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 90),
                 itemCount: visible.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: 12),
                 itemBuilder: (context, i) => _buildPointCard(theme, visible[i]),
               );
             },
@@ -553,7 +554,7 @@ class _LocationPageState extends State<LocationPage> {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.18),
+            color: Colors.black.withValues(alpha: 0.18),
             blurRadius: 20,
             offset: const Offset(0, -4),
           ),
@@ -710,7 +711,7 @@ class _LocationPageState extends State<LocationPage> {
           children: [
             CircleAvatar(
               radius: 20,
-              backgroundColor: effectiveColor.withOpacity(0.12),
+              backgroundColor: effectiveColor.withValues(alpha: 0.12),
               child: Icon(icon, color: effectiveColor),
             ),
             const SizedBox(height: 6),
