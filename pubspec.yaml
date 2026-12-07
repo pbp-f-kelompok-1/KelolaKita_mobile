@@ -42,6 +42,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   html: ^0.15.7
   lucide_icons_flutter: ^4.0.5
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +65,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/icons/schedule/
   fonts:
     - family: Plus Jakarta Sans
       fonts:
