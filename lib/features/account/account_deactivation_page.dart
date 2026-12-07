@@ -70,9 +70,7 @@ class _DeactivationFormState extends State<_DeactivationForm> {
     if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
     if (success && _account.authStatus == AuthStatus.guest) {
       _password.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Akun berhasil dinonaktifkan.')),
-      );
+      showAccountSuccess(context, 'Akun berhasil dinonaktifkan.');
       Navigator.of(context).pop(true);
     } else if (widget.canUseSession()) {
       setState(() => _feedback = AccountSecurityFeedback(_account));
@@ -141,6 +139,9 @@ class _DeactivationFormState extends State<_DeactivationForm> {
                         }),
                   controlAffinity: ListTileControlAffinity.leading,
                   contentPadding: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   title: const Text(
                     'Saya memahami dampaknya dan ingin menonaktifkan akun ini.',
                   ),

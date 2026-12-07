@@ -82,10 +82,9 @@ class _PasswordFormState extends State<_PasswordForm> {
       _current.clear();
       _next.clear();
       _confirmation.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Kata sandi berhasil diubah. Kamu tetap masuk.'),
-        ),
+      showAccountSuccess(
+        context,
+        'Kata sandi berhasil diubah. Kamu tetap masuk.',
       );
       Navigator.of(context).pop();
     } else {

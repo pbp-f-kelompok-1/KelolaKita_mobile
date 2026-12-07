@@ -79,10 +79,9 @@ class _AccountAccessPageState extends State<AccountAccessPage> {
     if (!mounted) return;
     if (_account.hasVerifiedSession) {
       if (confirmed) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_login ? 'Berhasil masuk.' : 'Akun berhasil dibuat.'),
-          ),
+        showAccountSuccess(
+          context,
+          _login ? 'Berhasil masuk.' : 'Akun berhasil dibuat.',
         );
       }
       Navigator.of(context).pop();

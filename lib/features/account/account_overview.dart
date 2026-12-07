@@ -127,6 +127,13 @@ class AccountOverview extends StatelessWidget {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        AccountAction(
+          'Pengaturan akun',
+          icon: LucideIcons.settings2,
+          secondary: true,
+          onPressed: controller.busy ? null : onSettings,
+        ),
         const SizedBox(height: 24),
         const AccountHeading('Informasi pribadi'),
         const SizedBox(height: 12),
@@ -188,13 +195,6 @@ class AccountOverview extends StatelessWidget {
           icon: LucideIcons.logOut,
           secondary: true,
           onPressed: controller.busy ? null : onLogout,
-        ),
-        const SizedBox(height: 10),
-        AccountAction(
-          'Pengaturan akun',
-          icon: LucideIcons.settings2,
-          secondary: true,
-          onPressed: controller.busy ? null : onSettings,
         ),
       ],
     );
