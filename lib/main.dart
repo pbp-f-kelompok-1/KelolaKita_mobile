@@ -90,7 +90,7 @@ class _AppShellState extends State<_AppShell> {
         1 => const LocationPage(),
         2 => const SubmissionPage(),
         3 => const SchedulePage(),
-        4 => const EducationPage(),
+        4 => EducationPage(accountController: _account),
         _ => AccountPage(controller: _account),
       },
     ),

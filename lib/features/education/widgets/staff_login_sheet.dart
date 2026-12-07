@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../account/account_controller.dart';
 import '../education_api.dart';
+import '../education_models.dart';
 import '../education_theme.dart';
 import 'education_widgets.dart';
 
-Future<bool> showStaffLoginSheet(BuildContext context, EducationApi api) async {
+Future<bool> showStaffLoginSheet(
+  BuildContext context,
+  EducationApi api, {
+  AccountController? accountController,
+}) async {
   final result = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: EduColors.surface,
@@ -14,15 +20,17 @@ Future<bool> showStaffLoginSheet(BuildContext context, EducationApi api) async {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(EduRadii.card)),
     ),
-    builder: (_) => _StaffLoginSheet(api: api),
+    builder: (_) =>
+        _StaffLoginSheet(api: api, accountController: accountController),
   );
   return result == true;
 }
 
 class _StaffLoginSheet extends StatefulWidget {
-  const _StaffLoginSheet({required this.api});
+  const _StaffLoginSheet({required this.api, this.accountController});
 
   final EducationApi api;
+  final AccountController? accountController;
 
   @override
   State<_StaffLoginSheet> createState() => _StaffLoginSheetState();
@@ -52,13 +60,33 @@ class _StaffLoginSheetState extends State<_StaffLoginSheet> {
     });
 
     try {
-      final status = await widget.api.staffLogin(
-        _usernameController.text,
-        _passwordController.text,
-      );
+      final account = widget.accountController;
+      late final StaffSessionStatus status;
+      if (account != null) {
+        final loggedIn = await account.login(
+          _usernameController.text.trim(),
+          _passwordController.text,
+          rememberMe: true,
+        );
+        if (!loggedIn) {
+          if (!mounted) return;
+          setState(() {
+            _submitting = false;
+            _errorMessage =
+                account.error ?? 'Nama pengguna atau kata sandi belum sesuai.';
+          });
+          return;
+        }
+        status = await widget.api.checkStaffStatus();
+      } else {
+        status = await widget.api.staffLogin(
+          _usernameController.text,
+          _passwordController.text,
+        );
+      }
       if (!status.isStaff) {
         try {
-          await widget.api.staffLogout();
+          await (account != null ? account.logout() : widget.api.staffLogout());
         } catch (_) {
           // Abaikan kesalahan logout jika sesi ditolak sebagai non-staff.
         }

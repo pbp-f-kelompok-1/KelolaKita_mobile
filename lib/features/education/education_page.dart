@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../account/account_controller.dart';
 import 'article_detail_page.dart';
 import 'article_list_page.dart';
 import 'distribution_list_page.dart';
@@ -29,9 +30,10 @@ class _HubSnapshot {
 }
 
 class EducationPage extends StatefulWidget {
-  const EducationPage({super.key, this.api});
+  const EducationPage({super.key, this.api, this.accountController});
 
   final EducationApi? api;
+  final AccountController? accountController;
 
   @override
   State<EducationPage> createState() => _EducationPageState();
@@ -47,7 +49,9 @@ class _EducationPageState extends State<EducationPage> {
   void initState() {
     super.initState();
     _ownsApi = widget.api == null;
-    _api = widget.api ?? EducationApi();
+    _api =
+        widget.api ??
+        EducationApi(accountTransport: widget.accountController?.api.transport);
     _hubFuture = _loadHub();
   }
 
@@ -141,10 +145,13 @@ class _EducationPageState extends State<EducationPage> {
   Future<void> _openManageFlow() async {
     if (_checkingStaff) return;
     setState(() => _checkingStaff = true);
-    var authorized = false;
+    StaffSessionStatus? status;
     try {
-      final status = await _api.checkStaffStatus();
-      authorized = status.isStaff;
+      final account = widget.accountController;
+      if (account != null && account.authStatus == AuthStatus.restoring) {
+        await account.initialize();
+      }
+      status = await _api.checkStaffStatus();
     } on EducationApiException catch (error) {
       if (!mounted) return;
       setState(() => _checkingStaff = false);
@@ -153,18 +160,37 @@ class _EducationPageState extends State<EducationPage> {
       ).showSnackBar(SnackBar(content: Text(error.message)));
       return;
     } catch (_) {
-      authorized = false;
+      status = null;
     }
 
     if (!mounted) return;
     setState(() => _checkingStaff = false);
+    if (status != null && status.authenticated && !status.isStaff) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Akun @${status.username} bukan pengelola aktif. Keluar di tab Profil untuk masuk dengan akun pengelola.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    var authorized = status?.isStaff == true;
     if (!authorized) {
-      authorized = await showStaffLoginSheet(context, _api);
+      authorized = await showStaffLoginSheet(
+        context,
+        _api,
+        accountController: widget.accountController,
+      );
     }
     if (!mounted || !authorized) return;
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EducationManagePage(api: _api),
+        builder: (_) => EducationManagePage(
+          api: _api,
+          accountController: widget.accountController,
+        ),
       ),
     );
     if (!mounted) return;
@@ -565,50 +591,83 @@ class _QuickNavGrid extends StatelessWidget {
   final VoidCallback onOpenPartners;
   final bool twoByTwo;
 
-  Widget _buildNavCard(({IconData icon, String label, VoidCallback onTap}) item) {
+  Widget _buildNavCard(
+    ({
+      String iconAsset,
+      IconData fallbackIcon,
+      String label,
+      VoidCallback onTap,
+    })
+    item,
+  ) {
     return Expanded(
-      child: Card(
-        color: EduColors.surface,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(EduRadii.inner),
-          side: const BorderSide(color: EduColors.line),
-        ),
-        child: InkWell(
-          onTap: item.onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 84),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: EduColors.raised,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(item.icon, color: EduColors.lime, size: 20),
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.topCenter,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Card(
+              color: EduColors.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(EduRadii.inner),
+                side: const BorderSide(color: EduColors.line),
+              ),
+              child: InkWell(
+                onTap: item.onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: 74,
+                    minWidth: double.infinity,
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: EduColors.text,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 40, 6, 10),
+                    child: Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: EduColors.text,
+                      ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+          Positioned(
+            top: 0,
+            child: GestureDetector(
+              onTap: item.onTap,
+              behavior: HitTestBehavior.opaque,
+              child: Image.asset(
+                item.iconAsset,
+                width: 54,
+                height: 54,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Container(
+                  width: 38,
+                  height: 38,
+                  margin: const EdgeInsets.only(top: 10),
+                  decoration: BoxDecoration(
+                    color: EduColors.raised,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    item.fallbackIcon,
+                    color: EduColors.lime,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -616,14 +675,30 @@ class _QuickNavGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = [
-      (icon: LucideIcons.bookOpen, label: 'Artikel', onTap: onOpenArticles),
-      (icon: LucideIcons.calendarDays, label: 'Agenda', onTap: onOpenEvents),
       (
-        icon: LucideIcons.package,
+        iconAsset: kEduNavArtikelIcon,
+        fallbackIcon: LucideIcons.bookOpen,
+        label: 'Artikel',
+        onTap: onOpenArticles,
+      ),
+      (
+        iconAsset: kEduNavAgendaIcon,
+        fallbackIcon: LucideIcons.calendarDays,
+        label: 'Agenda',
+        onTap: onOpenEvents,
+      ),
+      (
+        iconAsset: kEduNavPenyaluranIcon,
+        fallbackIcon: LucideIcons.package,
         label: 'Penyaluran',
         onTap: onOpenDistributions,
       ),
-      (icon: LucideIcons.usersRound, label: 'Mitra', onTap: onOpenPartners),
+      (
+        iconAsset: kEduNavMitraIcon,
+        fallbackIcon: LucideIcons.usersRound,
+        label: 'Mitra',
+        onTap: onOpenPartners,
+      ),
     ];
 
     if (twoByTwo) {
@@ -865,7 +940,10 @@ class _DistributionPreviewTile extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            EduIconBox(icon: eduDistributionIcon(entry.itemName)),
+            Edu3dIconBox(
+              assetPath: eduDistributionIconAsset(entry.itemName),
+              fallbackIcon: eduDistributionIcon(entry.itemName),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -964,9 +1042,10 @@ class _PartnerPreviewTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              EduIconBox(
-                icon: eduPartnerIcon(partner.category, partner.name),
-                color: accent,
+              Edu3dIconBox(
+                assetPath: eduPartnerIconAsset(partner.category, partner.name),
+                fallbackIcon: eduPartnerIcon(partner.category, partner.name),
+                accent: accent,
               ),
               const SizedBox(width: 14),
               Expanded(

@@ -1,10 +1,16 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:kelolakita_mobile/features/account/account_api.dart';
+import 'package:kelolakita_mobile/features/account/account_controller.dart';
+import 'package:kelolakita_mobile/features/account/account_transport.dart';
+import 'package:kelolakita_mobile/features/account/session_store.dart';
 import 'package:kelolakita_mobile/features/education/article_list_page.dart';
 import 'package:kelolakita_mobile/features/education/distribution_list_page.dart';
 import 'package:kelolakita_mobile/features/education/education_api.dart';
@@ -18,6 +24,31 @@ import 'package:kelolakita_mobile/features/education/forms/distribution_form_pag
 import 'package:kelolakita_mobile/features/education/forms/event_form_page.dart';
 import 'package:kelolakita_mobile/features/education/partner_list_page.dart';
 import 'package:kelolakita_mobile/features/education/widgets/education_widgets.dart';
+
+final Uint8List _test1x1Png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
+
+class _MemoryTileProvider extends TileProvider {
+  _MemoryTileProvider();
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(_test1x1Png);
+}
+
+class _MemorySessionStore implements SessionStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
 
 ThemeData _testTheme() => ThemeData(
   colorScheme:
@@ -237,6 +268,23 @@ EducationApi _createMockApi({
             'category': 'panti_asuhan',
             'category_label': 'Panti Asuhan',
             'is_active': true,
+            'address': 'Jl. Melati No. 5',
+            'city': 'Jakarta Selatan',
+            'province': 'DKI Jakarta',
+            'latitude': -6.4025,
+            'longitude': 106.7942,
+          },
+          {
+            'id': 'loc-2',
+            'name': 'Bank Sampah Berkah',
+            'category': 'bank_sampah',
+            'category_label': 'Bank Sampah',
+            'is_active': true,
+            'address': 'Jl. Depok Raya No. 10',
+            'city': 'Depok',
+            'province': 'Jawa Barat',
+            'latitude': -6.3910,
+            'longitude': 106.8210,
           },
         ]),
         200,
@@ -359,10 +407,11 @@ void main() {
 
     expect(find.text('Panduan Memilah Plastik'), findsOneWidget);
     expect(find.text('Baca panduan'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.bookOpen), findsWidgets);
-    expect(find.byIcon(LucideIcons.calendarDays), findsOneWidget);
-    expect(find.byIcon(LucideIcons.package), findsWidgets);
-    expect(find.byIcon(LucideIcons.usersRound), findsWidgets);
+    expect(find.text('Artikel'), findsOneWidget);
+    expect(find.text('Agenda'), findsOneWidget);
+    expect(find.text('Penyaluran'), findsOneWidget);
+    expect(find.text('Mitra'), findsOneWidget);
+    expect(find.byType(Image), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('Merawat Pakaian Layak Pakai'),
       300,
@@ -476,8 +525,7 @@ void main() {
 
     expect(find.text('Panti Ananda'), findsOneWidget);
     expect(find.text('Komunitas Aksi Hijau'), findsOneWidget);
-    expect(find.byIcon(LucideIcons.houseHeart), findsOneWidget);
-    expect(find.byIcon(LucideIcons.sprout), findsOneWidget);
+    expect(find.byType(Edu3dIconBox), findsNWidgets(2));
 
     await tester.tap(find.text('Komunitas').first);
     await tester.pumpAndSettle();
@@ -587,6 +635,7 @@ void main() {
       _wrap(
         EventFormPage(
           api: api,
+          mapTileProvider: _MemoryTileProvider(),
           event: EducationEvent(
             id: 1,
             title: 'Agenda Uji',
@@ -674,6 +723,44 @@ void main() {
       LucideIcons.trees,
     );
     expect(eduPartnerIcon('komunitas', 'Komunitas Warga'), LucideIcons.usersRound);
+
+    expect(
+      eduDistributionIconAsset('Pakaian layak pakai untuk Keluarga Kecil'),
+      'assets/images/education/icons/dist_pakaian.png',
+    );
+    expect(
+      eduDistributionIconAsset('Perlengkapan sekolah anak'),
+      'assets/images/education/icons/dist_buku.png',
+    );
+    expect(
+      eduDistributionIconAsset('Mainan edukatif anak'),
+      'assets/images/education/icons/dist_mainan.png',
+    );
+    expect(
+      eduDistributionIconAsset('Perlengkapan kebersihan warga'),
+      'assets/images/education/icons/dist_rumah.png',
+    );
+    expect(
+      eduDistributionIconAsset('Tas kain guna ulang'),
+      'assets/images/education/icons/dist_paket.png',
+    );
+
+    expect(
+      eduPartnerIconAsset('panti_asuhan', 'Panti Asuhan Kasih Ibu'),
+      'assets/images/education/icons/partner_panti.png',
+    );
+    expect(
+      eduPartnerIconAsset('komunitas', 'Komunitas Bank Sampah Warga'),
+      'assets/images/education/icons/partner_bank_sampah.png',
+    );
+    expect(
+      eduPartnerIconAsset('komunitas', 'Komunitas Aksi Hijau'),
+      'assets/images/education/icons/partner_hijau.png',
+    );
+    expect(
+      eduPartnerIconAsset('komunitas', 'Komunitas Warga'),
+      'assets/images/education/icons/partner_komunitas.png',
+    );
   });
 
   testWidgets('EducationPage and ArticleListPage adapt across mobile and tablet without middot slop', (
@@ -736,5 +823,226 @@ void main() {
 
     expect(find.text('Draf Panduan Baru'), findsOneWidget);
     expect(find.text('Gagal hapus dari server'), findsOneWidget);
+  });
+
+  testWidgets('EducationPage shares AccountController session on Kelola and Keluar', (
+    tester,
+  ) async {
+    var serverAuth = true;
+    var serverStaff = true;
+    var serverUsername = 'usertesting';
+    final store = _MemorySessionStore();
+    const origin = 'https://example.test';
+
+    final transport = AccountTransport(
+      baseUrl: origin,
+      store: store,
+      client: MockClient((request) async {
+        final path = request.url.path;
+        if (path == '/api/v1/accounts/csrf/') {
+          return http.Response(jsonEncode({'csrf_token': 'tok-1'}), 200);
+        }
+        if (path == '/api/v1/accounts/login/') {
+          serverAuth = true;
+          serverUsername = 'usertesting';
+          serverStaff = true;
+          return http.Response(
+            jsonEncode({
+              'account': {
+                'id': 7,
+                'username': 'usertesting',
+                'first_name': 'User',
+                'last_name': 'Testing',
+                'email': 'u@example.com',
+                'full_name': 'User Testing',
+                'is_active': true,
+                'profile': {
+                  'role': 'user',
+                  'points': 0,
+                  'phone_number': '',
+                  'address': '',
+                  'avatar_url': '',
+                  'updated_at': '2026-12-07T10:00:00+07:00',
+                },
+              },
+              'csrf_token': 'tok-2',
+            }),
+            200,
+          );
+        }
+        if (path == '/api/v1/accounts/logout/') {
+          serverAuth = false;
+          serverStaff = false;
+          serverUsername = '';
+          return http.Response('', 204);
+        }
+        if (path == '/api/education/staff/status/') {
+          return http.Response(
+            jsonEncode({
+              'authenticated': serverAuth,
+              'is_staff': serverStaff,
+              'username': serverUsername,
+            }),
+            200,
+          );
+        }
+        if (path.startsWith('/api/education/manage/')) {
+          return http.Response(jsonEncode({'count': 0, 'results': []}), 200);
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+
+    final account = AccountController(AccountApi(transport: transport));
+    addTearDown(account.dispose);
+
+    final api = EducationApi(
+      baseUrl: origin,
+      publicClient: MockClient((request) async {
+        final p = request.url.path;
+        if (p == '/api/education/articles/' || p == '/api/education/events/') {
+          return http.Response(jsonEncode({'count': 0, 'results': []}), 200);
+        }
+        if (p == '/api/education/distributions/') {
+          return http.Response(jsonEncode({'count': 0, 'results': []}), 200);
+        }
+        if (p == '/api/education/partners/') {
+          return http.Response(jsonEncode({'count': 0, 'results': []}), 200);
+        }
+        return http.Response('{}', 404);
+      }),
+      accountTransport: transport,
+    );
+    addTearDown(api.close);
+
+    // 1. Staff logged in via AccountController -> Kelola opens directly without login sheet.
+    await account.login('usertesting', '12345678TESTING');
+    expect(account.hasVerifiedSession, isTrue);
+
+    await tester.pumpWidget(
+      _wrap(Scaffold(body: EducationPage(api: api, accountController: account))),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Kelola'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk pengelola edukasi'), findsNothing);
+    expect(find.text('Pusat Edukasi'), findsOneWidget);
+
+    // Tapping Keluar logs out the shared AccountController too.
+    await tester.tap(find.text('Keluar'));
+    await tester.pumpAndSettle();
+    expect(account.authStatus, AuthStatus.guest);
+
+    // 2. Non-staff logged in -> shows non-staff SnackBar, no login sheet.
+    await account.login('rayna', 'secret');
+    serverAuth = true;
+    serverStaff = false;
+    serverUsername = 'rayna';
+
+    await tester.tap(find.text('Kelola'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk pengelola edukasi'), findsNothing);
+    expect(
+      find.textContaining('Akun @rayna bukan pengelola aktif'),
+      findsOneWidget,
+    );
+
+    // 3. Guest -> shows login sheet, logs in via AccountController, opens Pusat Edukasi.
+    await account.logout();
+    serverAuth = false;
+    serverStaff = false;
+    serverUsername = '';
+
+    await tester.tap(find.text('Kelola'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masuk pengelola edukasi'), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'usertesting');
+    await tester.enterText(fields.at(1), '12345678TESTING');
+    await tester.tap(find.text('Masuk sebagai pengelola'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pusat Edukasi'), findsOneWidget);
+    expect(account.hasVerifiedSession, isTrue);
+  });
+
+  testWidgets('Forms render media upload previews and EventFormPage renders Modul Lokasi map preview', (
+    tester,
+  ) async {
+    final api = _createMockApi();
+    addTearDown(api.close);
+
+    // 1. ArticleFormPage image preview & pick
+    await tester.pumpWidget(
+      _wrap(
+        ArticleFormPage(
+          api: api,
+          onPickImage: () async => PickedEducationImage(
+            filename: 'sampul.png',
+            bytes: _test1x1Png,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gambar Pendukung Artikel'), findsOneWidget);
+    expect(find.text('Bawaan'), findsOneWidget);
+    await tester.ensureVisible(find.text('Unggah foto'));
+    await tester.tap(find.text('Unggah foto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto baru'), findsOneWidget);
+    expect(find.text('Gunakan gambar bawaan'), findsOneWidget);
+
+    // 2. EventFormPage photo upload + Modul Lokasi FlutterMap synced with Lokasi dropdown
+    await tester.pumpWidget(
+      _wrap(
+        EventFormPage(
+          api: api,
+          mapTileProvider: _MemoryTileProvider(),
+          onPickImage: () async => PickedEducationImage(
+            filename: 'agenda.png',
+            bytes: _test1x1Png,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Unggah Foto Agenda'), findsOneWidget);
+    expect(find.text('Pratinjau Lokasi (Modul Lokasi)'), findsOneWidget);
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.byType(MarkerLayer), findsOneWidget);
+    expect(find.text('Jl. Melati No. 5'), findsOneWidget);
+
+    await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bank Sampah Berkah (Bank Sampah)').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Jl. Depok Raya No. 10'), findsOneWidget);
+
+    // 3. DistributionFormPage item photo preview & pick
+    await tester.pumpWidget(
+      _wrap(
+        DistributionFormPage(
+          api: api,
+          onPickImage: () async => PickedEducationImage(
+            filename: 'barang.png',
+            bytes: _test1x1Png,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gambar Pendukung Barang'), findsOneWidget);
+    expect(find.text('Bawaan'), findsOneWidget);
+    await tester.ensureVisible(find.text('Unggah foto'));
+    await tester.tap(find.text('Unggah foto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Foto baru'), findsOneWidget);
   });
 }

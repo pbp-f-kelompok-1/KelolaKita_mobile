@@ -1,8 +1,40 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-// Ikon modul Edukasi memakai Lucide (https://lucide.dev/icons/, lisensi ISC), seragam dengan web KelolaKita.
+// Ikon modul Edukasi memakai Lucide (https://lucide.dev/icons/, lisensi ISC) dan aset 3D lokal.
+import '../education_models.dart';
 import '../education_theme.dart';
+
+const String kArticleFallbackAsset =
+    'assets/images/education/fallbacks/article-fallback.webp';
+const String kAgendaFallbackAsset =
+    'assets/images/education/fallbacks/agenda-fallback.webp';
+const String kDistributionFallbackAsset =
+    'assets/images/education/fallbacks/penyaluran-fallback.webp';
+
+const String kEduNavArtikelIcon =
+    'assets/images/education/icons/nav_artikel.png';
+const String kEduNavAgendaIcon =
+    'assets/images/education/icons/nav_agenda.png';
+const String kEduNavPenyaluranIcon =
+    'assets/images/education/icons/nav_penyaluran.png';
+const String kEduNavMitraIcon =
+    'assets/images/education/icons/nav_mitra.png';
+
+Future<PickedEducationImage?> pickEducationImage() async {
+  final picker = ImagePicker();
+  final file = await picker.pickImage(
+    source: ImageSource.gallery,
+    maxWidth: 1920,
+    imageQuality: 88,
+  );
+  if (file == null) return null;
+  final bytes = await file.readAsBytes();
+  if (bytes.isEmpty) return null;
+  final name = file.name.trim().isEmpty ? 'upload.jpg' : file.name.trim();
+  return PickedEducationImage(filename: name, bytes: bytes);
+}
 
 const double kEduTabletBreakpoint = 600;
 const double kEduMaxWideWidth = 1040;
@@ -393,6 +425,109 @@ IconData eduPartnerIcon(String category, String name) {
 Color eduPartnerAccent(String category) =>
     category == 'panti_asuhan' ? EduColors.warning : EduColors.lime;
 
+String eduDistributionIconAsset(String itemName) {
+  final lower = itemName.toLowerCase();
+  if (lower.contains('pakaian') ||
+      lower.contains('baju') ||
+      lower.contains('kemeja') ||
+      lower.contains('jaket') ||
+      lower.contains('sepatu') ||
+      lower.contains('sandal') ||
+      lower.contains('seragam')) {
+    return 'assets/images/education/icons/dist_pakaian.png';
+  }
+  if (lower.contains('buku') ||
+      lower.contains('bacaan') ||
+      lower.contains('pelajaran') ||
+      lower.contains('alat tulis') ||
+      lower.contains('belajar') ||
+      lower.contains('sekolah')) {
+    return 'assets/images/education/icons/dist_buku.png';
+  }
+  if (lower.contains('mainan') || lower.contains('edukatif')) {
+    return 'assets/images/education/icons/dist_mainan.png';
+  }
+  if (lower.contains('rumah tangga') ||
+      lower.contains('perabot') ||
+      lower.contains('meja') ||
+      lower.contains('kursi') ||
+      lower.contains('kebersihan')) {
+    return 'assets/images/education/icons/dist_rumah.png';
+  }
+  return 'assets/images/education/icons/dist_paket.png';
+}
+
+String eduPartnerIconAsset(String category, String name) {
+  if (category == 'panti_asuhan') {
+    return 'assets/images/education/icons/partner_panti.png';
+  }
+  final lower = name.toLowerCase();
+  if (lower.contains('bank sampah') ||
+      lower.contains('daur ulang') ||
+      lower.contains('recycle') ||
+      lower.contains('pilah')) {
+    return 'assets/images/education/icons/partner_bank_sampah.png';
+  }
+  if (lower.contains('hijau') ||
+      lower.contains('aksi') ||
+      lower.contains('lingkungan') ||
+      lower.contains('bumi') ||
+      lower.contains('hutan') ||
+      lower.contains('taman') ||
+      lower.contains('asri') ||
+      lower.contains('lestari') ||
+      lower.contains('kebun')) {
+    return 'assets/images/education/icons/partner_hijau.png';
+  }
+  return 'assets/images/education/icons/partner_komunitas.png';
+}
+
+class Edu3dIconBox extends StatelessWidget {
+  const Edu3dIconBox({
+    super.key,
+    required this.assetPath,
+    required this.fallbackIcon,
+    this.size = 50,
+    this.accent = EduColors.lime,
+    this.background = EduColors.raised,
+  });
+
+  final String assetPath;
+  final IconData fallbackIcon;
+  final double size;
+  final Color accent;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(background, EduColors.forest, 0.45)!,
+            background,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.24)),
+      ),
+      alignment: Alignment.center,
+      child: Image.asset(
+        assetPath,
+        width: size - 10,
+        height: size - 10,
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => Icon(fallbackIcon, color: accent, size: 20),
+      ),
+    );
+  }
+}
+
 class EduIconBox extends StatelessWidget {
   const EduIconBox({
     super.key,
@@ -548,6 +683,7 @@ class EduNetworkImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.fallbackIcon = LucideIcons.bookOpen,
+    this.fallbackAsset,
   });
 
   final String url;
@@ -555,16 +691,28 @@ class EduNetworkImage extends StatelessWidget {
   final double? height;
   final BoxFit fit;
   final IconData fallbackIcon;
+  final String? fallbackAsset;
 
   @override
   Widget build(BuildContext context) {
-    Widget fallback() => Container(
+    Widget iconFallback() => Container(
       width: width,
       height: height,
       color: EduColors.forest,
       alignment: Alignment.center,
       child: Icon(fallbackIcon, color: EduColors.lime, size: 36),
     );
+
+    Widget fallback() {
+      if (fallbackAsset == null) return iconFallback();
+      return Image.asset(
+        fallbackAsset!,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (_, _, _) => iconFallback(),
+      );
+    }
 
     if (url.trim().isEmpty) return fallback();
     return Image.network(
@@ -574,6 +722,170 @@ class EduNetworkImage extends StatelessWidget {
       fit: fit,
       webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
       errorBuilder: (_, _, _) => fallback(),
+    );
+  }
+}
+
+class EduImageUploadCard extends StatelessWidget {
+  const EduImageUploadCard({
+    super.key,
+    required this.title,
+    required this.helperText,
+    required this.fallbackAsset,
+    required this.onPick,
+    this.existingImageUrl = '',
+    this.pickedImage,
+    this.onClear,
+    this.enabled = true,
+  });
+
+  final String title;
+  final String helperText;
+  final String fallbackAsset;
+  final String existingImageUrl;
+  final PickedEducationImage? pickedImage;
+  final VoidCallback onPick;
+  final VoidCallback? onClear;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasPicked = pickedImage != null;
+    final hasUploaded = existingImageUrl.contains('/media/');
+    final badgeLabel = hasPicked
+        ? 'Foto baru'
+        : hasUploaded
+        ? 'Terunggah'
+        : 'Bawaan';
+    final badgeColor = hasPicked
+        ? EduColors.lime
+        : hasUploaded
+        ? EduColors.success
+        : EduColors.muted;
+
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: EduColors.text,
+                    ),
+                  ),
+                ),
+                EduStatusBadge(label: badgeLabel, foreground: badgeColor),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: enabled ? onPick : null,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      height: 76,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: EduColors.raised,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: hasPicked ? EduColors.lime : EduColors.line,
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            hasPicked
+                                ? LucideIcons.imagePlus
+                                : LucideIcons.camera,
+                            color: EduColors.lime,
+                            size: 20,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            hasPicked ? 'Ganti foto' : 'Unggah foto',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: EduColors.text,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 104,
+                    height: 76,
+                    color: EduColors.forest,
+                    child: hasPicked
+                        ? Image.memory(
+                            pickedImage!.bytes,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => Image.asset(
+                              fallbackAsset,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : EduNetworkImage(
+                            url: existingImageUrl,
+                            fallbackAsset: fallbackAsset,
+                            fit: BoxFit.cover,
+                          ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              helperText,
+              style: const TextStyle(
+                fontSize: 12,
+                color: EduColors.muted,
+                height: 1.35,
+              ),
+            ),
+            if (hasPicked && onClear != null) ...[
+              const SizedBox(height: 6),
+              TextButton.icon(
+                onPressed: enabled ? onClear : null,
+                style: TextButton.styleFrom(
+                  foregroundColor: EduColors.muted,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(48, 36),
+                ),
+                icon: const Icon(LucideIcons.rotateCcw, size: 15),
+                label: const Text(
+                  'Gunakan gambar bawaan',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

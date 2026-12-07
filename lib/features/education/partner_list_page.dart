@@ -457,9 +457,10 @@ class _PartnerDirectoryCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EduIconBox(
-                icon: eduPartnerIcon(partner.category, partner.name),
-                color: accent,
+              Edu3dIconBox(
+                assetPath: eduPartnerIconAsset(partner.category, partner.name),
+                fallbackIcon: eduPartnerIcon(partner.category, partner.name),
+                accent: accent,
               ),
               const SizedBox(width: 14),
               Expanded(

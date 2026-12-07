@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../account/account_profile.dart';
+import '../account/account_transport.dart';
 import 'education_http_client.dart'
     if (dart.library.js_interop) 'education_http_client_web.dart';
 import 'education_models.dart';
@@ -26,6 +28,7 @@ class EducationApi {
     String baseUrl = _defaultApiBase,
     http.Client? publicClient,
     http.Client? authClient,
+    this.accountTransport,
   }) : _base = Uri.tryParse(baseUrl.trim()),
        _publicClient = publicClient ?? http.Client(),
        _authClient = authClient ?? createEducationAuthClient(),
@@ -37,6 +40,7 @@ class EducationApi {
   final http.Client _authClient;
   final bool _ownsPublicClient;
   final bool _ownsAuthClient;
+  final AccountTransport? accountTransport;
 
   final Map<String, String> _cookies = {};
   final Map<Uri, Map<String, dynamic>> _publicCache = {};
@@ -46,12 +50,16 @@ class EducationApi {
 
   Uri? get _tryOrigin {
     final base = _base;
-    if (base == null ||
-        !base.hasAuthority ||
-        (base.scheme != 'http' && base.scheme != 'https')) {
+    if (base != null &&
+        base.hasAuthority &&
+        (base.scheme == 'http' || base.scheme == 'https')) {
+      return base;
+    }
+    try {
+      return accountTransport?.origin;
+    } on AccountException {
       return null;
     }
-    return base;
   }
 
   Uri get _origin {
@@ -178,7 +186,7 @@ class EducationApi {
     final json = await _getPublicJson(uri);
     return PaginatedResult.fromJson(
       json,
-      EducationEvent.fromJson,
+      (item) => EducationEvent.fromJson(item, normalizeUrl: normalizeUrl),
       normalizeUrl: normalizeUrl,
     );
   }
@@ -186,7 +194,7 @@ class EducationApi {
   Future<EducationEvent> fetchEventDetail(int id) async {
     final uri = _educationUri('events/$id/');
     final json = await _getPublicJson(uri);
-    return EducationEvent.fromJson(json);
+    return EducationEvent.fromJson(json, normalizeUrl: normalizeUrl);
   }
 
   Future<DistributionPageResult> fetchDistributions({String? nextUrl}) async {
@@ -194,7 +202,8 @@ class EducationApi {
     final json = await _getPublicJson(uri);
     final page = PaginatedResult.fromJson(
       json,
-      EducationDistribution.fromJson,
+      (item) =>
+          EducationDistribution.fromJson(item, normalizeUrl: normalizeUrl),
       normalizeUrl: normalizeUrl,
     );
     final rawStats = json['stats'];
@@ -306,6 +315,10 @@ class EducationApi {
   }
 
   Future<void> staffLogout() async {
+    if (accountTransport != null) {
+      await accountTransport!.clear();
+      return;
+    }
     try {
       await _ensureCsrf();
       await _sendAuth(
@@ -354,12 +367,15 @@ class EducationApi {
     );
   }
 
-  Future<EducationArticle> createArticle(Map<String, dynamic> payload) async {
-    await _ensureCsrf();
-    final response = await _sendAuth(
+  Future<EducationArticle> createArticle(
+    Map<String, dynamic> payload, {
+    PickedEducationImage? image,
+  }) async {
+    final response = await _sendStaffWrite(
       'POST',
       _educationUri('manage/articles/'),
-      jsonBody: payload,
+      payload,
+      image: image,
     );
     _assertStaffSuccess(response, allowed: const [201]);
     return EducationArticle.fromJson(
@@ -370,13 +386,14 @@ class EducationApi {
 
   Future<EducationArticle> updateArticle(
     int id,
-    Map<String, dynamic> payload,
-  ) async {
-    await _ensureCsrf();
-    final response = await _sendAuth(
+    Map<String, dynamic> payload, {
+    PickedEducationImage? image,
+  }) async {
+    final response = await _sendStaffWrite(
       'PATCH',
       _educationUri('manage/articles/$id/'),
-      jsonBody: payload,
+      payload,
+      image: image,
     );
     _assertStaffSuccess(response, allowed: const [200]);
     return EducationArticle.fromJson(
@@ -386,7 +403,7 @@ class EducationApi {
   }
 
   Future<void> deleteArticle(int id) async {
-    await _ensureCsrf();
+    if (accountTransport == null) await _ensureCsrf();
     final response = await _sendAuth(
       'DELETE',
       _educationUri('manage/articles/$id/'),
@@ -402,42 +419,48 @@ class EducationApi {
     _assertStaffSuccess(response, allowed: const [200]);
     return PaginatedResult.fromJson(
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-      EducationEvent.fromJson,
+      (item) => EducationEvent.fromJson(item, normalizeUrl: normalizeUrl),
       normalizeUrl: normalizeUrl,
     );
   }
 
-  Future<EducationEvent> createEvent(Map<String, dynamic> payload) async {
-    await _ensureCsrf();
-    final response = await _sendAuth(
+  Future<EducationEvent> createEvent(
+    Map<String, dynamic> payload, {
+    PickedEducationImage? image,
+  }) async {
+    final response = await _sendStaffWrite(
       'POST',
       _educationUri('manage/events/'),
-      jsonBody: payload,
+      payload,
+      image: image,
     );
     _assertStaffSuccess(response, allowed: const [201]);
     return EducationEvent.fromJson(
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      normalizeUrl: normalizeUrl,
     );
   }
 
   Future<EducationEvent> updateEvent(
     int id,
-    Map<String, dynamic> payload,
-  ) async {
-    await _ensureCsrf();
-    final response = await _sendAuth(
+    Map<String, dynamic> payload, {
+    PickedEducationImage? image,
+  }) async {
+    final response = await _sendStaffWrite(
       'PATCH',
       _educationUri('manage/events/$id/'),
-      jsonBody: payload,
+      payload,
+      image: image,
     );
     _assertStaffSuccess(response, allowed: const [200]);
     return EducationEvent.fromJson(
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      normalizeUrl: normalizeUrl,
     );
   }
 
   Future<void> deleteEvent(int id) async {
-    await _ensureCsrf();
+    if (accountTransport == null) await _ensureCsrf();
     final response = await _sendAuth(
       'DELETE',
       _educationUri('manage/events/$id/'),
@@ -453,44 +476,49 @@ class EducationApi {
     _assertStaffSuccess(response, allowed: const [200]);
     return PaginatedResult.fromJson(
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
-      EducationDistribution.fromJson,
+      (item) =>
+          EducationDistribution.fromJson(item, normalizeUrl: normalizeUrl),
       normalizeUrl: normalizeUrl,
     );
   }
 
   Future<EducationDistribution> createDistribution(
-    Map<String, dynamic> payload,
-  ) async {
-    await _ensureCsrf();
-    final response = await _sendAuth(
+    Map<String, dynamic> payload, {
+    PickedEducationImage? image,
+  }) async {
+    final response = await _sendStaffWrite(
       'POST',
       _educationUri('manage/distributions/'),
-      jsonBody: payload,
+      payload,
+      image: image,
     );
     _assertStaffSuccess(response, allowed: const [201]);
     return EducationDistribution.fromJson(
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      normalizeUrl: normalizeUrl,
     );
   }
 
   Future<EducationDistribution> updateDistribution(
     int id,
-    Map<String, dynamic> payload,
-  ) async {
-    await _ensureCsrf();
-    final response = await _sendAuth(
+    Map<String, dynamic> payload, {
+    PickedEducationImage? image,
+  }) async {
+    final response = await _sendStaffWrite(
       'PATCH',
       _educationUri('manage/distributions/$id/'),
-      jsonBody: payload,
+      payload,
+      image: image,
     );
     _assertStaffSuccess(response, allowed: const [200]);
     return EducationDistribution.fromJson(
       jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>,
+      normalizeUrl: normalizeUrl,
     );
   }
 
   Future<void> deleteDistribution(int id) async {
-    await _ensureCsrf();
+    if (accountTransport == null) await _ensureCsrf();
     final response = await _sendAuth(
       'DELETE',
       _educationUri('manage/distributions/$id/'),
@@ -498,7 +526,39 @@ class EducationApi {
     _assertStaffSuccess(response, allowed: const [204]);
   }
 
+  Map<String, String> _toMultipartFields(Map<String, dynamic> payload) {
+    final fields = <String, String>{};
+    for (final entry in payload.entries) {
+      final value = entry.value;
+      fields[entry.key] = switch (value) {
+        null => '',
+        bool flag => flag ? 'true' : 'false',
+        _ => '$value',
+      };
+    }
+    return fields;
+  }
+
+  Future<http.Response> _sendStaffWrite(
+    String method,
+    Uri uri,
+    Map<String, dynamic> payload, {
+    PickedEducationImage? image,
+  }) async {
+    if (image != null) {
+      return _sendAuthMultipart(
+        method,
+        uri,
+        fields: _toMultipartFields(payload),
+        image: image,
+      );
+    }
+    if (accountTransport == null) await _ensureCsrf();
+    return _sendAuth(method, uri, jsonBody: payload);
+  }
+
   Future<void> _ensureCsrf() async {
+    if (accountTransport != null) return;
     if ((_csrfToken != null && _csrfToken!.isNotEmpty) ||
         (_cookies['csrftoken'] != null && _cookies['csrftoken']!.isNotEmpty)) {
       return;
@@ -528,6 +588,29 @@ class EducationApi {
     Map<String, String>? formFields,
     Map<String, dynamic>? jsonBody,
   }) async {
+    final transport = accountTransport;
+    if (transport != null && formFields == null) {
+      final path = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
+      try {
+        return await transport.request(
+          method,
+          path,
+          jsonBody: jsonBody,
+          requiresSession: false,
+          unsafe: method != 'GET',
+          notifySessionExpired: false,
+        );
+      } on AccountException catch (error) {
+        if (error.code == 'api_version_mismatch') {
+          throw const EducationApiException(
+            'Data atau fitur pengelolaan tidak ditemukan di server.',
+            statusCode: 404,
+          );
+        }
+        throw EducationApiException(error.message, statusCode: error.statusCode);
+      }
+    }
+
     final request = http.Request(method, uri)..followRedirects = kIsWeb;
     if (!kIsWeb) {
       request.headers['Referer'] = uri.toString();
@@ -554,6 +637,86 @@ class EducationApi {
           .timeout(const Duration(seconds: 15));
       final response = await http.Response.fromStream(streamed);
       if (!kIsWeb) _extractCookies(response.headers['set-cookie']);
+      return response;
+    } on TimeoutException {
+      throw const EducationApiException('Waktu koneksi habis. Coba lagi.');
+    } on http.ClientException {
+      throw const EducationApiException(
+        'Tidak dapat terhubung ke server KelolaKita.',
+      );
+    }
+  }
+
+  Future<http.Response> _sendAuthMultipart(
+    String method,
+    Uri uri, {
+    required Map<String, String> fields,
+    required PickedEducationImage image,
+  }) async {
+    final transport = accountTransport;
+    final request = http.MultipartRequest(method, uri)
+      ..followRedirects = kIsWeb
+      ..fields.addAll(fields)
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'image',
+          image.bytes,
+          filename: image.filename,
+        ),
+      );
+    request.headers['Accept'] = 'application/json';
+
+    int? transportGen;
+    if (transport != null) {
+      String csrf;
+      try {
+        csrf = await transport.csrf();
+      } on AccountException catch (error) {
+        throw EducationApiException(error.message, statusCode: error.statusCode);
+      }
+      transportGen = transport.cookies.generation;
+      request.headers['X-CSRFToken'] = csrf;
+      if (!kIsWeb) {
+        request.headers['Referer'] = uri.toString();
+        final cookie = transport.cookies.header(uri);
+        if (cookie != null) request.headers['Cookie'] = cookie;
+      }
+    } else {
+      await _ensureCsrf();
+      if (!kIsWeb) {
+        request.headers['Referer'] = uri.toString();
+        if (_cookies.isNotEmpty) {
+          request.headers['Cookie'] = _cookies.entries
+              .map((entry) => '${entry.key}=${entry.value}')
+              .join('; ');
+        }
+      }
+      final csrf = _cookies['csrftoken'] ?? _csrfToken;
+      if (csrf != null && csrf.isNotEmpty) {
+        request.headers['X-CSRFToken'] = csrf;
+      }
+    }
+
+    try {
+      final streamed = await _authClient
+          .send(request)
+          .timeout(const Duration(seconds: 20));
+      final response = await http.Response.fromStream(streamed)
+          .timeout(const Duration(seconds: 20));
+      if (!kIsWeb) {
+        if (transport != null && transportGen != null) {
+          if (transport.cookies.generation == transportGen) {
+            transport.cookies.apply(
+              response.headers['set-cookie'],
+              uri,
+              transportGen,
+            );
+            await transport.cookies.flush();
+          }
+        } else {
+          _extractCookies(response.headers['set-cookie']);
+        }
+      }
       return response;
     } on TimeoutException {
       throw const EducationApiException('Waktu koneksi habis. Coba lagi.');
