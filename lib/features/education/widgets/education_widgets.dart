@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -97,6 +99,47 @@ class EduResponsiveGrid extends StatelessWidget {
       },
     );
   }
+}
+
+Widget buildEduResponsiveSliver<T>({
+  required List<T> items,
+  required double maxWidth,
+  required Widget Function(T item) itemBuilder,
+  double spacing = 12,
+  int tabletColumns = 2,
+  double breakpoint = kEduTabletBreakpoint,
+}) {
+  if (items.isEmpty) {
+    return const SliverToBoxAdapter(child: SizedBox.shrink());
+  }
+  final cols = maxWidth < breakpoint || tabletColumns <= 1 ? 1 : tabletColumns;
+  if (cols == 1) {
+    return SliverList.separated(
+      itemCount: items.length,
+      separatorBuilder: (_, _) => SizedBox(height: spacing),
+      itemBuilder: (_, index) => itemBuilder(items[index]),
+    );
+  }
+  final rowCount = (items.length / cols).ceil();
+  return SliverList.separated(
+    itemCount: rowCount,
+    separatorBuilder: (_, _) => SizedBox(height: spacing),
+    itemBuilder: (_, rowIndex) {
+      final start = rowIndex * cols;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (int col = 0; col < cols; col++) ...[
+            if (col > 0) SizedBox(width: spacing),
+            if (start + col < items.length)
+              Expanded(child: itemBuilder(items[start + col]))
+            else
+              const Expanded(child: SizedBox.shrink()),
+          ],
+        ],
+      );
+    },
+  );
 }
 
 const List<String> _idMonths = [
@@ -675,7 +718,7 @@ class EduErrorState extends StatelessWidget {
   }
 }
 
-class EduNetworkImage extends StatelessWidget {
+class EduNetworkImage extends StatefulWidget {
   const EduNetworkImage({
     super.key,
     required this.url,
@@ -684,6 +727,7 @@ class EduNetworkImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.fallbackIcon = LucideIcons.bookOpen,
     this.fallbackAsset,
+    this.maxRetries = 2,
   });
 
   final String url;
@@ -692,36 +736,77 @@ class EduNetworkImage extends StatelessWidget {
   final BoxFit fit;
   final IconData fallbackIcon;
   final String? fallbackAsset;
+  final int maxRetries;
+
+  @override
+  State<EduNetworkImage> createState() => _EduNetworkImageState();
+}
+
+class _EduNetworkImageState extends State<EduNetworkImage> {
+  int _attempt = 0;
+  Timer? _retryTimer;
+
+  @override
+  void didUpdateWidget(covariant EduNetworkImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      _attempt = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _retryTimer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleRetry() {
+    if (_attempt >= widget.maxRetries || (_retryTimer?.isActive ?? false)) {
+      return;
+    }
+    final delay = Duration(milliseconds: _attempt == 0 ? 400 : 1200);
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      if (!mounted) return;
+      NetworkImage(widget.url).evict();
+      setState(() => _attempt++);
+    });
+  }
+
+  Widget _buildFallback() {
+    final iconFallback = Container(
+      width: widget.width,
+      height: widget.height,
+      color: EduColors.forest,
+      alignment: Alignment.center,
+      child: Icon(widget.fallbackIcon, color: EduColors.lime, size: 36),
+    );
+    if (widget.fallbackAsset == null) return iconFallback;
+    return Image.asset(
+      widget.fallbackAsset!,
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
+      errorBuilder: (_, _, _) => iconFallback,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    Widget iconFallback() => Container(
-      width: width,
-      height: height,
-      color: EduColors.forest,
-      alignment: Alignment.center,
-      child: Icon(fallbackIcon, color: EduColors.lime, size: 36),
-    );
-
-    Widget fallback() {
-      if (fallbackAsset == null) return iconFallback();
-      return Image.asset(
-        fallbackAsset!,
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, _, _) => iconFallback(),
-      );
-    }
-
-    if (url.trim().isEmpty) return fallback();
+    if (widget.url.trim().isEmpty) return _buildFallback();
     return Image.network(
-      url,
-      width: width,
-      height: height,
-      fit: fit,
+      widget.url,
+      key: ValueKey('${widget.url}#$_attempt'),
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
       webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-      errorBuilder: (_, _, _) => fallback(),
+      errorBuilder: (_, _, _) {
+        _scheduleRetry();
+        return _buildFallback();
+      },
     );
   }
 }

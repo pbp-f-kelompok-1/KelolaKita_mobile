@@ -517,7 +517,10 @@ class _HeroArticleCard extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: EduNetworkImage(url: article.coverUrl),
+              child: EduNetworkImage(
+                url: article.coverUrl,
+                fallbackAsset: kArticleFallbackAsset,
+              ),
             ),
             Positioned.fill(
               child: DecoratedBox(
@@ -760,7 +763,10 @@ class _ArticlePreviewTile extends StatelessWidget {
                 child: SizedBox(
                   width: 68,
                   height: 68,
-                  child: EduNetworkImage(url: article.coverUrl),
+                  child: EduNetworkImage(
+                    url: article.coverUrl,
+                    fallbackAsset: kArticleFallbackAsset,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
