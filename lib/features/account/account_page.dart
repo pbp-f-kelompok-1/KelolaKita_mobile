@@ -52,25 +52,26 @@ class AccountPage extends StatelessWidget {
           children: [
             const AccountHeading('Akun kamu'),
             const SizedBox(height: 16),
-            const ForestHero(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ForestGlass(
-                    child: Icon(LucideIcons.wifiOff, color: accountWarning),
-                  ),
-                  SizedBox(height: 20),
-                  AccountHeading(
-                    'Akun belum dapat diverifikasi',
-                    subtitle: 'Periksa koneksi internetmu, lalu coba lagi.',
-                  ),
-                ],
+            Semantics(
+              liveRegion: true,
+              child: ForestHero(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const ForestGlass(
+                      child: Icon(LucideIcons.wifiOff, color: accountWarning),
+                    ),
+                    const SizedBox(height: 20),
+                    AccountHeading(
+                      'Akun belum dapat diverifikasi',
+                      subtitle: controller.lastFailure?.uncertain == true
+                          ? 'Hasil tindakan belum pasti. Periksa sesi sebelum mengulanginya.'
+                          : 'Periksa koneksi internetmu, lalu coba lagi.',
+                    ),
+                  ],
+                ),
               ),
             ),
-            if (controller.error != null) ...[
-              const SizedBox(height: 16),
-              AccountNotice(controller.error!),
-            ],
             const SizedBox(height: 16),
             AccountAction(
               'Coba lagi',
