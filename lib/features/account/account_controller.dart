@@ -292,6 +292,11 @@ class AccountController extends ChangeNotifier
     } else if (failure.code == 'permission_denied' ||
         failure.code == 'account_closure_not_allowed') {
       error = 'Kamu tidak memiliki akses untuk tindakan ini.';
+    } else if (failure.code == 'account_closure_blocked') {
+      error = 'Penonaktifan diblokir. Tinjau pengajuan dan jadwalmu.';
+    } else if (_operation == AccountOperation.changePassword ||
+        _operation == AccountOperation.deactivate) {
+      error = 'Perubahan keamanan akun belum berhasil.';
     } else {
       error = failure.message;
     }

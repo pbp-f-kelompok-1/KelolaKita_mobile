@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import 'account_design.dart';
-
 class AccountField extends StatefulWidget {
   const AccountField({
     super.key,
@@ -19,6 +17,8 @@ class AccountField extends StatefulWidget {
     this.lines = 1,
     this.onSubmit,
     this.help,
+    this.focusNode,
+    this.nextFocus,
   });
 
   final String name;
@@ -34,6 +34,8 @@ class AccountField extends StatefulWidget {
   final int lines;
   final VoidCallback? onSubmit;
   final String? help;
+  final FocusNode? focusNode;
+  final FocusNode? nextFocus;
 
   @override
   State<AccountField> createState() => _AccountFieldState();
@@ -43,8 +45,18 @@ class _AccountFieldState extends State<AccountField> {
   bool _hidden = true;
 
   @override
+  void didUpdateWidget(AccountField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) _hidden = true;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final fieldOutline = MediaQuery.highContrastOf(context)
+        ? theme.colorScheme.onSurfaceVariant
+        : const Color(0xFF687D6E);
+    final fieldLabel = widget.label.toLowerCase();
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -64,6 +76,8 @@ class _AccountFieldState extends State<AccountField> {
             child: TextFormField(
               key: ValueKey(widget.name),
               controller: widget.controller,
+              focusNode: widget.focusNode,
+              onEditingComplete: widget.nextFocus?.requestFocus,
               enabled: widget.enabled,
               obscureText: widget.password && _hidden,
               autocorrect: !widget.password,
@@ -91,15 +105,18 @@ class _AccountFieldState extends State<AccountField> {
                   horizontal: 14,
                   vertical: 16,
                 ),
-                border: border(accountLine),
-                enabledBorder: border(accountLine),
+                border: border(fieldOutline),
+                enabledBorder: border(fieldOutline),
                 focusedBorder: border(theme.colorScheme.primary, 2),
                 errorMaxLines: 6,
                 suffixIcon: widget.password
                     ? IconButton(
                         tooltip: _hidden
-                            ? 'Tampilkan kata sandi'
-                            : 'Sembunyikan kata sandi',
+                            ? 'Tampilkan $fieldLabel'
+                            : 'Sembunyikan $fieldLabel',
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity.standard,
+                        ),
                         onPressed: widget.enabled
                             ? () => setState(() => _hidden = !_hidden)
                             : null,

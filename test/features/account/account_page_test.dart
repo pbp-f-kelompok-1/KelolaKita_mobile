@@ -8,6 +8,8 @@ import 'package:kelolakita_mobile/features/account/account_api.dart';
 import 'package:kelolakita_mobile/features/account/account_controller.dart';
 import 'package:kelolakita_mobile/features/account/account_profile.dart';
 import 'package:kelolakita_mobile/features/location/location_page.dart';
+import 'package:kelolakita_mobile/features/schedule/schedule_page.dart';
+import 'package:kelolakita_mobile/features/submission/submission_page.dart';
 import 'package:kelolakita_mobile/main.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,8 +31,10 @@ class FakeAccountApi extends AccountApi {
   AccountException? registrationFailure;
   Map<String, String>? patch;
   int loginCalls = 0;
+  int restoreCalls = 0;
   @override
   Future<AccountProfile?> restore() async {
+    restoreCalls++;
     if (pendingRestore != null) return pendingRestore!.future;
     if (restoreFailure != null) throw restoreFailure!;
     return current;
@@ -184,6 +188,39 @@ void main() {
       expect(api.current, isNull);
     },
   );
+
+  testWidgets('profile settings is visible before details across viewports', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const longProfile = AccountProfile(
+      username: 'rimba',
+      firstName: 'Nama depan pengguna dengan beberapa kata',
+      lastName: 'Nama belakang panjang untuk menguji baris berikutnya',
+      email: 'akun.pengujian.tampilan.yang.sangat.panjang@example.test',
+      address: 'Jalan Kelola Sampah Nomor 79, Kecamatan dengan Nama Panjang',
+    );
+    await open(tester, FakeAccountApi()..current = longProfile);
+    final settings = find.widgetWithText(OutlinedButton, 'Pengaturan akun');
+    final details = find.text('Informasi pribadi');
+    for (final width in [390.0, 430.0, 768.0, 1280.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      await tester.pumpAndSettle();
+      expect(settings.hitTestable(), findsOneWidget);
+      expect(
+        tester.getBottomLeft(settings).dy,
+        lessThan(tester.getTopLeft(details).dy),
+      );
+      expect(tester.getSize(settings).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(settings);
+    await tester.pumpAndSettle();
+    expect(find.text('Ubah kata sandi'), findsOneWidget);
+  });
 
   testWidgets(
     'registration supports a narrow screen and validates password confirmation',
@@ -414,7 +451,7 @@ void main() {
     },
   );
 
-  testWidgets('Location, Education and Profile open distinct routes', (
+  testWidgets('all shell destinations share one ordinary account lifecycle', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -425,17 +462,33 @@ void main() {
       return false;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(geolocator, null));
-    await open(tester, FakeAccountApi());
+    final api = FakeAccountApi();
+    final account = await open(tester, api);
     expect(find.text('Akun kamu'), findsOneWidget);
-    await tester.tap(find.text('Lokasi'));
+    Future<void> select(String label, Finder destination) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(destination, findsOneWidget);
+    }
+
+    await select('Beranda', find.text('KelolaKita'));
+    await select('Lokasi', find.byType(LocationPage));
+    await select('Ajukan', find.byType(SubmissionPage));
+    await select('Jadwal', find.byType(SchedulePage));
+    final education = find.text('Edukasi & komunitas');
+    await select('Edukasi', education);
+
+    expect(await account.login('rayna', 'synthetic password'), isTrue);
     await tester.pumpAndSettle();
-    expect(find.byType(LocationPage), findsOneWidget);
-    await tester.tap(find.text('Edukasi'));
+    expect(education, findsOneWidget);
+    await select('Profil', find.text('Rayna Kayla'));
+    await select('Edukasi', education);
+    expect(await account.logout(), isTrue);
     await tester.pumpAndSettle();
-    expect(find.text('Edukasi & komunitas'), findsOneWidget);
-    await tester.tap(find.text('Profil'));
-    await tester.pumpAndSettle();
-    expect(find.text('Akun kamu'), findsOneWidget);
+    expect(education, findsOneWidget);
+    await select('Profil', find.text('Akun kamu'));
+    expect(find.text('Rayna Kayla'), findsNothing);
+    expect(api.restoreCalls, 1);
     expect(tester.takeException(), isNull);
   });
 }

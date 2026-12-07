@@ -7,6 +7,7 @@ import 'account_design.dart';
 import 'account_edit_page.dart';
 import 'account_overview.dart';
 import 'account_profile.dart';
+import 'account_settings_page.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key, required this.controller});
@@ -157,6 +158,13 @@ class AccountPage extends StatelessWidget {
           AccountEditPage(controller: controller, profile: profile),
         ),
         onLogout: () => _confirmLogout(context, profile),
+        onSettings: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: accountSettingsRoute),
+            builder: (_) =>
+                AccountSettingsPage(controller: controller, account: profile),
+          ),
+        ),
       );
     },
   );

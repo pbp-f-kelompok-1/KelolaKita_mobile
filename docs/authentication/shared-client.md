@@ -34,11 +34,9 @@ logout, password change, and deactivation. The view has no mutation or
 credential methods. Module owners must unsubscribe their listeners.
 
 ```dart
-final account = AccountApi();
-final currentUser = await account.restore();
-final updated = await account.updateProfile({'phone_number': '08123456789'});
-final response = await account.transport.request(
-  'GET', '/api/v1/pengajuan/', requiresSession: true,
+// In a future integration, the app shell supplies its existing transport.
+final response = await ordinaryAccountTransport.request(
+  'GET', '/api/v1/jadwal/', requiresSession: true,
 );
 ```
 
@@ -75,10 +73,11 @@ session cookies are never read into Dart or copied to local storage. The
 browser storage entry is only a restoration marker. Web restoration checks
 `GET me/` even if the marker is absent, because browser cookies may outlive
 local storage. Without a marker, `authentication_required` means guest;
-with a marker, it means the remembered session expired. Browser cookie jars
-belong to the origin, so independent HTTP clients do not guarantee separate
-browser sessions. A late browser `Set-Cookie` cannot be fully prevented by
-Dart generation checks; native cookie and storage writes are guarded.
+with a marker, it means the remembered session expired. Browser cookies are
+scoped by host/domain and path, subject to cookie attributes and browser policy.
+Independent HTTP clients can therefore share a browser session. Dart generation
+checks guard native cookie and storage writes. Browsers can still apply a late
+`Set-Cookie` response independently of Dart state.
 
 Confirmed logout or deactivation clears local cookies and the masked token.
 Switch accounts by explicitly logging out, bootstrapping CSRF, then logging
@@ -87,13 +86,29 @@ Network interruption during a write has an uncertain outcome; check
 `GET me/` or deliberately reauthenticate before choosing a recovery action.
 The client does not infer deactivation from a rejected session alone.
 
+## Account settings
+
+Open **Profil → Pengaturan akun** to edit verified profile details, change the
+password, or deactivate the account. The settings and security routes follow
+the identity that opened them. Security forms discard their input if the
+verified session is interrupted. The **Periksa sesi** action checks the session
+without sending the password or deactivation request again.
+
+Password change leaves the current session authenticated after HTTP 204.
+Deactivation requires the current password and explicit acknowledgment. HTTP
+204 clears account credentials and returns to the guest profile. Validation
+errors stay with their fields, CSRF errors allow deliberate resubmission, and
+eligibility is determined by Django. Pending submissions and dates from today
+onward can block closure. A schedule's displayed completion status does not
+determine closure eligibility. Deactivation preserves related records.
+
 ## Local integration
 
 Use the sibling Django checkout containing the merged account API:
 
 ```powershell
 ..\KelolaKita\env\Scripts\python.exe -B tool/account_test_server.py --backend C:\pbpkelompok\KelolaKita --port 8765
-flutter test --no-pub --dart-define=ACCOUNT_TEST_URL=http://127.0.0.1:8765 test/integration/account_django_test.dart
+flutter test --no-pub --concurrency=1 --dart-define=ACCOUNT_TEST_URL=http://127.0.0.1:8765 --reporter=expanded
 ```
 
 The harness binds loopback, forces an in-memory SQLite database, uses
@@ -101,3 +116,43 @@ temporary media, and blocks outbound connections. Use only synthetic data.
 It does not test production PWS, HTTPS, cross-origin Flutter Web cookies,
 Android network reachability, or release signing. Production requires a
 verified HTTPS/proxy, trusted-origin, cookie, and CORS configuration.
+
+## Release handoff
+
+- The Flutter client already uses the eight DRF operations. The migration
+  status and example transport interface in Django's `docs/accounts/flutter-integration.md`
+  describe an earlier handoff. Use the Django API contract for the wire format
+  and this guide for the Flutter interfaces.
+- The Section 08 REST lifecycle passed with the local Django checkout
+  (`1fbaa17`) and the newer Django candidate (`4aaaa7b`). The candidate's
+  Penanganan changes leave Accounts and Schedule source intact. The candidate
+  passed 404 Django tests, the system check, and the migration dry run in
+  isolation. Verify the deployed backend revision before testing live PWS.
+- Accounts and Education both read `API_BASE_URL`. It has no bundled fallback
+  host. Verify the actual HTTPS origin, `/api/v1/accounts/` availability, and
+  proxy, cookie, CSRF, and CORS behavior before using that origin in a release.
+  An Android release uses native HTTP and origin-scoped account cookies. The
+  debug-only local HTTP exception does not apply to that release.
+- The current Submission and Schedule destinations render sample data.
+  Schedule's session-aware API exists in Django, but the latest Flutter Schedule
+  client is still on its module branch. Coordinate account-state and credential
+  sharing with the module owners before treating these tabs as end-to-end flows.
+  Education staff keeps its native credential store separate. On the same
+  Django host, staff and ordinary-user browser requests can use the same
+  `sessionid`, so verify the accepted behavior with the Education owner.
+- Confirm an Android SDK and CI runner, application ID, signing, and native
+  Location permission declarations with the team. The release variant currently
+  uses debug signing. Physical-device and live PWS smoke tests, plus an
+  interactive browser password change on a disposable account, remain pending.
+
+On the approved build runner, substitute the team-verified PWS hostname in
+these release commands. The value is the HTTPS origin, with no API path.
+
+```powershell
+$pwsOrigin = 'https://<verified-pws-hostname>'
+flutter build web --release --dart-define="API_BASE_URL=$pwsOrigin"
+flutter build apk --release --dart-define="API_BASE_URL=$pwsOrigin"
+```
+
+The current Android Gradle configuration produces a debug-signed APK even with
+`--release`. A distribution APK requires the team-owned release signing config.

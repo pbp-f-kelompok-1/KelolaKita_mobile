@@ -9,6 +9,40 @@ const accountLine = Color(0xFF425348);
 const accountSage = Color(0xFFACD5A5);
 const accountWarning = Color(0xFFF2D38B);
 
+void showAccountSuccess(BuildContext context, String message) {
+  final theme = Theme.of(context);
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      content: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 480),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.secondaryContainer,
+            border: Border.all(color: accountLine),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              const Icon(LucideIcons.circleCheck, size: 20, color: accountSage),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(color: theme.colorScheme.onSurface),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class AccountLayout extends StatelessWidget {
   const AccountLayout({super.key, required this.children, this.form = false});
   final List<Widget> children;
@@ -141,7 +175,9 @@ class ForestGlass extends StatelessWidget {
       decoration: BoxDecoration(
         color: solid ? const Color(0xFF26362B) : const Color(0x4D9CC394),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: accountSage.withValues(alpha: .35)),
+        border: Border.all(
+          color: solid ? accountSage : accountSage.withValues(alpha: .35),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
@@ -171,7 +207,7 @@ class _Botanical extends CustomPainter {
       ..moveTo(114, 244)
       ..cubicTo(104, 168, 143, 92, 190, 30);
     final line = Paint()
-      ..color = const Color(0x887EAE7C)
+      ..color = const Color(0x667EAE7C)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1;
     canvas.drawPath(stem, line);
@@ -197,7 +233,7 @@ class _Botanical extends CustomPainter {
         blade,
         Paint()
           ..shader = const LinearGradient(
-            colors: [Color(0x265B9968), Color(0x697EAE7C)],
+            colors: [Color(0x1E5B9968), Color(0x507EAE7C)],
           ).createShader(Rect.fromLTWH(0, -length / 3, length, length / 2)),
       );
       canvas.drawPath(blade, line);
@@ -205,7 +241,7 @@ class _Botanical extends CustomPainter {
       canvas.restore();
     }
     final orb = Paint()
-      ..color = const Color(0x427EAE7C)
+      ..color = const Color(0x327EAE7C)
       ..style = PaintingStyle.stroke;
     canvas.drawArc(
       const Rect.fromLTWH(65, 22, 185, 185),
@@ -229,17 +265,36 @@ class AccountAction extends StatelessWidget {
     this.onPressed,
     this.secondary = false,
     this.pending = false,
+    this.destructive = false,
   });
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
   final bool secondary;
   final bool pending;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final spinning = pending && !MediaQuery.disableAnimationsOf(context);
     final style = ButtonStyle(
+      backgroundColor: destructive
+          ? WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.disabled) ? null : colors.error,
+            )
+          : null,
+      foregroundColor: pending
+          ? WidgetStatePropertyAll(colors.onSurfaceVariant)
+          : destructive
+          ? WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.disabled) ? null : colors.onError,
+            )
+          : null,
       minimumSize: const WidgetStatePropertyAll(Size(0, 50)),
+      visualDensity: VisualDensity.standard,
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       ),
@@ -247,7 +302,7 @@ class AccountAction extends StatelessWidget {
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
-    final Widget leading = pending
+    final Widget leading = spinning
         ? const SizedBox.square(
             dimension: 16,
             child: CircularProgressIndicator(strokeWidth: 2),
@@ -256,7 +311,10 @@ class AccountAction extends StatelessWidget {
     final child = Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (pending || icon != null) ...[leading, const SizedBox(width: 10)],
+        if (spinning || (!pending && icon != null)) ...[
+          leading,
+          const SizedBox(width: 10),
+        ],
         Flexible(child: Text(label, textAlign: TextAlign.center)),
       ],
     );

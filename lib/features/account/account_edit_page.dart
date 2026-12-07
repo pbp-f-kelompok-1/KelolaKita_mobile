@@ -122,9 +122,7 @@ class _AccountEditPageState extends State<AccountEditPage> {
     final confirmed = await _account.update(patch.fields);
     if (!mounted) return;
     if (confirmed && _sameAccount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profil berhasil diperbarui.')),
-      );
+      showAccountSuccess(context, 'Profil berhasil diperbarui.');
       Navigator.of(context).pop();
       return;
     }
