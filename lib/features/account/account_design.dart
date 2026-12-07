@@ -229,16 +229,31 @@ class AccountAction extends StatelessWidget {
     this.onPressed,
     this.secondary = false,
     this.pending = false,
+    this.destructive = false,
   });
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
   final bool secondary;
   final bool pending;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final style = ButtonStyle(
+      backgroundColor: destructive
+          ? WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.disabled) ? null : colors.error,
+            )
+          : null,
+      foregroundColor: destructive
+          ? WidgetStateProperty.resolveWith(
+              (states) =>
+                  states.contains(WidgetState.disabled) ? null : colors.onError,
+            )
+          : null,
       minimumSize: const WidgetStatePropertyAll(Size(0, 50)),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 16, vertical: 12),

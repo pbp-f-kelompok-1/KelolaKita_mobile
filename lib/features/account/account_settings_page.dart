@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'account_controller.dart';
+import 'account_deactivation_page.dart';
 import 'account_design.dart';
 import 'account_edit_page.dart';
 import 'account_password_page.dart';
@@ -87,6 +88,33 @@ class AccountSettingsPage extends StatelessWidget {
                   ),
                 ),
               ),
+      ),
+      const SizedBox(height: 24),
+      const AccountHeading('Pengelolaan akun'),
+      const SizedBox(height: 12),
+      AccountAction(
+        'Nonaktifkan akun',
+        icon: LucideIcons.shieldAlert,
+        secondary: true,
+        onPressed: controller.busy
+            ? null
+            : () async {
+                final navigator = Navigator.of(context);
+                final deactivated = await navigator.push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) => AccountDeactivationPage(
+                      controller: controller,
+                      account: current,
+                    ),
+                  ),
+                );
+                if (context.mounted &&
+                    deactivated == true &&
+                    ModalRoute.isCurrentOf(context) == true &&
+                    controller.authStatus == AuthStatus.guest) {
+                  navigator.pop();
+                }
+              },
       ),
     ],
   );
