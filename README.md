@@ -101,6 +101,37 @@ Flutter diubah, ulangi build. Proxy hanya untuk pengembangan lokal dan meneruska
 yang sama origin atau konfigurasi CORS credentials, trusted CSRF origin, dan
 cookie backend yang sesuai. Jangan menonaktifkan CSRF atau keamanan browser.
 
+#### Pratinjau akun sintetis di Windows CMD
+
+Jalankan server Django sementara dari direktori proyek Flutter, di CMD pertama:
+
+```bat
+cd /d C:\pbpkelompok\KelolaKita_mobile
+..\KelolaKita\env\Scripts\python.exe -B tool\account_test_server.py --backend ..\KelolaKita --port 8765
+```
+
+Di CMD kedua, buat build dan jalankan proxy satu origin:
+
+```bat
+cd /d C:\pbpkelompok\KelolaKita_mobile
+flutter build web --no-pub --dart-define=API_BASE_URL=http://127.0.0.1:8080
+..\KelolaKita\env\Scripts\python.exe -B tool\serve_local_web.py --django http://127.0.0.1:8765 --port 8080
+```
+
+Di CMD ketiga, buka Chrome yang terpasang:
+
+```bat
+start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" http://127.0.0.1:8080
+```
+
+Gunakan `127.0.0.1:8080` sebagai origin browser dan API. Pilih **Profil →
+Daftar akun**, lalu gunakan nama dan email sintetis seperti `Dara Rimba`,
+`dara_preview`, dan `dara@example.test` dengan kata sandi baru khusus
+pratinjau. Setelah akun dibuat, buka **Edit profil** untuk memeriksa data dan
+**Keluar dari akun** untuk memeriksa konfirmasi. Tekan **Ctrl+C** di CMD proxy
+dan CMD Django untuk menghentikannya. Database sintetis hilang saat server
+Django dihentikan.
+
 Jika Flutter melaporkan `Building with plugins requires symlink support` di
 Windows, aktifkan **Developer Mode** pada Windows Settings, lalu ulangi
 `flutter pub get`. Setelah dependensi sudah terunduh, pemeriksaan dan build web

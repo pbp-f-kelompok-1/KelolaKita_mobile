@@ -21,7 +21,13 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if self.path.startswith("/accounts/"):
+        if self.path.startswith(("/accounts/", "/api/v1/accounts/")):
+            self.proxy()
+        else:
+            self.send_error(404)
+
+    def do_PATCH(self):
+        if urlsplit(self.path).path == "/api/v1/accounts/me/":
             self.proxy()
         else:
             self.send_error(404)
