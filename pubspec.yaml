@@ -42,7 +42,6 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   html: ^0.15.7
   lucide_icons_flutter: ^4.0.5
->>>>>>> 091a81bb8483654f789242b03fbb0df97b51a0e
 
 dev_dependencies:
   flutter_test:
