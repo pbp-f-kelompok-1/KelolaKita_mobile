@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'account_access_page.dart';
 import 'account_controller.dart';
 import 'account_design.dart';
+import 'account_overview.dart';
 import 'account_profile.dart';
 
 class AccountPage extends StatelessWidget {
@@ -111,154 +112,50 @@ class AccountPage extends StatelessWidget {
           ],
         );
       }
-      final colors = Theme.of(context).colorScheme;
-      return _AccountLayout(
-        title: 'Profil saya',
-        subtitle: 'Kenali dampakmu. Kelola informasi akunmu.',
-        children: [
-          const SizedBox(height: 24),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  ClipOval(
-                    child: SizedBox(
-                      width: 80,
-                      height: 80,
-                      child: profile.avatarUrl.isEmpty
-                          ? _avatar(colors)
-                          : Image.network(
-                              profile.avatarUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => _avatar(colors),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    profile.fullName,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  Text('@${profile.username}', textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  Chip(label: Text(profile.role)),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${profile.points} poin dampak',
-                    style: TextStyle(
-                      color: colors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+      return AccountOverview(
+        profile: profile,
+        controller: controller,
+        onEdit: () => _open(
+          context,
+          _AccountForm(
+            controller: controller,
+            mode: _FormMode.edit,
+            profile: profile,
           ),
-          const SizedBox(height: 20),
-          Card(
-            child: Column(
-              children: [
-                _detail(Icons.mail_outline, 'Email', profile.email),
-                _detail(
-                  Icons.phone_outlined,
-                  'Nomor telepon',
-                  profile.phoneNumber,
-                ),
-                _detail(
-                  Icons.location_on_outlined,
-                  'Alamat utama',
-                  profile.address,
-                ),
-                if (profile.updatedAt.isNotEmpty)
-                  _detail(
-                    Icons.update,
-                    'Terakhir diperbarui',
-                    profile.updatedAt,
-                  ),
-              ],
-            ),
-          ),
-          if (controller.error != null) _ErrorMessage(controller.error!),
-          const SizedBox(height: 24),
-          if (controller.busy)
-            Column(
-              children: [
-                const LinearProgressIndicator(semanticsLabel: 'Memproses akun'),
-                const SizedBox(height: 8),
-                Text(switch (controller.operation) {
-                  AccountOperation.refresh => 'Memuat ulang profil...',
-                  AccountOperation.update => 'Menyimpan profil...',
-                  AccountOperation.logout => 'Keluar dari akun...',
-                  AccountOperation.changePassword => 'Mengubah kata sandi...',
-                  AccountOperation.deactivate => 'Menonaktifkan akun...',
-                  _ => 'Memproses akun...',
-                }),
-              ],
-            ),
-          FilledButton.icon(
-            onPressed: controller.busy
-                ? null
-                : () => _open(
-                    context,
-                    _AccountForm(
-                      controller: controller,
-                      mode: _FormMode.edit,
-                      profile: profile,
-                    ),
-                  ),
-            icon: const Icon(Icons.edit_outlined),
-            label: const Text('Edit profil'),
-          ),
-          TextButton.icon(
-            onPressed: controller.busy ? null : controller.refresh,
-            icon: const Icon(Icons.refresh),
-            label: const Text('Muat ulang profil'),
-          ),
-          OutlinedButton.icon(
-            onPressed: controller.busy
-                ? null
-                : () async {
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Keluar dari akun?'),
-                        content: const Text(
-                          'Kamu dapat masuk kembali kapan saja.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: const Text('Batal'),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: const Text('Keluar'),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (confirmed == true) await controller.logout();
-                  },
-            icon: const Icon(Icons.logout),
-            label: const Text('Keluar dari akun'),
-          ),
-        ],
+        ),
+        onLogout: () => _confirmLogout(context, profile),
       );
     },
   );
 
-  Widget _avatar(ColorScheme colors) => ColoredBox(
-    color: colors.secondaryContainer,
-    child: Icon(Icons.person_outline, size: 48, color: colors.primary),
-  );
-
-  Widget _detail(IconData icon, String title, String value) => ListTile(
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: Text(value.isEmpty ? 'Belum diisi' : value),
-  );
+  Future<void> _confirmLogout(
+    BuildContext context,
+    AccountProfile profile,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Keluar dari akun?'),
+        content: const Text('Kamu dapat masuk kembali kapan saja.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    final current = controller.profile;
+    if (confirmed == true &&
+        current?.id == profile.id &&
+        current?.username == profile.username) {
+      await controller.logout();
+    }
+  }
 
   void _open(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
