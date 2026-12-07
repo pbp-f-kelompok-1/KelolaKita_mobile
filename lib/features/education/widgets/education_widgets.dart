@@ -1,0 +1,579 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+// Ikon modul Edukasi memakai Lucide (https://lucide.dev/icons/, lisensi ISC), seragam dengan web KelolaKita.
+import '../education_theme.dart';
+
+const double kEduTabletBreakpoint = 600;
+const double kEduMaxWideWidth = 1040;
+const double kEduMaxReadingWidth = 760;
+
+bool isEduTabletWidth(double width) => width >= kEduTabletBreakpoint;
+
+EdgeInsets eduResponsivePadding(
+  double viewportWidth, {
+  double top = 16,
+  double bottom = 28,
+  double maxWidth = kEduMaxWideWidth,
+}) {
+  final baseSide = isEduTabletWidth(viewportWidth) ? 28.0 : 20.0;
+  final extra = (viewportWidth - maxWidth) / 2;
+  final side = extra > baseSide ? extra : baseSide;
+  return EdgeInsets.fromLTRB(side, top, side, bottom);
+}
+
+class EduResponsiveGrid extends StatelessWidget {
+  const EduResponsiveGrid({
+    super.key,
+    required this.children,
+    this.spacing = 12,
+    this.tabletColumns = 2,
+    this.breakpoint = kEduTabletBreakpoint,
+  });
+
+  final List<Widget> children;
+  final double spacing;
+  final int tabletColumns;
+  final double breakpoint;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < breakpoint || tabletColumns <= 1) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < children.length; i++) ...[
+                if (i > 0) SizedBox(height: spacing),
+                children[i],
+              ],
+            ],
+          );
+        }
+        final itemWidth =
+            (constraints.maxWidth - spacing * (tabletColumns - 1)) /
+            tabletColumns;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: [
+            for (final child in children) SizedBox(width: itemWidth, child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
+const List<String> _idMonths = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'Mei',
+  'Jun',
+  'Jul',
+  'Agu',
+  'Sep',
+  'Okt',
+  'Nov',
+  'Des',
+];
+
+String _twoDigits(int value) => value.toString().padLeft(2, '0');
+
+String eduMonthShort(DateTime dateTime) =>
+    _idMonths[dateTime.toLocal().month - 1];
+
+String formatEduDate(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  return '${local.day} ${_idMonths[local.month - 1]} ${local.year}';
+}
+
+String formatEduTime(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  return '${_twoDigits(local.hour)}.${_twoDigits(local.minute)}';
+}
+
+String formatEduDateTime(DateTime dateTime) =>
+    '${formatEduDate(dateTime)}, ${formatEduTime(dateTime)} WIB';
+
+String formatEduTimeRange(DateTime start, [DateTime? end]) {
+  final startLabel = formatEduTime(start);
+  if (end == null) return '$startLabel WIB';
+  return '$startLabel–${formatEduTime(end)} WIB';
+}
+
+ButtonStyle eduPrimaryButtonStyle() => FilledButton.styleFrom(
+  backgroundColor: EduColors.primaryButton,
+  foregroundColor: EduColors.onAccent,
+  minimumSize: const Size(48, 48),
+  shape: const StadiumBorder(),
+  textStyle: const TextStyle(fontWeight: FontWeight.w700),
+);
+
+ButtonStyle eduSecondaryButtonStyle() => OutlinedButton.styleFrom(
+  foregroundColor: EduColors.text,
+  side: const BorderSide(color: EduColors.line),
+  minimumSize: const Size(48, 48),
+  shape: const StadiumBorder(),
+  textStyle: const TextStyle(fontWeight: FontWeight.w600),
+);
+
+AppBar eduAppBar(
+  String title, {
+  List<Widget>? actions,
+  PreferredSizeWidget? bottom,
+}) => AppBar(
+  title: Text(title),
+  centerTitle: false,
+  titleSpacing: 4,
+  backgroundColor: EduColors.page,
+  foregroundColor: EduColors.text,
+  surfaceTintColor: Colors.transparent,
+  scrolledUnderElevation: 0,
+  elevation: 0,
+  titleTextStyle: const TextStyle(
+    fontFamily: 'Plus Jakarta Sans',
+    fontSize: 19,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
+    color: EduColors.text,
+  ),
+  iconTheme: const IconThemeData(color: EduColors.text, size: 22),
+  actions: actions,
+  bottom:
+      bottom ??
+      PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Divider(
+          height: 1,
+          thickness: 1,
+          color: EduColors.line.withValues(alpha: 0.45),
+        ),
+      ),
+);
+
+InputDecoration eduInputDecoration(String label, {String? hint}) =>
+    InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: EduColors.surface,
+      labelStyle: const TextStyle(
+        color: EduColors.muted,
+        fontWeight: FontWeight.w500,
+      ),
+      hintStyle: const TextStyle(
+        color: EduColors.control,
+        fontWeight: FontWeight.w400,
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.line),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.lime, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.danger),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        borderSide: const BorderSide(color: EduColors.danger, width: 1.5),
+      ),
+    );
+
+class EduSectionHeader extends StatelessWidget {
+  const EduSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: EduColors.text,
+                ),
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: EduColors.muted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              foregroundColor: EduColors.lime,
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            child: Text(
+              actionLabel!,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class EduStatusBadge extends StatelessWidget {
+  const EduStatusBadge({
+    super.key,
+    required this.label,
+    this.foreground = EduColors.lime,
+    this.background,
+  });
+
+  final String label;
+  final Color foreground;
+  final Color? background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: background ?? foreground.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(EduRadii.pill),
+        border: Border.all(color: foreground.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class EduStatCard extends StatelessWidget {
+  const EduStatCard({
+    super.key,
+    required this.value,
+    required this.label,
+    this.onTap,
+  });
+
+  final String value;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: EduColors.lime,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: EduColors.muted,
+                  height: 1.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+IconData eduDistributionIcon(String itemName) {
+  final lower = itemName.toLowerCase();
+  if (lower.contains('pakaian') ||
+      lower.contains('baju') ||
+      lower.contains('kemeja') ||
+      lower.contains('jaket')) {
+    return LucideIcons.shirt;
+  }
+  if (lower.contains('buku') ||
+      lower.contains('bacaan') ||
+      lower.contains('pelajaran')) {
+    return LucideIcons.bookOpen;
+  }
+  if (lower.contains('mainan') || lower.contains('edukatif')) {
+    return LucideIcons.puzzle;
+  }
+  if (lower.contains('alat tulis') || lower.contains('belajar')) {
+    return LucideIcons.pencilRuler;
+  }
+  if (lower.contains('sekolah')) return LucideIcons.backpack;
+  if (lower.contains('tas') || lower.contains('tote')) {
+    return LucideIcons.shoppingBag;
+  }
+  if (lower.contains('sepatu') || lower.contains('sandal')) {
+    return LucideIcons.footprints;
+  }
+  if (lower.contains('rumah tangga') ||
+      lower.contains('perabot') ||
+      lower.contains('meja') ||
+      lower.contains('kursi')) {
+    return LucideIcons.armchair;
+  }
+  if (lower.contains('kebersihan')) return LucideIcons.sprayCan;
+  return LucideIcons.packageCheck;
+}
+
+IconData eduPartnerIcon(String category, String name) {
+  if (category == 'panti_asuhan') return LucideIcons.houseHeart;
+  final lower = name.toLowerCase();
+  if (lower.contains('bank sampah') ||
+      lower.contains('daur ulang') ||
+      lower.contains('recycle')) {
+    return LucideIcons.recycle;
+  }
+  if (lower.contains('bumi') ||
+      lower.contains('hutan') ||
+      lower.contains('taman')) {
+    return LucideIcons.trees;
+  }
+  if (lower.contains('hijau') ||
+      lower.contains('aksi') ||
+      lower.contains('lingkungan')) {
+    return LucideIcons.sprout;
+  }
+  return LucideIcons.usersRound;
+}
+
+Color eduPartnerAccent(String category) =>
+    category == 'panti_asuhan' ? EduColors.warning : EduColors.lime;
+
+class EduIconBox extends StatelessWidget {
+  const EduIconBox({
+    super.key,
+    required this.icon,
+    this.size = 48,
+    this.color = EduColors.lime,
+    this.background = EduColors.raised,
+  });
+
+  final IconData icon;
+  final double size;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color.lerp(background, EduColors.forest, 0.45)!,
+            background,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        border: Border.all(color: color.withValues(alpha: 0.24)),
+      ),
+      alignment: Alignment.center,
+      child: Icon(icon, color: color, size: 20),
+    );
+  }
+}
+
+class EduEmptyState extends StatelessWidget {
+  const EduEmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            EduIconBox(icon: icon, size: 52),
+            const SizedBox(height: 12),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: EduColors.text,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: EduColors.muted,
+              ),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 14),
+              OutlinedButton(
+                onPressed: onAction,
+                style: eduSecondaryButtonStyle(),
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EduErrorState extends StatelessWidget {
+  const EduErrorState({
+    super.key,
+    this.message = 'Konten belum bisa dimuat.',
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.card),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const EduIconBox(
+              icon: LucideIcons.wifiOff,
+              color: EduColors.danger,
+              background: EduColors.dangerSoft,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: EduColors.text),
+            ),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: onRetry,
+              style: eduPrimaryButtonStyle(),
+              child: const Text('Coba lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EduNetworkImage extends StatelessWidget {
+  const EduNetworkImage({
+    super.key,
+    required this.url,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.fallbackIcon = LucideIcons.bookOpen,
+  });
+
+  final String url;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final IconData fallbackIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fallback() => Container(
+      width: width,
+      height: height,
+      color: EduColors.forest,
+      alignment: Alignment.center,
+      child: Icon(fallbackIcon, color: EduColors.lime, size: 36),
+    );
+
+    if (url.trim().isEmpty) return fallback();
+    return Image.network(
+      url,
+      width: width,
+      height: height,
+      fit: fit,
+      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+      errorBuilder: (_, _, _) => fallback(),
+    );
+  }
+}

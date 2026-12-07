@@ -1,0 +1,208 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import 'education_api.dart';
+import 'education_models.dart';
+import 'education_theme.dart';
+import 'widgets/education_widgets.dart';
+
+class EventDetailPage extends StatefulWidget {
+  const EventDetailPage({super.key, required this.event, required this.api});
+
+  final EducationEvent event;
+  final EducationApi api;
+
+  @override
+  State<EventDetailPage> createState() => _EventDetailPageState();
+}
+
+class _EventDetailPageState extends State<EventDetailPage> {
+  late Future<EducationEvent> _detailFuture = widget.api.fetchEventDetail(
+    widget.event.id,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: eduAppBar('Agenda'),
+      body: FutureBuilder<EducationEvent>(
+        future: _detailFuture,
+        builder: (context, snapshot) {
+          final current = snapshot.data ?? widget.event;
+          final error = snapshot.error;
+          final isUnsupported404 =
+              error is EducationApiException && error.statusCode == 404;
+
+          return LayoutBuilder(
+            builder: (context, constraints) => ListView(
+              padding: eduResponsivePadding(
+                constraints.maxWidth,
+                top: 12,
+                bottom: 32,
+                maxWidth: kEduMaxReadingWidth,
+              ),
+              children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: EduStatusBadge(label: 'Agenda komunitas'),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                current.title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                  color: EduColors.text,
+                ),
+              ),
+              if (current.description.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  current.description,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: EduColors.muted,
+                    height: 1.55,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Card(
+                color: EduColors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(EduRadii.card),
+                  side: const BorderSide(color: EduColors.line),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          const EduIconBox(icon: LucideIcons.calendarDays),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Waktu pelaksanaan',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: EduColors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  formatEduDate(current.startAt),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: EduColors.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  formatEduTimeRange(
+                                    current.startAt,
+                                    current.endAt,
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: EduColors.lime,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const Divider(color: EduColors.line, height: 24),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const EduIconBox(icon: LucideIcons.mapPin),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  current.locationCategory.isEmpty
+                                      ? 'Lokasi kegiatan'
+                                      : current.locationCategory,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: EduColors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  current.locationName,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: EduColors.text,
+                                  ),
+                                ),
+                                if (current.locationAddress.isNotEmpty) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    current.locationAddress,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: EduColors.muted,
+                                      height: 1.4,
+                                    ),
+                                  ),
+                                ],
+                                if (current.locationCity.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    current.locationCity,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: EduColors.muted,
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (snapshot.connectionState != ConnectionState.done)
+                const Padding(
+                  padding: EdgeInsets.only(top: 20),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: EduColors.primaryButton,
+                    ),
+                  ),
+                )
+              else if (snapshot.hasError && !isUnsupported404) ...[
+                const SizedBox(height: 16),
+                EduErrorState(
+                  message: error is EducationApiException
+                      ? error.message
+                      : 'Detail agenda belum bisa dimuat.',
+                  onRetry: () => setState(() {
+                    _detailFuture = widget.api.fetchEventDetail(
+                      widget.event.id,
+                    );
+                  }),
+                ),
+              ],
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
 
-import 'education_page.dart';
-import 'features/submission/submission_page.dart';
+import 'features/account/account_api.dart';
+import 'features/account/account_controller.dart';
+import 'features/account/account_page.dart';
+import 'features/education/education_page.dart';
 import 'features/schedule/schedule_page.dart';
+<<<<<<< HEAD
 import 'features/location/location_page.dart';
+=======
+import 'features/submission/submission_page.dart';
+>>>>>>> 091a81bb8483654f789242b03fbb0df97b51a0ed
 
-void main() => runApp(const KelolaKitaApp());
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const KelolaKitaApp());
+}
 
 class KelolaKitaApp extends StatelessWidget {
-  const KelolaKitaApp({super.key});
+  const KelolaKitaApp({super.key, this.accountController});
+
+  final AccountController? accountController;
 
   @override
   Widget build(BuildContext context) {
@@ -43,13 +54,15 @@ class KelolaKitaApp extends StatelessWidget {
           backgroundColor: Color(0xFF101713),
         ),
       ),
-      home: const _AppShell(),
+      home: _AppShell(accountController: accountController),
     );
   }
 }
 
 class _AppShell extends StatefulWidget {
-  const _AppShell();
+  const _AppShell({this.accountController});
+
+  final AccountController? accountController;
 
   @override
   State<_AppShell> createState() => _AppShellState();
@@ -57,16 +70,37 @@ class _AppShell extends StatefulWidget {
 
 class _AppShellState extends State<_AppShell> {
   int selected = 0;
+  late final AccountController _account;
+
+  @override
+  void initState() {
+    super.initState();
+    _account = widget.accountController ?? AccountController(AccountApi());
+    _account.initialize();
+  }
+
+  @override
+  void dispose() {
+    if (widget.accountController == null) _account.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: switch (selected) {
         0 => const Center(child: Text('KelolaKita')),
+<<<<<<< HEAD
         1 => const LocationPage(),
         2 => const SubmissionPage(),
         3 => const SchedulePage(),
         _ => const EducationPage(),
+=======
+        1 => const SubmissionPage(),
+        2 => const SchedulePage(),
+        3 => const EducationPage(),
+        _ => AccountPage(controller: _account),
+>>>>>>> 091a81bb8483654f789242b03fbb0df97b51a0ed
       },
     ),
     bottomNavigationBar: NavigationBar(
@@ -89,6 +123,10 @@ class _AppShellState extends State<_AppShell> {
         NavigationDestination(
           icon: Icon(Icons.menu_book_outlined),
           label: 'Edukasi',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          label: 'Profil',
         ),
       ],
     ),
