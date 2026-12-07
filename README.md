@@ -46,10 +46,12 @@ flutter run
 
 ## Authentication dan Profile (Flutter)
 
-Branch pengerjaan: `module/authentication-and-profile`. Buka tab **Profil** untuk
-masuk, membuat akun, melihat/mengedit profil, memuat ulang data, dan keluar.
-Tab Beranda, Ajukan, Jadwal, dan Edukasi tetap tersedia. Tampilan memakai tema
-gelap hijau, aksen kuning, dan font Plus Jakarta Sans aplikasi.
+Branch pengerjaan `module/authentication-and-profile`. Buka tab **Profil** untuk
+membuat akun, masuk, memulihkan sesi, melihat, mengedit, atau memuat ulang profil
+dan keluar. Buka **Pengaturan akun** untuk mengubah kata sandi atau
+menonaktifkan akun dengan kata sandi saat ini dan persetujuan eksplisit. Django
+menentukan kelayakan penonaktifan dan mempertahankan data terkait. Tampilan
+Forest menggunakan tema gelap hijau dan font Plus Jakarta Sans aplikasi.
 
 ### Kontrak REST akun
 
@@ -60,12 +62,16 @@ menggunakan JSON, session cookie, dan header CSRF untuk metode yang mengubah
 data. `GET/PATCH me/` mengembalikan objek akun bertipe dengan profil bersarang.
 Kata sandi, cookie, peran, dan poin tidak dapat diubah lewat PATCH profil.
 
-Transport bersama menyimpan cookie native per origin dengan
+`AccountApi` memakai `AccountTransport` untuk sesi dan CSRF. Shell aplikasi
+memiliki satu `AccountController` dan menyediakan kontrak baca-saja
+`AuthenticationStateView` untuk integrasi yang dikoordinasikan dengan pemilik
+modul. Transport menyimpan cookie native per origin dengan
 `flutter_secure_storage` bila cookie memiliki masa berlaku. Sesi browser-close
 tetap di memori. Di web, cookie HttpOnly dikelola browser; penyimpanan lokal hanya
-menandai sesi yang perlu dipulihkan. Login saat ini meminta `remember_me: true`
-seperti perilaku adapter sebelumnya. Detail kontrak dan batas integrasi modul
-lain ada di [panduan autentikasi bersama](docs/authentication/shared-client.md).
+menandai sesi yang perlu dipulihkan. **Ingat sesi di perangkat ini** tidak
+dicentang secara default. Jika dipilih, Django menetapkan masa sesi 14 hari.
+Detail kontrak dan batas integrasi ada di
+[panduan autentikasi bersama](docs/authentication/shared-client.md).
 
 ### Menjalankan akun pada Android
 
@@ -96,10 +102,11 @@ python tool/serve_local_web.py --django http://127.0.0.1:8000
 ```
 
 Buka [Flutter lokal](http://127.0.0.1:8080), lalu tab **Profil**. Setelah kode
-Flutter diubah, ulangi build. Proxy hanya untuk pengembangan lokal dan meneruskan
-`/accounts/` serta `/api/` ke Django. Untuk deployment, gunakan reverse proxy
-yang sama origin atau konfigurasi CORS credentials, trusted CSRF origin, dan
-cookie backend yang sesuai. Jangan menonaktifkan CSRF atau keamanan browser.
+Flutter diubah, ulangi build. Proxy pengembangan meneruskan GET pada `/accounts/`
+dan `/api/`, POST pada `/accounts/` dan `/api/v1/accounts/`, serta PATCH profil
+akun. Cakupan ini hanya untuk preview lokal. Deployment Web memerlukan reverse
+proxy satu origin atau konfigurasi CORS dengan kredensial, trusted CSRF origin, dan
+cookie HTTPS yang sesuai. Pertahankan pemeriksaan CSRF dan keamanan browser.
 
 #### Pratinjau akun sintetis di Windows CMD
 
@@ -158,12 +165,19 @@ memakai **database di memori**, tanpa membuka `db.sqlite3` backend:
 # Terminal 1, dari root repo mobile; gunakan Python environment backend:
 ..\KelolaKita\env\Scripts\python.exe -B tool/account_test_server.py --backend ..\KelolaKita
 # Terminal 2:
-flutter test --no-pub --dart-define=ACCOUNT_TEST_URL=http://127.0.0.1:8765
+flutter test --no-pub --concurrency=1 --dart-define=ACCOUNT_TEST_URL=http://127.0.0.1:8765 --reporter=expanded
 ```
 
 Server uji menjalankan API Django asli dengan database di memori dan direktori
 media sementara. Hentikan server dengan Ctrl+C setelah pengujian. Lokasi virtualenv
 backend dapat disesuaikan dengan mesin masing-masing.
+
+QA lokal Section 08 mencatat 70 tes Flutter lulus tanpa kegagalan atau skip,
+analyzer bersih, dan build Web berhasil. Lifecycle REST juga lulus terhadap
+kandidat Django `4aaaa7b` melalui server sementara. QA ini memverifikasi alur
+lokal. Uji perubahan kata sandi secara interaktif di browser, origin HTTPS PWS,
+APK, dan perangkat Android tercantum sebagai gate rilis di
+[panduan autentikasi bersama](docs/authentication/shared-client.md#release-handoff).
 
 ## Anggota Kelompok
 
