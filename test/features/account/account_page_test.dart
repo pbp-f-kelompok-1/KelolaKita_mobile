@@ -46,9 +46,12 @@ class FakeAccountApi extends AccountApi {
   Future<AccountProfile> updateProfile(Map<String, String> fields) async =>
       current = AccountProfile(
         username: user.username,
-        firstName: fields['first_name']!,
-        lastName: fields['last_name']!,
-        email: fields['email']!,
+        firstName: fields['first_name'] ?? current!.firstName,
+        lastName: fields['last_name'] ?? current!.lastName,
+        email: fields['email'] ?? current!.email,
+        phoneNumber: fields['phone_number'] ?? current!.phoneNumber,
+        address: fields['address'] ?? current!.address,
+        avatarUrl: fields['avatar_url'] ?? current!.avatarUrl,
       );
   @override
   Future<void> logout() async => current = null;
@@ -140,6 +143,7 @@ void main() {
         find.byKey(const ValueKey('first_name')),
         'Nama Baru',
       );
+      await tester.pump();
       await tester.ensureVisible(find.text('Simpan perubahan'));
       await tester.tap(find.text('Simpan perubahan'));
       await tester.pumpAndSettle();
