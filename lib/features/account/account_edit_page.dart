@@ -192,8 +192,9 @@ class _AccountEditPageState extends State<AccountEditPage> {
       if (basic != null) return basic;
       if (key == 'avatar_url' &&
           input!.trim().isNotEmpty &&
-          accountAvatarUri(input.trim()) == null)
+          accountAvatarUri(input.trim()) == null) {
         return 'Gunakan URL HTTP atau HTTPS yang valid.';
+      }
       return null;
     },
   );
@@ -207,6 +208,7 @@ class _AccountEditPageState extends State<AccountEditPage> {
     child: Scaffold(
       appBar: AppBar(
         title: const Text('Edit profil'),
+        surfaceTintColor: Colors.transparent,
         automaticallyImplyLeading: !_saving,
       ),
       body: SafeArea(

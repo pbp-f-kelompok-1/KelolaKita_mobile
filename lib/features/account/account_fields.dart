@@ -155,11 +155,10 @@ String accountFieldFeedback(String field, List<String> messages) {
   if (field == 'password') {
     return 'Gunakan kata sandi yang lebih kuat dan berbeda dari informasi akunmu.';
   }
-  if (field == 'password_confirmation')
-    return 'Konfirmasi kata sandi tidak cocok.';
-  if (field == 'username')
-    return 'Gunakan huruf, angka, atau simbol @ . + - _.';
-  if (field == 'avatar_url')
-    return 'Masukkan URL foto yang valid (HTTP atau HTTPS).';
-  return 'Periksa kembali isian ini.';
+  return switch (field) {
+    'password_confirmation' => 'Konfirmasi kata sandi tidak cocok.',
+    'username' => 'Gunakan huruf, angka, atau simbol @ . + - _.',
+    'avatar_url' => 'Masukkan URL foto yang valid (HTTP atau HTTPS).',
+    _ => 'Periksa kembali isian ini.',
+  };
 }

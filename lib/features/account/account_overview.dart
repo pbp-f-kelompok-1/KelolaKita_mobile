@@ -42,7 +42,34 @@ class AccountOverview extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _AccountAvatar(profile),
+              Wrap(
+                spacing: 14,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _AccountAvatar(profile),
+                  Semantics(
+                    label: 'Peran akun: $role',
+                    excludeSemantics: true,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.secondaryContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        child: Text(
+                          role,
+                          style: TextStyle(color: colors.onSecondaryContainer),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 16),
               Semantics(
                 header: true,
@@ -123,8 +150,6 @@ class AccountOverview extends StatelessWidget {
                 'Nama pengguna',
                 '@${profile.username}',
               ),
-              const Divider(height: 24),
-              _Detail(LucideIcons.userRound, 'Peran akun', role),
               if (DateTime.tryParse(profile.updatedAt)
                   case final DateTime updated) ...[
                 const Divider(height: 24),
@@ -172,8 +197,9 @@ Uri? accountAvatarUri(String value) {
   if (uri == null ||
       !const {'http', 'https'}.contains(uri.scheme) ||
       uri.host.isEmpty ||
-      uri.userInfo.isNotEmpty)
+      uri.userInfo.isNotEmpty) {
     return null;
+  }
   return uri;
 }
 

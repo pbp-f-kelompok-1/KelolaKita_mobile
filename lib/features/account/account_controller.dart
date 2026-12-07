@@ -217,7 +217,7 @@ class AccountController extends ChangeNotifier
       if (failure.code == 'already_authenticated' &&
           (kind == AccountOperation.login ||
               kind == AccountOperation.register)) {
-        return _reconcileExistingSession(ticket, failure);
+        return await _reconcileExistingSession(ticket, failure);
       }
       await _handleFailure(failure, ticket);
       return false;

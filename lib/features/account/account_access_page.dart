@@ -54,17 +54,15 @@ class _AccountAccessPageState extends State<AccountAccessPage> {
   Future<void> _submit() async {
     if (_submitting ||
         _account.busy ||
-        _account.authStatus == AuthStatus.unavailable)
+        _account.authStatus == AuthStatus.unavailable) {
       return;
-    setState(() {
-      _serverErrors.clear();
-      _message = null;
-    });
-    // forceErrorText is updated by the next build; use current local validation
-    // when a user changes an invalid field through autofill or the keyboard.
+    }
     if (!_form.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    setState(() => _submitting = true);
+    setState(() {
+      _message = null;
+      _submitting = true;
+    });
     final fields = {
       for (final entry in _fields.entries)
         entry.key: entry.key.startsWith('password')
@@ -175,6 +173,7 @@ class _AccountAccessPageState extends State<AccountAccessPage> {
         child: Scaffold(
           appBar: AppBar(
             title: Text(_login ? 'Masuk' : 'Daftar'),
+            surfaceTintColor: Colors.transparent,
             automaticallyImplyLeading: !busy,
           ),
           body: SafeArea(

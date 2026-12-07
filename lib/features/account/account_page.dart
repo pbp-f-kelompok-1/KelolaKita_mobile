@@ -18,29 +18,64 @@ class AccountPage extends StatelessWidget {
     builder: (context, _) {
       if (controller.authStatus == AuthStatus.initial ||
           controller.authStatus == AuthStatus.restoring) {
-        return const Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(semanticsLabel: 'Memuat akun'),
-              SizedBox(height: 16),
-              Text('Memuat akunmu...'),
-            ],
-          ),
+        return AccountLayout(
+          children: [
+            const AccountHeading('Akun kamu'),
+            const SizedBox(height: 16),
+            ForestHero(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ForestGlass(
+                    child: Icon(LucideIcons.sprout, color: accountSage),
+                  ),
+                  const SizedBox(height: 24),
+                  Semantics(
+                    liveRegion: true,
+                    child: const Text('Memuat akunmu...'),
+                  ),
+                  const SizedBox(height: 12),
+                  const ClipRRect(
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                    child: LinearProgressIndicator(
+                      semanticsLabel: 'Memeriksa sesi',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         );
       }
       if (controller.authStatus == AuthStatus.unavailable) {
-        return _AccountLayout(
-          title: 'Akun belum dapat diverifikasi',
-          subtitle: 'Koneksi terputus. Coba lagi saat koneksi tersedia.',
+        return AccountLayout(
           children: [
-            const SizedBox(height: 24),
-            const Icon(Icons.wifi_off_outlined, size: 64),
-            if (controller.error != null) _ErrorMessage(controller.error!),
-            FilledButton.icon(
+            const AccountHeading('Akun kamu'),
+            const SizedBox(height: 16),
+            const ForestHero(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ForestGlass(
+                    child: Icon(LucideIcons.wifiOff, color: accountWarning),
+                  ),
+                  SizedBox(height: 20),
+                  AccountHeading(
+                    'Akun belum dapat diverifikasi',
+                    subtitle: 'Periksa koneksi internetmu, lalu coba lagi.',
+                  ),
+                ],
+              ),
+            ),
+            if (controller.error != null) ...[
+              const SizedBox(height: 16),
+              AccountNotice(controller.error!),
+            ],
+            const SizedBox(height: 16),
+            AccountAction(
+              'Coba lagi',
               onPressed: controller.busy ? null : controller.retrySession,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Coba lagi'),
+              icon: LucideIcons.refreshCw,
             ),
           ],
         );
@@ -129,25 +164,51 @@ class AccountPage extends StatelessWidget {
     BuildContext context,
     AccountProfile profile,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Keluar dari akun?'),
-        content: const Text('Kamu dapat masuk kembali kapan saja.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Batal'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Keluar'),
-          ),
-        ],
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).cardTheme.color,
+      constraints: const BoxConstraints(maxWidth: 480),
+      builder: (context) => SafeArea(
+        top: false,
+        child: AccountLayout(
+          children: [
+            const ForestHero(
+              compact: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ForestGlass(
+                    child: Icon(LucideIcons.logOut, color: accountWarning),
+                  ),
+                  SizedBox(height: 16),
+                  AccountHeading(
+                    'Keluar dari akun?',
+                    subtitle: 'Kamu dapat masuk kembali kapan saja.',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            AccountAction(
+              'Keluar',
+              onPressed: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: 8),
+            AccountAction(
+              'Batal',
+              secondary: true,
+              onPressed: () => Navigator.pop(context, false),
+            ),
+          ],
+        ),
       ),
     );
     final current = controller.profile;
-    if (confirmed == true &&
+    if (context.mounted &&
+        confirmed == true &&
         current?.id == profile.id &&
         current?.username == profile.username) {
       await controller.logout();
@@ -156,60 +217,4 @@ class AccountPage extends StatelessWidget {
 
   void _open(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-}
-
-class _AccountLayout extends StatelessWidget {
-  const _AccountLayout({
-    required this.title,
-    required this.subtitle,
-    required this.children,
-  });
-  final String title;
-  final String subtitle;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            ...children,
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _ErrorMessage extends StatelessWidget {
-  const _ErrorMessage(this.message);
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Text(
-        message,
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
-      ),
-    ),
-  );
 }
