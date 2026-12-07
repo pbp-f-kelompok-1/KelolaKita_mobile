@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import 'account_access_page.dart';
 import 'account_controller.dart';
+import 'account_design.dart';
 import 'account_profile.dart';
 
 class AccountPage extends StatelessWidget {
@@ -42,49 +45,68 @@ class AccountPage extends StatelessWidget {
       }
       final profile = controller.profile;
       if (profile == null) {
-        return _AccountLayout(
-          title: 'Akun kamu',
-          subtitle: 'Langkah kecilmu, dampak besar untuk bumi.',
+        return AccountLayout(
           children: [
-            const SizedBox(height: 24),
-            Icon(
-              Icons.eco_outlined,
-              size: 80,
-              color: Theme.of(context).colorScheme.primary,
+            const AccountHeading('Akun kamu'),
+            const SizedBox(height: 16),
+            ForestHero(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ForestGlass(
+                    child: Icon(LucideIcons.sprout, color: accountSage),
+                  ),
+                  const SizedBox(height: 30),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Langkah kecil,\nberarti bersama.',
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            height: 1.12,
+                            letterSpacing: -1,
+                          ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Masuk untuk mengelola profil dan melihat poin lingkunganmu.',
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Mulai kebiasaan baik bersama KelolaKita.',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 12),
-            const Text('Masuk untuk melihat dan mengelola profilmu.'),
-            if (controller.error != null) ...[_ErrorMessage(controller.error!)],
-            const SizedBox(height: 24),
-            FilledButton(
+            if (controller.error != null) ...[
+              const SizedBox(height: 16),
+              AccountNotice(controller.error!),
+            ],
+            const SizedBox(height: 20),
+            AccountAction(
+              'Masuk',
+              icon: LucideIcons.logIn,
               onPressed: controller.busy
                   ? null
                   : () => _open(
                       context,
-                      _AccountForm(
+                      AccountAccessPage(
                         controller: controller,
-                        mode: _FormMode.login,
+                        mode: AccountAccess.login,
                       ),
                     ),
-              child: const Text('Masuk'),
             ),
             const SizedBox(height: 12),
-            OutlinedButton(
+            AccountAction(
+              'Daftar akun',
+              secondary: true,
               onPressed: controller.busy
                   ? null
                   : () => _open(
                       context,
-                      _AccountForm(
+                      AccountAccessPage(
                         controller: controller,
-                        mode: _FormMode.register,
+                        mode: AccountAccess.register,
                       ),
                     ),
-              child: const Text('Daftar akun'),
             ),
           ],
         );

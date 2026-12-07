@@ -122,7 +122,11 @@ class AccountController extends ChangeNotifier
     }
   }
 
-  Future<bool> login(String username, String password) {
+  Future<bool> login(
+    String username,
+    String password, {
+    bool rememberMe = true,
+  }) {
     if (_status == AuthStatus.authenticated) {
       error = 'Keluar dari akun saat ini sebelum masuk ke akun lain.';
       _notify();
@@ -130,7 +134,7 @@ class AccountController extends ChangeNotifier
     }
     AccountProfile? account;
     return _run(AccountOperation.login, () async {
-      account = await api.login(username, password);
+      account = await api.login(username, password, rememberMe: rememberMe);
     }, () => _setAuthenticated(account!));
   }
 

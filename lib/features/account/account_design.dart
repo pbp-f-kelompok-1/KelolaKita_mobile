@@ -76,10 +76,10 @@ class AccountSurface extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: Theme.of(context).cardTheme.color,
-      border: Border.all(color: accountLine.withValues(alpha: .6)),
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).cardTheme.color,
+    shape: RoundedRectangleBorder(
+      side: BorderSide(color: accountLine.withValues(alpha: .6)),
       borderRadius: BorderRadius.circular(24),
     ),
     child: Padding(padding: padding, child: child),

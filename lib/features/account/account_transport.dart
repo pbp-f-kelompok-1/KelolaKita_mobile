@@ -156,13 +156,20 @@ class AccountTransport {
           code: 'api_version_mismatch',
         );
       }
-      if (notifySessionExpired &&
-          requiresSession &&
-          response.statusCode == 403) {
+      if (response.statusCode == 403) {
         try {
           final body = jsonDecode(utf8.decode(response.bodyBytes));
-          if (body is Map && body['code'] == 'authentication_required') {
-            onSessionExpired?.call();
+          if (body is Map) {
+            if (body['code'] == 'csrf_failed' &&
+                outgoing.headers['X-CSRFToken'] == _csrfToken) {
+              // Refresh on the next deliberate submit; never replay a write.
+              _csrfToken = null;
+            }
+            if (notifySessionExpired &&
+                requiresSession &&
+                body['code'] == 'authentication_required') {
+              onSessionExpired?.call();
+            }
           }
         } catch (_) {
           // The account API layer reports malformed errors.
