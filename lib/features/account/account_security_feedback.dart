@@ -4,10 +4,8 @@ import 'account_controller.dart';
 class AccountSecurityFeedback {
   AccountSecurityFeedback(AccountController account)
     : fields = {
-        for (final field in account.fieldErrors.keys)
-          if (_fieldMessage(field, account.fieldErrors[field]!)
-              case final text?)
-            field: text,
+        for (final entry in account.fieldErrors.entries)
+          entry.key: ?_fieldMessage(entry.key, entry.value),
       },
       message = switch (account.lastFailure?.code) {
         'csrf_failed' =>

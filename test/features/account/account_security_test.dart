@@ -315,6 +315,16 @@ void main() {
         find.textContaining('Pengajuan yang masih menunggu'),
         findsOneWidget,
       );
+      await _tap(tester, find.text('Batal'));
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Penonaktifan diblokir. Tinjau pengajuan dan jadwalmu.'),
+        findsOneWidget,
+      );
+      await _tap(tester, find.text('Pengaturan akun'));
+      await _tap(tester, find.text('Nonaktifkan akun'));
+      await _deactivationDraft(tester);
       expect(account.profile, user);
       api.failure = const AccountException(
         'Denied',

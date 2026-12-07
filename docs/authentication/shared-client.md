@@ -87,6 +87,22 @@ Network interruption during a write has an uncertain outcome; check
 `GET me/` or deliberately reauthenticate before choosing a recovery action.
 The client does not infer deactivation from a rejected session alone.
 
+## Account settings
+
+Open **Profil → Pengaturan akun** to edit verified profile details, change the
+password, or deactivate the account. The settings and security routes follow
+the identity that opened them. Security forms discard their input if the
+verified session is interrupted. The **Periksa sesi** action checks the session
+without sending the password or deactivation request again.
+
+Password change leaves the current session authenticated after HTTP 204.
+Deactivation requires the current password and explicit acknowledgment. HTTP
+204 clears account credentials and returns to the guest profile. Validation
+errors stay with their fields, CSRF errors allow deliberate resubmission, and
+eligibility is determined by Django. Pending submissions and dates from today
+onward can block closure. A schedule's displayed completion status does not
+determine closure eligibility. Deactivation preserves related records.
+
 ## Local integration
 
 Use the sibling Django checkout containing the merged account API:

@@ -127,8 +127,10 @@ start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" http://127.0.0.1:
 Gunakan `127.0.0.1:8080` sebagai origin browser dan API. Pilih **Profil →
 Daftar akun**, lalu gunakan nama dan email sintetis seperti `Dara Rimba`,
 `dara_preview`, dan `dara@example.test` dengan kata sandi baru khusus
-pratinjau. Setelah akun dibuat, buka **Edit profil** untuk memeriksa data dan
-**Keluar dari akun** untuk memeriksa konfirmasi. Tekan **Ctrl+C** di CMD proxy
+pratinjau. Setelah akun dibuat, buka **Profil → Pengaturan akun**. Coba **Ubah
+kata sandi**, lalu periksa bahwa profil tetap terbuka. Keluar dan masuk lagi
+dengan kata sandi baru. Buka **Nonaktifkan akun** untuk memeriksa dampak,
+pembatalan, dan konfirmasi pada akun sintetis. Tekan **Ctrl+C** di CMD proxy
 dan CMD Django untuk menghentikannya. Database sintetis hilang saat server
 Django dihentikan.
 
@@ -147,7 +149,8 @@ flutter test --no-pub
 ```
 
 Tes mencakup kontrak REST/JSON, CSRF dan rotasi cookie, pemulihan sesi, validasi
-backend, edit profil, logout, input tidak valid, layar kecil, serta regresi
+backend, edit profil, perubahan kata sandi, penonaktifan, logout, pemulihan
+setelah hasil permintaan tidak pasti, layar kecil, serta regresi
 navigasi Jadwal/Edukasi. Tes integrasi backend bersifat opt-in dan
 memakai **database di memori**, tanpa membuka `db.sqlite3` backend:
 
