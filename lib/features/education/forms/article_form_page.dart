@@ -7,10 +7,16 @@ import '../education_theme.dart';
 import '../widgets/education_widgets.dart';
 
 class ArticleFormPage extends StatefulWidget {
-  const ArticleFormPage({super.key, required this.api, this.article});
+  const ArticleFormPage({
+    super.key,
+    required this.api,
+    this.article,
+    this.onPickImage,
+  });
 
   final EducationApi api;
   final EducationArticle? article;
+  final Future<PickedEducationImage?> Function()? onPickImage;
 
   @override
   State<ArticleFormPage> createState() => _ArticleFormPageState();
@@ -25,6 +31,7 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
   late String _category;
   late bool _isPublished;
   late DateTime _publishedAt;
+  PickedEducationImage? _pickedImage;
   bool _submitting = false;
   String? _serverError;
 
@@ -49,6 +56,13 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
     _summaryController.dispose();
     _bodyController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final picked = await (widget.onPickImage ?? pickEducationImage)();
+    if (picked != null && mounted) {
+      setState(() => _pickedImage = picked);
+    }
   }
 
   Future<void> _pickPublishedAt() async {
@@ -92,9 +106,13 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
 
     try {
       if (_isEditing) {
-        await widget.api.updateArticle(widget.article!.id!, payload);
+        await widget.api.updateArticle(
+          widget.article!.id!,
+          payload,
+          image: _pickedImage,
+        );
       } else {
-        await widget.api.createArticle(payload);
+        await widget.api.createArticle(payload, image: _pickedImage);
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -120,33 +138,18 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
       body: Form(
         key: _formKey,
         child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
+          builder: (context, constraints) => SingleChildScrollView(
             padding: eduResponsivePadding(
               constraints.maxWidth,
               top: 16,
               bottom: 32,
               maxWidth: kEduMaxReadingWidth,
             ),
-            children: [
-            if (_serverError != null) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: EduColors.dangerSoft,
-                  borderRadius: BorderRadius.circular(EduRadii.inner),
-                  border: Border.all(
-                    color: EduColors.danger.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Text(
-                  _serverError!,
-                  style: const TextStyle(color: EduColors.danger, fontSize: 13),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            TextFormField(
-              controller: _titleController,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _titleController,
               maxLength: 200,
               style: const TextStyle(color: EduColors.text),
               decoration: eduInputDecoration('Judul artikel').copyWith(
@@ -193,6 +196,18 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Isi artikel wajib diisi.'
                   : null,
+            ),
+            const SizedBox(height: 14),
+            EduImageUploadCard(
+              title: 'Gambar Pendukung Artikel',
+              helperText:
+                  'Opsional. Format JPG/PNG/WebP maks. 5 MB (min. 800×450 px). Gambar bawaan dipakai bila kosong.',
+              fallbackAsset: kArticleFallbackAsset,
+              existingImageUrl: widget.article?.coverUrl ?? '',
+              pickedImage: _pickedImage,
+              enabled: !_submitting,
+              onPick: _pickImage,
+              onClear: () => setState(() => _pickedImage = null),
             ),
             const SizedBox(height: 14),
             Card(
@@ -247,23 +262,46 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              style: eduPrimaryButtonStyle(),
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: EduColors.onAccent,
+                const SizedBox(height: 20),
+                if (_serverError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: EduColors.dangerSoft,
+                      borderRadius: BorderRadius.circular(EduRadii.inner),
+                      border: Border.all(
+                        color: EduColors.danger.withValues(alpha: 0.45),
                       ),
-                    )
-                  : Text(_isEditing ? 'Simpan perubahan' : 'Simpan artikel'),
+                    ),
+                    child: Text(
+                      _serverError!,
+                      style: const TextStyle(
+                        color: EduColors.danger,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                FilledButton(
+                  onPressed: _submitting ? null : _submit,
+                  style: eduPrimaryButtonStyle(),
+                  child: _submitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: EduColors.onAccent,
+                          ),
+                        )
+                      : Text(
+                          _isEditing ? 'Simpan perubahan' : 'Simpan artikel',
+                        ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
         ),
       ),
     );

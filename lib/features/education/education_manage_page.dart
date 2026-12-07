@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../account/account_controller.dart';
 import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
@@ -10,9 +11,14 @@ import 'forms/event_form_page.dart';
 import 'widgets/education_widgets.dart';
 
 class EducationManagePage extends StatefulWidget {
-  const EducationManagePage({super.key, required this.api});
+  const EducationManagePage({
+    super.key,
+    required this.api,
+    this.accountController,
+  });
 
   final EducationApi api;
+  final AccountController? accountController;
 
   @override
   State<EducationManagePage> createState() => _EducationManagePageState();
@@ -167,7 +173,11 @@ class _EducationManagePageState extends State<EducationManagePage> {
     if (_signingOut) return;
     setState(() => _signingOut = true);
     try {
-      await widget.api.staffLogout();
+      if (widget.accountController != null) {
+        await widget.accountController!.logout();
+      } else {
+        await widget.api.staffLogout();
+      }
     } catch (_) {
       // Tetap tutup dashboard saat logout dipicu.
     }
@@ -287,6 +297,8 @@ class _EducationManagePageState extends State<EducationManagePage> {
                   subtitle: article.publishedAt == null
                       ? article.categoryLabel
                       : '${article.categoryLabel}\n${formatEduDate(article.publishedAt!)}',
+                  imageUrl: article.coverUrl,
+                  fallbackAsset: kArticleFallbackAsset,
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openArticleForm(article),
@@ -324,6 +336,8 @@ class _EducationManagePageState extends State<EducationManagePage> {
                   title: event.title,
                   subtitle:
                       '${formatEduDateTime(event.startAt)}\n${event.locationName}',
+                  imageUrl: event.coverUrl,
+                  fallbackAsset: kAgendaFallbackAsset,
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openEventForm(event),
@@ -363,6 +377,8 @@ class _EducationManagePageState extends State<EducationManagePage> {
                   title: entry.itemName,
                   subtitle:
                       '${entry.quantity} barang ke ${entry.destinationName}\n$datePart',
+                  imageUrl: entry.coverUrl,
+                  fallbackAsset: kDistributionFallbackAsset,
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openDistributionForm(entry),
@@ -539,6 +555,8 @@ class _ManageItemCard extends StatelessWidget {
   const _ManageItemCard({
     required this.title,
     required this.subtitle,
+    required this.imageUrl,
+    required this.fallbackAsset,
     required this.badgeLabel,
     required this.badgeColor,
     required this.onEdit,
@@ -547,6 +565,8 @@ class _ManageItemCard extends StatelessWidget {
 
   final String title;
   final String subtitle;
+  final String imageUrl;
+  final String fallbackAsset;
   final String badgeLabel;
   final Color badgeColor;
   final VoidCallback onEdit;
@@ -561,58 +581,82 @@ class _ManageItemCard extends StatelessWidget {
         side: const BorderSide(color: EduColors.line),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+        padding: const EdgeInsets.all(14),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: EduColors.text,
-                    ),
-                  ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                width: 76,
+                height: 76,
+                child: EduNetworkImage(
+                  url: imageUrl,
+                  fallbackAsset: fallbackAsset,
+                  fit: BoxFit.cover,
                 ),
-                const SizedBox(width: 8),
-                EduStatusBadge(label: badgeLabel, foreground: badgeColor),
-              ],
+              ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              style: const TextStyle(fontSize: 12, color: EduColors.muted),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(LucideIcons.pencil, size: 16),
-                  label: const Text('Ubah'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: EduColors.lime,
-                    minimumSize: const Size(48, 40),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: EduColors.text,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      EduStatusBadge(label: badgeLabel, foreground: badgeColor),
+                    ],
                   ),
-                ),
-                if (onDelete != null) ...[
-                  const SizedBox(width: 8),
-                  TextButton.icon(
-                    onPressed: onDelete,
-                    icon: const Icon(LucideIcons.trash2, size: 16),
-                    label: const Text('Hapus'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: EduColors.danger,
-                      minimumSize: const Size(48, 40),
+                  const SizedBox(height: 6),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 12, color: EduColors.muted),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      spacing: 4,
+                      alignment: WrapAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          onPressed: onEdit,
+                          icon: const Icon(LucideIcons.pencil, size: 16),
+                          label: const Text('Ubah'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: EduColors.lime,
+                            minimumSize: const Size(48, 40),
+                          ),
+                        ),
+                        if (onDelete != null)
+                          TextButton.icon(
+                            onPressed: onDelete,
+                            icon: const Icon(LucideIcons.trash2, size: 16),
+                            label: const Text('Hapus'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: EduColors.danger,
+                              minimumSize: const Size(48, 40),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
           ],
         ),
