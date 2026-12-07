@@ -19,6 +19,8 @@ class AccountField extends StatefulWidget {
     this.lines = 1,
     this.onSubmit,
     this.help,
+    this.focusNode,
+    this.nextFocus,
   });
 
   final String name;
@@ -34,6 +36,8 @@ class AccountField extends StatefulWidget {
   final int lines;
   final VoidCallback? onSubmit;
   final String? help;
+  final FocusNode? focusNode;
+  final FocusNode? nextFocus;
 
   @override
   State<AccountField> createState() => _AccountFieldState();
@@ -41,6 +45,12 @@ class AccountField extends StatefulWidget {
 
 class _AccountFieldState extends State<AccountField> {
   bool _hidden = true;
+
+  @override
+  void didUpdateWidget(AccountField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.enabled) _hidden = true;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +74,8 @@ class _AccountFieldState extends State<AccountField> {
             child: TextFormField(
               key: ValueKey(widget.name),
               controller: widget.controller,
+              focusNode: widget.focusNode,
+              onEditingComplete: widget.nextFocus?.requestFocus,
               enabled: widget.enabled,
               obscureText: widget.password && _hidden,
               autocorrect: !widget.password,

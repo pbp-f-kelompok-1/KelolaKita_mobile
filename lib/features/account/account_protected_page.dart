@@ -19,7 +19,8 @@ class AccountProtectedPage extends StatefulWidget {
   final AccountController controller;
   final AccountProfile account;
   final String title;
-  final List<Widget> Function(BuildContext, AccountProfile) content;
+  final List<Widget> Function(BuildContext, AccountProfile, bool Function())
+  content;
   final bool sensitive;
 
   @override
@@ -59,6 +60,13 @@ class _AccountProtectedPageState extends State<AccountProtectedPage> {
   }
 
   void _sessionChanged() => setState(_observeSession);
+
+  // A controller notification can arrive before the next frame is rendered.
+  bool _canUseSession() =>
+      mounted &&
+      !_identityLost &&
+      _controller.hasVerifiedSession &&
+      !(widget.sensitive && _interrupted);
 
   @override
   void dispose() {
@@ -119,7 +127,7 @@ class _AccountProtectedPageState extends State<AccountProtectedPage> {
                           : () => Navigator.of(context).pop(),
                     ),
                   ]
-                : widget.content(context, current),
+                : widget.content(context, current, _canUseSession),
           ),
         ),
       ),

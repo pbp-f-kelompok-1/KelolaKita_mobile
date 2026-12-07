@@ -24,13 +24,19 @@ class AccountDeactivationPage extends StatelessWidget {
     account: account,
     title: 'Nonaktifkan akun',
     sensitive: true,
-    content: (_, _) => [_DeactivationForm(controller: controller)],
+    content: (_, _, canUseSession) => [
+      _DeactivationForm(controller: controller, canUseSession: canUseSession),
+    ],
   );
 }
 
 class _DeactivationForm extends StatefulWidget {
-  const _DeactivationForm({required this.controller});
+  const _DeactivationForm({
+    required this.controller,
+    required this.canUseSession,
+  });
   final AccountController controller;
+  final bool Function() canUseSession;
 
   @override
   State<_DeactivationForm> createState() => _DeactivationFormState();
@@ -44,7 +50,7 @@ class _DeactivationFormState extends State<_DeactivationForm> {
   bool get _canSubmit =>
       _confirmed &&
       _password.text.isNotEmpty &&
-      _account.hasVerifiedSession &&
+      widget.canUseSession() &&
       !_account.busy;
 
   @override
@@ -68,7 +74,7 @@ class _DeactivationFormState extends State<_DeactivationForm> {
         const SnackBar(content: Text('Akun berhasil dinonaktifkan.')),
       );
       Navigator.of(context).pop(true);
-    } else if (_account.hasVerifiedSession) {
+    } else if (widget.canUseSession()) {
       setState(() => _feedback = AccountSecurityFeedback(_account));
     }
   }

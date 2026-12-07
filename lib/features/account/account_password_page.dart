@@ -24,13 +24,16 @@ class AccountPasswordPage extends StatelessWidget {
     account: account,
     title: 'Ubah kata sandi',
     sensitive: true,
-    content: (_, _) => [_PasswordForm(controller: controller)],
+    content: (_, _, canUseSession) => [
+      _PasswordForm(controller: controller, canUseSession: canUseSession),
+    ],
   );
 }
 
 class _PasswordForm extends StatefulWidget {
-  const _PasswordForm({required this.controller});
+  const _PasswordForm({required this.controller, required this.canUseSession});
   final AccountController controller;
+  final bool Function() canUseSession;
 
   @override
   State<_PasswordForm> createState() => _PasswordFormState();
@@ -41,6 +44,8 @@ class _PasswordFormState extends State<_PasswordForm> {
   final _current = TextEditingController();
   final _next = TextEditingController();
   final _confirmation = TextEditingController();
+  final _nextFocus = FocusNode();
+  final _confirmFocus = FocusNode();
   AccountSecurityFeedback? _feedback;
 
   AccountController get _account => widget.controller;
@@ -50,12 +55,14 @@ class _PasswordFormState extends State<_PasswordForm> {
     _current.dispose();
     _next.dispose();
     _confirmation.dispose();
+    _nextFocus.dispose();
+    _confirmFocus.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_account.busy ||
-        !_account.hasVerifiedSession ||
+        !widget.canUseSession() ||
         !_form.currentState!.validate()) {
       return;
     }
@@ -68,8 +75,9 @@ class _PasswordFormState extends State<_PasswordForm> {
     );
     if (!mounted ||
         ModalRoute.isCurrentOf(context) != true ||
-        !_account.hasVerifiedSession)
+        !widget.canUseSession()) {
       return;
+    }
     if (success) {
       _current.clear();
       _next.clear();
@@ -90,6 +98,8 @@ class _PasswordFormState extends State<_PasswordForm> {
     String label,
     TextEditingController input, {
     bool last = false,
+    FocusNode? focus,
+    FocusNode? nextFocus,
     String? help,
     String? Function(String)? compare,
   }) => AccountField(
@@ -98,6 +108,8 @@ class _PasswordFormState extends State<_PasswordForm> {
     controller: input,
     password: true,
     enabled: !_account.busy,
+    focusNode: focus,
+    nextFocus: nextFocus,
     autofill: name == 'current_password'
         ? AutofillHints.password
         : AutofillHints.newPassword,
@@ -143,11 +155,18 @@ class _PasswordFormState extends State<_PasswordForm> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _field('current_password', 'Kata sandi saat ini', _current),
+                  _field(
+                    'current_password',
+                    'Kata sandi saat ini',
+                    _current,
+                    nextFocus: _nextFocus,
+                  ),
                   _field(
                     'new_password',
                     'Kata sandi baru',
                     _next,
+                    focus: _nextFocus,
+                    nextFocus: _confirmFocus,
                     help: 'Gunakan minimal 8 karakter. Hindari kata sandi umum, angka saja, atau yang mirip dengan informasi akunmu.',
                     compare: (value) => value == _current.text
                         ? 'Gunakan kata sandi yang berbeda dari kata sandi saat ini.'
@@ -157,6 +176,7 @@ class _PasswordFormState extends State<_PasswordForm> {
                     'new_password_confirmation',
                     'Konfirmasi kata sandi baru',
                     _confirmation,
+                    focus: _confirmFocus,
                     last: true,
                     compare: (value) => value != _next.text
                         ? 'Konfirmasi tidak cocok dengan kata sandi baru.'

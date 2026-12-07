@@ -26,7 +26,7 @@ class AccountSettingsPage extends StatelessWidget {
     controller: controller,
     account: account,
     title: 'Pengaturan akun',
-    content: (context, current) => [
+    content: (context, current, canUseSession) => [
       ForestHero(
         compact: true,
         child: Column(
@@ -58,6 +58,7 @@ class AccountSettingsPage extends StatelessWidget {
               onPressed: controller.busy
                   ? null
                   : () {
+                      if (!canUseSession()) return;
                       Navigator.of(context).push<void>(
                         MaterialPageRoute(
                           builder: (_) => AccountEditPage(
@@ -80,14 +81,17 @@ class AccountSettingsPage extends StatelessWidget {
         secondary: true,
         onPressed: controller.busy
             ? null
-            : () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => AccountPasswordPage(
-                    controller: controller,
-                    account: current,
+            : () {
+                if (!canUseSession()) return;
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => AccountPasswordPage(
+                      controller: controller,
+                      account: current,
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
       ),
       const SizedBox(height: 24),
       const AccountHeading('Pengelolaan akun'),
@@ -99,6 +103,7 @@ class AccountSettingsPage extends StatelessWidget {
         onPressed: controller.busy
             ? null
             : () async {
+                if (!canUseSession()) return;
                 final navigator = Navigator.of(context);
                 final deactivated = await navigator.push<bool>(
                   MaterialPageRoute(
