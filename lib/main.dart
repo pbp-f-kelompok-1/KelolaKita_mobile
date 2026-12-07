@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'education_page.dart';
 import 'features/submission/submission_page.dart';
 import 'features/schedule/schedule_page.dart';
+import 'features/location/location_page.dart';
 
 void main() => runApp(const KelolaKitaApp());
 
@@ -62,8 +63,9 @@ class _AppShellState extends State<_AppShell> {
     body: SafeArea(
       child: switch (selected) {
         0 => const Center(child: Text('KelolaKita')),
-        1 => const SubmissionPage(),
-        2 => const SchedulePage(),
+        1 => const LocationPage(),
+        2 => const SubmissionPage(),
+        3 => const SchedulePage(),
         _ => const EducationPage(),
       },
     ),
@@ -74,6 +76,10 @@ class _AppShellState extends State<_AppShell> {
         NavigationDestination(
           icon: Icon(Icons.home_outlined),
           label: 'Beranda',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.location_on_outlined),
+          label: 'Lokasi',
         ),
         NavigationDestination(icon: _AddNavigationIcon(), label: 'Ajukan'),
         NavigationDestination(
