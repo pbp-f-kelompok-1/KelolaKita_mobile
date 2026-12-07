@@ -12,11 +12,13 @@ class AccountOverview extends StatelessWidget {
     required this.controller,
     required this.onEdit,
     required this.onLogout,
+    required this.onSettings,
   });
   final AccountProfile profile;
   final AccountController controller;
   final VoidCallback onEdit;
   final VoidCallback onLogout;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -186,6 +188,13 @@ class AccountOverview extends StatelessWidget {
           icon: LucideIcons.logOut,
           secondary: true,
           onPressed: controller.busy ? null : onLogout,
+        ),
+        const SizedBox(height: 10),
+        AccountAction(
+          'Pengaturan akun',
+          icon: LucideIcons.settings2,
+          secondary: true,
+          onPressed: controller.busy ? null : onSettings,
         ),
       ],
     );
