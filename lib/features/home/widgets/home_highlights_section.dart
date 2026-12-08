@@ -15,6 +15,9 @@ class HomeHighlightsSection extends StatelessWidget {
     required this.onOpenArticle,
     required this.onOpenEvent,
     required this.onOpenDistributions,
+    this.loading = false,
+    this.noticeMessage,
+    this.onRetry,
   });
 
   final HomeSnapshot snapshot;
@@ -22,6 +25,9 @@ class HomeHighlightsSection extends StatelessWidget {
   final ValueChanged<EducationArticle> onOpenArticle;
   final ValueChanged<EducationEvent> onOpenEvent;
   final VoidCallback onOpenDistributions;
+  final bool loading;
+  final String? noticeMessage;
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -95,14 +101,40 @@ class HomeHighlightsSection extends StatelessWidget {
           onAction: onOpenEducation,
         ),
         const SizedBox(height: 10),
-        if (cards.isEmpty)
-          const SizedBox.shrink()
-        else
+        if (loading)
+          const EduResponsiveGrid(
+            tabletColumns: 2,
+            desktopColumns: 3,
+            children: [
+              HomeHighlightPlaceholder(),
+              HomeHighlightPlaceholder(),
+              HomeHighlightPlaceholder(),
+            ],
+          )
+        else if (cards.isEmpty)
+          EduEmptyState(
+            icon: LucideIcons.sparkles,
+            title: 'Sorotan terbaru belum tersedia',
+            subtitle:
+                noticeMessage ??
+                'Jelajahi pusat edukasi untuk membaca panduan 3R, agenda komunitas, dan riwayat penyaluran.',
+            actionLabel: onRetry != null ? 'Muat ulang' : 'Buka edukasi',
+            onAction: onRetry ?? onOpenEducation,
+          )
+        else ...[
           EduResponsiveGrid(
             tabletColumns: 2,
             desktopColumns: 3,
             children: cards,
           ),
+          if (noticeMessage != null) ...[
+            const SizedBox(height: 12),
+            HomeInlineNotice(
+              message: noticeMessage!,
+              onRetry: onRetry,
+            ),
+          ],
+        ],
       ],
     );
   }
