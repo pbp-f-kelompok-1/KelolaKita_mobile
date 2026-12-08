@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'submission_detail.dart';
 import 'submission_form.dart';
 import 'models/pemeriksaan.dart';
 import 'services/api_client.dart';
@@ -89,6 +90,27 @@ class _SubmissionPageState extends State<SubmissionPage> {
     setState(() {
       _submissionsFuture = retryFuture;
     });
+  }
+
+  void _openDetail(Pemeriksaan submission) {
+    final dateText = _formatSubmissionDate(submission.createdAt);
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => SubmissionDetail(
+          code: submission.id ?? 'Pengajuan',
+          dateText: dateText,
+          itemName: submission.namaBarang,
+          category: submission.kategoriBarang,
+          conditionSummary: submission.kondisiBarang,
+          description:
+              submission.catatanTambahan ?? 'Tidak ada catatan tambahan.',
+          statusLabel: submission.kategoriPenanganan,
+          isPending: submission.kategoriPenanganan.toLowerCase() == 'menunggu',
+          submittedAtText: dateText,
+        ),
+      ),
+    );
   }
 
   Future<void> _refresh() {
@@ -220,6 +242,7 @@ class _SubmissionPageState extends State<SubmissionPage> {
                   _SubmissionItemCard(
                     submission: submissions[index],
                     statusColor: _statusColor(submissions[index]),
+                    onTap: () => _openDetail(submissions[index]),
                   ),
                   if (index < submissions.length - 1)
                     const SizedBox(height: 12),
@@ -307,10 +330,12 @@ class _SubmissionItemCard extends StatelessWidget {
   const _SubmissionItemCard({
     required this.submission,
     required this.statusColor,
+    required this.onTap,
   });
 
   final Pemeriksaan submission;
   final Color statusColor;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -319,54 +344,57 @@ class _SubmissionItemCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: colors.secondaryContainer,
-                borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  Icons.inventory_2_outlined,
+                  color: colors.onSurface,
+                  size: 26,
+                ),
               ),
-              child: Icon(
-                Icons.inventory_2_outlined,
-                color: colors.onSurface,
-                size: 26,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      submission.namaBarang,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${submission.kategoriBarang} · ${_formatSubmissionDate(submission.createdAt)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      submission.kategoriPenanganan,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    submission.namaBarang,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${submission.kategoriBarang} · ${_formatSubmissionDate(submission.createdAt)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    submission.kategoriPenanganan,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

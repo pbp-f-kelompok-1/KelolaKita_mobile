@@ -83,5 +83,40 @@ void main() {
       expect(find.text('Meja belajar'), findsOneWidget);
       expect(find.text('Perabot · Tanggal tidak tersedia'), findsOneWidget);
     });
+
+    testWidgets('opens the tapped submission detail', (tester) async {
+      final apiClient = ApiClient(
+        baseUrl: 'https://example.test',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode([
+              {
+                'id': 'submission-123',
+                'nama_barang': 'Meja belajar',
+                'kategori_barang': 'Furnitur rumah',
+                'kondisi_barang': 'Layak pakai',
+                'catatan_tambahan': 'Ada goresan kecil.',
+                'kategori_penanganan': 'Menunggu',
+              },
+            ]),
+            200,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(_buildPage(apiClient));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Meja belajar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Detail pengajuan'), findsOneWidget);
+      expect(
+        find.text('submission-123 · Tanggal tidak tersedia'),
+        findsOneWidget,
+      );
+      expect(find.text('Furnitur rumah'), findsOneWidget);
+      expect(find.text('Layak pakai'), findsOneWidget);
+      expect(find.text('Ada goresan kecil.'), findsOneWidget);
+    });
   });
 }
