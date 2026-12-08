@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
+import 'submission_success.dart';
+
 class SubmissionConfirm extends StatelessWidget {
   const SubmissionConfirm({
     super.key,
@@ -221,12 +223,13 @@ class SubmissionConfirm extends StatelessWidget {
                 child: FilledButton(
                   onPressed: () {
                     // TODO: Kirim data pengajuan (POST ke API Django)
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Pengajuan berhasil dikirim!'),
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SubmissionSuccess(
+                          itemName: displayTitle,
+                        ),
                       ),
                     );
-                    Navigator.of(context).popUntil((route) => route.isFirst);
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.primary,
