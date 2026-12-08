@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'submission_form.dart';
 import 'models/pemeriksaan.dart';
 import 'services/api_client.dart';
 
@@ -229,7 +230,12 @@ class _SubmissionPageState extends State<SubmissionPage> {
                 width: double.infinity,
                 height: 56,
                 child: FilledButton(
-                  onPressed: () {},
+                  onPressed: () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SubmissionForm(),
+                    ),
+                  ),
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.secondaryContainer,
                     foregroundColor: colors.onSurface,
