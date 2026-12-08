@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
+import 'submission_edit.dart';
+
 class SubmissionDetail extends StatelessWidget {
   const SubmissionDetail({
     super.key,
@@ -238,12 +240,30 @@ class SubmissionDetail extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            // === Tombol Ubah Pengajuan ===
+            // === Tombol Edit Pengajuan ===
             SizedBox(
               width: double.infinity,
               height: 52,
               child: OutlinedButton(
-                onPressed: onEdit ?? () {},
+                onPressed: onEdit ??
+                  () async {
+                    final updated = await Navigator.of(context).push<SubmissionEditResult>(
+                      MaterialPageRoute<SubmissionEditResult>(
+                        builder: (_) => SubmissionEdit(
+                          initialName: itemName,
+                          initialCategory: category,
+                          initialCondition: conditionSummary,
+                          initialDescription: description,
+                        ),
+                      ),
+                    );
+
+                    if (updated != null && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Perubahan pengajuan disimpan.')),
+                      );
+                    }
+                  },
                 style: OutlinedButton.styleFrom(
                   backgroundColor: colors.secondaryContainer,
                   foregroundColor: colors.onSurface,
@@ -254,7 +274,7 @@ class SubmissionDetail extends StatelessWidget {
                   shape: const StadiumBorder(),
                 ),
                 child: const Text(
-                  'Ubah pengajuan',
+                  'Edit pengajuan',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: 15,
