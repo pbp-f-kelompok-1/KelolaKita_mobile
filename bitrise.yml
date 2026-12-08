@@ -13,13 +13,15 @@ workflows:
           inputs:
             - version: 3.47.9
       - script:
-          title: Build Android integration candidate
+          title: Analyze, test and build Android integration candidate
           inputs:
             - content: |-
                 #!/usr/bin/env bash
                 set -euo pipefail
                 java -version
                 flutter pub get
+                flutter analyze --no-pub
+                flutter test --no-pub --reporter expanded
                 flutter build apk --release --dart-define=API_BASE_URL=https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id
                 cp build/app/outputs/flutter-apk/app-release.apk "$BITRISE_DEPLOY_DIR/app-release.apk"
                 (cd "$BITRISE_DEPLOY_DIR" && sha256sum app-release.apk > app-release.apk.sha256)
