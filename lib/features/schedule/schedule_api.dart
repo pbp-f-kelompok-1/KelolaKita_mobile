@@ -1,0 +1,244 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../account/account_profile.dart';
+import '../account/account_transport.dart';
+import 'schedule_models.dart';
+
+/// Kegagalan dari API jadwal, dengan pesan yang siap ditampilkan.
+class ScheduleException implements Exception {
+  const ScheduleException(
+    this.message, {
+    this.code,
+    this.statusCode,
+    this.fieldErrors = const {},
+    this.uncertain = false,
+  });
+
+  final String message;
+
+  /// Kode error server, mis. `validation_error`, `session_full`.
+  final String? code;
+  final int? statusCode;
+
+  /// Pesan per field untuk `validation_error`.
+  final Map<String, List<String>> fieldErrors;
+
+  /// `true` bila permintaan tulis terputus sehingga hasilnya belum pasti.
+  final bool uncertain;
+
+  bool get requiresLogin => code == 'authentication_required';
+
+  @override
+  String toString() => message;
+}
+
+/// Sumber data jadwal. Dipisah dari HTTP agar halaman bisa diuji dengan data palsu.
+abstract interface class ScheduleRepository {
+  Future<List<Schedule>> list({ScheduleStatus? status});
+  Future<ScheduleOptions> options({int? editingId});
+  Future<Schedule> detail(int id);
+  Future<Schedule> create(ScheduleDraft draft);
+  Future<Schedule> update(int id, ScheduleDraft draft);
+  Future<void> cancel(int id);
+}
+
+/// Satu permintaan same-origin ke Django.
+///
+/// Bentuknya mengikuti `AccountTransport.request`, sehingga [ScheduleApi]
+/// bisa memakai transport sesi bersama milik app shell, dan pengujian cukup
+/// memberi fungsi palsu.
+typedef ScheduleRequest = Future<http.Response> Function(
+  String method,
+  String sameOriginPath, {
+  Map<String, dynamic>? jsonBody,
+  bool unsafe,
+});
+
+/// Klien REST untuk `/api/v1/jadwal/`.
+///
+/// Semua rute jadwal butuh sesi pengguna biasa, jadi permintaan dikirim lewat
+/// [AccountTransport] yang sama dengan modul akun: cookie sesi, token CSRF,
+/// dan notifikasi sesi berakhir ikut dikelola di satu tempat.
+class ScheduleApi implements ScheduleRepository {
+  /// Pakai [transport] milik `AccountController` (tidak ditutup oleh kelas
+  /// ini). Tanpa [transport] maupun [request], dibuat transport sendiri.
+  ScheduleApi({ScheduleRequest? request, AccountTransport? transport})
+    : _ownedTransport = request == null && transport == null
+          ? AccountTransport()
+          : null {
+    _request = request ?? sessionRequest(transport ?? _ownedTransport!);
+  }
+
+  final AccountTransport? _ownedTransport;
+  late final ScheduleRequest _request;
+
+  /// Adapter dari [AccountTransport] ke [ScheduleRequest].
+  ///
+  /// `requiresSession` selalu aktif sehingga respons
+  /// `authentication_required` langsung mengabari `AccountController`.
+  /// Kegagalan transport diterjemahkan ke [ScheduleException].
+  static ScheduleRequest sessionRequest(AccountTransport transport) =>
+      (method, sameOriginPath, {jsonBody, unsafe = false}) async {
+        try {
+          return await transport.request(
+            method,
+            sameOriginPath,
+            jsonBody: jsonBody,
+            unsafe: unsafe,
+            requiresSession: true,
+          );
+        } on AccountException catch (error) {
+          throw _fromAccount(error);
+        }
+      };
+
+  static ScheduleException _fromAccount(AccountException error) =>
+      switch (error.code) {
+        // Transport akun menganggap 404 sebagai rute yang belum tersedia.
+        'api_version_mismatch' => const ScheduleException(
+          'Jadwal tidak ditemukan di server. Muat ulang lalu coba lagi.',
+          code: 'not_found',
+          statusCode: 404,
+        ),
+        _ => ScheduleException(
+          error.message,
+          code: error.code,
+          statusCode: error.statusCode,
+          uncertain: error.uncertain,
+        ),
+      };
+
+  static const _base = '/api/v1/jadwal/';
+
+  @override
+  Future<List<Schedule>> list({ScheduleStatus? status}) async {
+    final query = switch (status) {
+      ScheduleStatus.scheduled || ScheduleStatus.locked => '?status=terjadwal',
+      ScheduleStatus.finished => '?status=selesai',
+      null => '',
+    };
+    final body = await _send('GET', '$_base$query');
+    return _decode(() {
+      final rows = body['jadwal'];
+      if (rows is! List) throw const FormatException();
+      return rows
+          .map((row) => Schedule.fromJson(row as Map<String, dynamic>))
+          .toList(growable: false);
+    });
+  }
+
+  @override
+  Future<ScheduleOptions> options({int? editingId}) async {
+    final query = editingId == null ? '' : '?jadwal=$editingId';
+    final body = await _send('GET', '${_base}opsi/$query');
+    return _decode(() => ScheduleOptions.fromJson(body));
+  }
+
+  @override
+  Future<Schedule> detail(int id) async =>
+      _schedule(await _send('GET', '$_base$id/'));
+
+  @override
+  Future<Schedule> create(ScheduleDraft draft) async => _schedule(
+    await _send('POST', _base, jsonBody: draft.toJson(), unsafe: true),
+  );
+
+  @override
+  Future<Schedule> update(int id, ScheduleDraft draft) async => _schedule(
+    await _send('PUT', '$_base$id/', jsonBody: draft.toJson(), unsafe: true),
+  );
+
+  @override
+  Future<void> cancel(int id) async {
+    await _send('DELETE', '$_base$id/', unsafe: true);
+  }
+
+  void close() => _ownedTransport?.close();
+
+  Schedule _schedule(Map<String, dynamic> body) => _decode(() {
+    final row = body['jadwal'];
+    if (row is! Map<String, dynamic>) throw const FormatException();
+    return Schedule.fromJson(row);
+  });
+
+  T _decode<T>(T Function() parse) {
+    try {
+      return parse();
+    } on FormatException {
+      throw const ScheduleException(
+        'Data jadwal dari server tidak dikenali. Perbarui aplikasi lalu coba lagi.',
+      );
+    } on TypeError {
+      throw const ScheduleException(
+        'Data jadwal dari server tidak dikenali. Perbarui aplikasi lalu coba lagi.',
+      );
+    }
+  }
+
+  Future<Map<String, dynamic>> _send(
+    String method,
+    String path, {
+    Map<String, dynamic>? jsonBody,
+    bool unsafe = false,
+  }) async {
+    final response = await _request(
+      method,
+      path,
+      jsonBody: jsonBody,
+      unsafe: unsafe,
+    );
+    if (response.statusCode == 204) return const {};
+    Object? body;
+    try {
+      body = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      body = null;
+    }
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (body is Map<String, dynamic>) return body;
+      throw const ScheduleException(
+        'Respons jadwal dari server tidak dikenali.',
+      );
+    }
+    throw _error(
+      response.statusCode,
+      body is Map<String, dynamic> ? body : null,
+    );
+  }
+
+  static ScheduleException _error(int statusCode, Map<String, dynamic>? body) {
+    final code = body?['code'] is String ? body!['code'] as String : null;
+    final detail = body?['detail'] is String ? body!['detail'] as String : null;
+    final fields = <String, List<String>>{};
+    final errors = body?['errors'];
+    if (errors is Map) {
+      for (final entry in errors.entries) {
+        final messages = entry.value is List
+            ? (entry.value as List).whereType<String>().toList()
+            : <String>[if (entry.value is String) entry.value as String];
+        if (messages.isNotEmpty) fields['${entry.key}'] = messages;
+      }
+    }
+    final message = switch (code) {
+      'authentication_required' =>
+        'Masuk ke akun KelolaKita untuk melihat dan membuat jadwal setoran.',
+      'csrf_failed' => 'Sesi keamanan kedaluwarsa. Muat ulang lalu coba lagi.',
+      'validation_error' =>
+        fields.containsKey('non_field_errors')
+            ? fields['non_field_errors']!.first
+            : 'Periksa kembali isian jadwal.',
+      _ when detail != null && statusCode < 500 => detail,
+      _ when statusCode == 404 => 'Jadwal tidak ditemukan.',
+      _ => 'Server jadwal sedang bermasalah. Coba lagi nanti.',
+    };
+    return ScheduleException(
+      message,
+      code: code,
+      statusCode: statusCode,
+      fieldErrors: fields,
+    );
+  }
+}
