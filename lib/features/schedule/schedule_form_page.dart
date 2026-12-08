@@ -83,7 +83,9 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
         _applyDefaults(options);
       });
     } on ScheduleException catch (error) {
-      if (mounted) setState(() => _loadError = error);
+      if (!mounted) return;
+      if (error.requiresLogin) return closeScheduleFlowForLogin(context);
+      setState(() => _loadError = error);
     }
   }
 
@@ -182,6 +184,7 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
   }
 
   Future<void> _handleSubmitError(ScheduleException error) async {
+    if (error.requiresLogin) return closeScheduleFlowForLogin(context);
     if (error.uncertain) {
       setState(
         () => _formError =
@@ -380,12 +383,11 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
           )
         else ...[
           Text(error.message, style: ScheduleText.bodyM),
-          if (!error.requiresLogin)
-            ScheduleButton(
-              label: 'Coba lagi',
-              intent: ButtonIntent.secondary,
-              onPressed: _loadOptions,
-            ),
+          ScheduleButton(
+            label: 'Coba lagi',
+            intent: ButtonIntent.secondary,
+            onPressed: _loadOptions,
+          ),
         ],
       ],
     );

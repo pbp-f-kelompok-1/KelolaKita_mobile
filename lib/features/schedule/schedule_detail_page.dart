@@ -40,6 +40,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
       if (mounted) setState(() => _schedule = fresh);
     } on ScheduleException catch (error) {
       if (!mounted) return;
+      if (error.requiresLogin) return closeScheduleFlowForLogin(context);
       if (error.statusCode == 404) {
         setState(() {
           _gone = true;
@@ -82,6 +83,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
       Navigator.of(context).pop(true);
     } on ScheduleException catch (error) {
       if (!mounted) return;
+      if (error.requiresLogin) return closeScheduleFlowForLogin(context);
       showScheduleSnack(
         context,
         error.uncertain

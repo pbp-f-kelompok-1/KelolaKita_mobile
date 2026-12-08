@@ -830,6 +830,18 @@ Future<bool> showScheduleConfirmDialog(
 }
 
 /// Pesan singkat bergaya Forest di bawah layar.
+/// Sesi login berakhir di tengah alur jadwal (form/detail).
+///
+/// Kembali ke tab Jadwal, yang kini menampilkan ajakan masuk, dan buang isian
+/// yang belum terkirim seperti form keamanan di modul akun.
+void closeScheduleFlowForLogin(BuildContext context) {
+  showScheduleSnack(
+    context,
+    'Sesi kamu berakhir. Masuk kembali untuk melanjutkan.',
+  );
+  Navigator.of(context).popUntil((route) => route.isFirst);
+}
+
 void showScheduleSnack(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
