@@ -68,6 +68,8 @@ flutter:
   assets:
     - assets/images/education/icons/
     - assets/images/education/fallbacks/
+    - assets/images/home/
+    - assets/images/home/icons/
   fonts:
     - family: Plus Jakarta Sans
       fonts:
