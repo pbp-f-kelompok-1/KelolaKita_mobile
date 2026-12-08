@@ -34,6 +34,12 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
+      - name: Analyze Flutter
+        run: flutter analyze --no-pub
+
+      - name: Flutter tests
+        run: flutter test --no-pub --reporter expanded
+
       - name: Build Android integration candidate
         run: flutter build apk --release --dart-define=API_BASE_URL=https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id
 
