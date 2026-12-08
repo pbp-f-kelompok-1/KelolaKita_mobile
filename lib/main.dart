@@ -105,7 +105,10 @@ class _AppShellState extends State<_AppShell> {
         0 => HomePage(accountController: _account, onSelectTab: _selectTab),
         1 => LocationPage(onOpenProfile: () => _selectTab(5)),
         2 => SubmissionPage(onOpenProfile: () => _selectTab(5)),
-        3 => SchedulePage(onOpenProfile: () => _selectTab(5)),
+        3 => SchedulePage(
+          accountController: _account,
+          onOpenProfile: () => _selectTab(5),
+        ),
         4 => EducationPage(
           accountController: _account,
           onOpenProfile: () => _selectTab(5),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../account/account_controller.dart';
 import '../education/education_theme.dart';
 import 'schedule_api.dart';
 import 'schedule_detail_page.dart';
@@ -11,12 +12,23 @@ import 'widgets/schedule_widgets.dart';
 ///
 /// Menampilkan layar Figma `Flutter/Jadwal/Daftar` dan, lewat
 /// "Riwayat setoran", `Flutter/Jadwal/Riwayat`. Data diambil dari
-/// `/api/v1/jadwal/`; tanpa sesi login, halaman menampilkan ajakan masuk.
+/// `/api/v1/jadwal/` memakai sesi login [accountController]; tamu atau sesi
+/// yang berakhir melihat ajakan masuk tanpa permintaan ke server.
 class SchedulePage extends StatefulWidget {
-  const SchedulePage({super.key, this.repository, this.onOpenProfile});
+  const SchedulePage({
+    super.key,
+    this.repository,
+    this.accountController,
+    this.onOpenProfile,
+  });
 
-  /// Sumber data; bawaan [ScheduleApi] ke `API_BASE_URL`.
+  /// Sumber data; bawaan [ScheduleApi] dengan transport sesi
+  /// [accountController].
   final ScheduleRepository? repository;
+
+  /// Status login bersama dari app shell. Tanpa controller, halaman langsung
+  /// memuat data dan mengandalkan respons server.
+  final AccountController? accountController;
 
   /// Membuka tab Profil (tombol profil di app bar dan ajakan masuk).
   final VoidCallback? onOpenProfile;
@@ -25,22 +37,43 @@ class SchedulePage extends StatefulWidget {
   State<SchedulePage> createState() => _SchedulePageState();
 }
 
+/// Ringkasan status akun yang relevan bagi data jadwal.
+enum _AccessState { pending, guest, expired, allowed }
+
 class _SchedulePageState extends State<SchedulePage> {
   late final ScheduleRepository _repository =
-      widget.repository ?? ScheduleApi();
+      widget.repository ??
+      ScheduleApi(transport: widget.accountController?.api.transport);
   List<Schedule>? _schedules;
   ScheduleException? _error;
   bool _loading = true;
   bool _showHistory = false;
 
+  /// Identitas akun yang memiliki [_schedules]; berubah → data dibuang.
+  String? _owner;
+
+  /// `null` sampai status akun pertama kali dibaca.
+  _AccessState? _access;
+
+  /// Menandai permintaan terbaru agar hasil lama (akun sebelumnya) diabaikan.
+  int _ticket = 0;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    final account = widget.accountController;
+    if (account == null) {
+      _access = _AccessState.allowed;
+      _load();
+    } else {
+      account.addListener(_onAccountChanged);
+      _applyAccount(account);
+    }
   }
 
   @override
   void dispose() {
+    widget.accountController?.removeListener(_onAccountChanged);
     final repository = _repository;
     if (widget.repository == null && repository is ScheduleApi) {
       repository.close();
@@ -48,20 +81,70 @@ class _SchedulePageState extends State<SchedulePage> {
     super.dispose();
   }
 
+  static _AccessState _accessOf(AuthenticationStateView account) =>
+      switch (account.authStatus) {
+        AuthStatus.initial || AuthStatus.restoring => _AccessState.pending,
+        AuthStatus.guest => _AccessState.guest,
+        AuthStatus.expired => _AccessState.expired,
+        // `unavailable`: sesi mungkin masih ada, biarkan server memutuskan.
+        AuthStatus.authenticated ||
+        AuthStatus.unavailable => _AccessState.allowed,
+      };
+
+  void _onAccountChanged() {
+    if (mounted) _applyAccount(widget.accountController!);
+  }
+
+  void _applyAccount(AuthenticationStateView account) {
+    final access = _accessOf(account);
+    final owner = account.profile?.username ?? _owner;
+    final ownerChanged =
+        account.profile != null && account.profile!.username != _owner;
+    if (access == _access && !ownerChanged) return;
+
+    final previous = _access;
+    _access = access;
+    if (access != _AccessState.allowed || ownerChanged) {
+      // Data milik akun lain/sesi lama tidak boleh tetap tampil.
+      _ticket++;
+      _schedules = null;
+      _error = null;
+      _showHistory = false;
+    }
+    switch (access) {
+      case _AccessState.pending:
+        _setStateSafe(() => _loading = true);
+      case _AccessState.guest || _AccessState.expired:
+        _owner = null;
+        _setStateSafe(() => _loading = false);
+      case _AccessState.allowed:
+        _owner = owner;
+        if (ownerChanged || previous != _AccessState.allowed) _load();
+    }
+  }
+
+  void _setStateSafe(VoidCallback update) {
+    if (mounted) setState(update);
+  }
+
+  bool get _canLoad => _access == _AccessState.allowed;
+
   Future<void> _load() async {
-    setState(() {
+    if (!_canLoad) return;
+    final ticket = ++_ticket;
+    _setStateSafe(() {
       _loading = true;
       _error = null;
     });
     try {
       final schedules = await _repository.list();
-      if (!mounted) return;
+      if (!mounted || ticket != _ticket) return;
       setState(() => _schedules = schedules);
     } on ScheduleException catch (error) {
-      if (!mounted) return;
+      if (!mounted || ticket != _ticket) return;
       setState(() => _error = error);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && ticket == _ticket) setState(() => _loading = false);
     }
   }
 
@@ -129,6 +212,9 @@ class _SchedulePageState extends State<SchedulePage> {
   );
 
   List<Widget> _stateContent() {
+    if (_access == _AccessState.guest || _access == _AccessState.expired) {
+      return [_loginPrompt(expired: _access == _AccessState.expired)];
+    }
     if (_loading && _schedules == null) {
       return const [_LoadingCard()];
     }
@@ -136,14 +222,7 @@ class _SchedulePageState extends State<SchedulePage> {
     if (error != null && _schedules == null) {
       return [
         error.requiresLogin
-            ? _MessageCard(
-                title: 'Masuk dulu, yuk.',
-                body: error.message,
-                actionLabel: widget.onOpenProfile == null
-                    ? null
-                    : 'Buka profil',
-                onAction: widget.onOpenProfile,
-              )
+            ? _loginPrompt(message: error.message)
             : _MessageCard(
                 title: 'Jadwal belum termuat',
                 body: error.message,
@@ -154,6 +233,19 @@ class _SchedulePageState extends State<SchedulePage> {
     }
     return const [];
   }
+
+  Widget _loginPrompt({bool expired = false, String? message}) => _MessageCard(
+    title: expired ? 'Sesi kamu berakhir.' : 'Masuk dulu, yuk.',
+    body:
+        message ??
+        (expired
+            ? 'Masuk kembali ke akun KelolaKita untuk melihat dan membuat '
+                  'jadwal setoran.'
+            : 'Masuk ke akun KelolaKita untuk melihat dan membuat jadwal '
+                  'setoran.'),
+    actionLabel: widget.onOpenProfile == null ? null : 'Buka profil',
+    onAction: widget.onOpenProfile,
+  );
 
   List<Widget> _listContent() {
     final state = _stateContent();
