@@ -515,4 +515,121 @@ void main() {
     expect(find.byType(HomeMemberBanner), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Beranda adapts cleanly across 320px scaled, mobile, tablet, desktop, and 1728px fullscreen',
+    (tester) async {
+      const origin = 'https://example.test';
+      final store = _MemorySessionStore();
+      final transport = AccountTransport(
+        baseUrl: origin,
+        store: store,
+        client: MockClient((request) async {
+          if (request.url.path == '/api/v1/accounts/csrf/') {
+            return http.Response(jsonEncode({'csrf_token': 'tok-1'}), 200);
+          }
+          if (request.url.path == '/api/v1/accounts/login/') {
+            return http.Response(
+              jsonEncode({
+                'account': {
+                  'id': 9,
+                  'username': 'devan',
+                  'first_name': 'Devan',
+                  'last_name': 'Pratama',
+                  'email': 'devan@example.com',
+                  'full_name': 'Devan Pratama',
+                  'is_active': true,
+                  'profile': {
+                    'role': 'partner',
+                    'points': 340,
+                    'phone_number': '',
+                    'address': '',
+                    'avatar_url': '',
+                    'updated_at': '2026-12-08T10:00:00+07:00',
+                  },
+                },
+                'csrf_token': 'tok-2',
+              }),
+              200,
+            );
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+      final account = AccountController(AccountApi(transport: transport));
+      addTearDown(account.dispose);
+      await account.login('devan', 'pass12345');
+
+      final api = _createHomeApi();
+      addTearDown(api.close);
+
+      const viewports = [
+        (size: Size(320, 568), scale: 1.25),
+        (size: Size(320, 568), scale: 2.0),
+        (size: Size(390, 844), scale: 1.0),
+        (size: Size(600, 900), scale: 1.0),
+        (size: Size(1024, 768), scale: 1.0),
+        (size: Size(1280, 800), scale: 1.0),
+        (size: Size(1728, 1080), scale: 1.0),
+      ];
+
+      addTearDown(tester.view.reset);
+
+      for (final vp in viewports) {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = vp.size;
+
+        await tester.pumpWidget(
+          _wrap(
+            Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(vp.scale),
+                ),
+                child: HomePage(
+                  key: ValueKey('${vp.size.width}x${vp.size.height}_${vp.scale}'),
+                  api: api,
+                  accountController: account,
+                  mapTileProvider: _MemoryTileProvider(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Initial render failed at ${vp.size} scale ${vp.scale}',
+        );
+
+        await tester.ensureVisible(
+          find.text('Siap mengelola barang dengan lebih terarah?'),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Siap mengelola barang dengan lebih terarah?'),
+          findsOneWidget,
+        );
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'Scrolled render failed at ${vp.size} scale ${vp.scale}',
+        );
+
+        if (vp.size.width >= 1280) {
+          final recyclePos = tester.getTopLeft(find.text('Recycle'));
+          final reusePos = tester.getTopLeft(find.text('Reuse'));
+          final reducePos = tester.getTopLeft(find.text('Reduce'));
+          expect(recyclePos.dy, closeTo(reusePos.dy, 24));
+          expect(reusePos.dy, closeTo(reducePos.dy, 24));
+          expect(reusePos.dx, greaterThan(recyclePos.dx + 200));
+          expect(reducePos.dx, greaterThan(reusePos.dx + 200));
+        }
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump();
+      }
+    },
+  );
 }
