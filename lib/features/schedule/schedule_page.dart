@@ -1,3 +1,5 @@
+import '../account/account_header_button.dart';
+
 import 'package:flutter/material.dart';
 
 /// Halaman modul Penyetoran & Penjemputan.
@@ -5,9 +7,11 @@ import 'package:flutter/material.dart';
 /// Sementara memakai data statis; akan dihubungkan ke API Django
 /// (`/api/schedule/`) pada tahap berikutnya.
 class SchedulePage extends StatelessWidget {
-  const SchedulePage({super.key});
+  const SchedulePage({super.key, this.onOpenProfile});
 
   static const Color _scheduledColor = Color(0xFF6DD47E);
+
+  final VoidCallback? onOpenProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -17,12 +21,19 @@ class SchedulePage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       children: [
-        Text(
-          'Jadwal setor',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colors.onSurface,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Jadwal setor',
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colors.onSurface,
+                ),
+              ),
+            ),
+            AccountHeaderButton(onPressed: onOpenProfile),
+          ],
         ),
         const SizedBox(height: 4),
         Text(

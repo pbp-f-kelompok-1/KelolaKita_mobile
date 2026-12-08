@@ -1,3 +1,5 @@
+import '../../account/account_header_button.dart';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -23,66 +25,12 @@ class HomeHeader extends StatelessWidget {
     final greeting = user == null
         ? 'Kelola barang & sampah terarah'
         : 'Halo, ${user.firstName.trim().isNotEmpty ? user.firstName.trim() : user.username}';
-    final pillLabel = user == null ? 'Masuk akun' : '${user.points} poin';
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-
-    final accountPill = Semantics(
-      button: true,
-      label: user == null ? 'Masuk akun' : 'Profil akun, ${user.points} poin',
-      child: Material(
-        color: EduColors.surface,
-        shape: const StadiumBorder(side: BorderSide(color: EduColors.line)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onOpenProfile,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (user != null)
-                    const Home3dIcon(
-                      assetPath: HomeAssets.sparkIcon,
-                      fallbackIcon: LucideIcons.sparkles,
-                      size: 20,
-                    )
-                  else
-                    const Icon(
-                      LucideIcons.userRound,
-                      size: 16,
-                      color: EduColors.lime,
-                    ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      pillLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: EduColors.lime,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final accountPill = AccountHeaderButton(onPressed: onOpenProfile);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 340;
         final isDesktop = isEduDesktopWidth(constraints.maxWidth);
-        final stackVertically =
-            constraints.maxWidth < 260 ||
-            (textScale > 1.35 && constraints.maxWidth < 480);
-
         final brandBlock = Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -130,13 +78,6 @@ class HomeHeader extends StatelessWidget {
             ),
           ],
         );
-
-        if (stackVertically) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [brandBlock, const SizedBox(height: 10), accountPill],
-          );
-        }
 
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
