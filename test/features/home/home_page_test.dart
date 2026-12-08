@@ -7,10 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kelolakita_mobile/features/account/session_store.dart';
+import 'package:kelolakita_mobile/features/education/article_detail_page.dart';
+import 'package:kelolakita_mobile/features/education/article_list_page.dart';
+import 'package:kelolakita_mobile/features/education/distribution_list_page.dart';
 import 'package:kelolakita_mobile/features/education/education_api.dart';
 import 'package:kelolakita_mobile/features/education/education_theme.dart';
+import 'package:kelolakita_mobile/features/education/event_detail_page.dart';
+import 'package:kelolakita_mobile/features/education/partner_list_page.dart';
 import 'package:kelolakita_mobile/features/home/home_assets.dart';
 import 'package:kelolakita_mobile/features/home/home_page.dart';
+import 'package:kelolakita_mobile/features/home/widgets/home_closing_cta.dart';
+import 'package:kelolakita_mobile/features/home/widgets/home_header.dart';
+import 'package:kelolakita_mobile/features/home/widgets/home_hero_card.dart';
+import 'package:kelolakita_mobile/features/home/widgets/home_highlights_section.dart';
+import 'package:kelolakita_mobile/features/home/widgets/home_quick_actions.dart';
 import 'package:kelolakita_mobile/features/home/widgets/home_shared_widgets.dart';
 
 final Uint8List _test1x1Png = base64Decode(
@@ -204,8 +214,7 @@ void main() {
   testWidgets(
     'HomePage renders hero, 3d asset icons, live impact metrics, 3R paths, and highlights cleanly',
     (tester) async {
-      // Keep helper types referenced before later commits exercise them directly.
-      expect(_MemoryTileProvider(), isA<TileProvider>());
+      // Keep _MemorySessionStore referenced until Commit 35 exercises account reactivity.
       expect(_MemorySessionStore(), isA<SessionStore>());
 
       final api = _createHomeApi();
@@ -290,6 +299,124 @@ void main() {
     expect(find.text('52'), findsOneWidget);
     expect(find.text('51'), findsOneWidget);
     expect(find.text('49'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('HomePage triggers cross-tab navigation callbacks for quick actions and CTAs', (
+    tester,
+  ) async {
+    final api = _createHomeApi();
+    addTearDown(api.close);
+    final tappedTabs = <int>[];
+
+    await tester.pumpWidget(
+      _wrap(HomePage(api: api, onSelectTab: tappedTabs.add)),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> tapAndCheck(Finder finder, int expectedTab) async {
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+      expect(tappedTabs.last, expectedTab);
+    }
+
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeQuickActions),
+        matching: find.text('Ajukan barang'),
+      ),
+      HomeTabIndex.ajukan,
+    );
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeQuickActions),
+        matching: find.text('Titik setoran'),
+      ),
+      HomeTabIndex.lokasi,
+    );
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeQuickActions),
+        matching: find.text('Jadwal setor'),
+      ),
+      HomeTabIndex.jadwal,
+    );
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeQuickActions),
+        matching: find.text('Edukasi 3R'),
+      ),
+      HomeTabIndex.edukasi,
+    );
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeHeader),
+        matching: find.text('Masuk akun'),
+      ),
+      HomeTabIndex.profil,
+    );
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeHeroCard),
+        matching: find.text('Mulai pengajuan'),
+      ),
+      HomeTabIndex.ajukan,
+    );
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeHeroCard),
+        matching: find.text('Lihat titik setoran'),
+      ),
+      HomeTabIndex.lokasi,
+    );
+    await tapAndCheck(
+      find.descendant(
+        of: find.byType(HomeClosingCta),
+        matching: find.text('Atur jadwal setor'),
+      ),
+      HomeTabIndex.jadwal,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('HomePage opens Education detail and list routes from highlights and stats', (
+    tester,
+  ) async {
+    final api = _createHomeApi();
+    addTearDown(api.close);
+
+    await tester.pumpWidget(
+      _wrap(HomePage(api: api, mapTileProvider: _MemoryTileProvider())),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> openAndReturn(Finder trigger, Type expectedPage) async {
+      await tester.ensureVisible(trigger);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      expect(find.byType(expectedPage), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+
+    await openAndReturn(
+      find.descendant(
+        of: find.byType(HomeHighlightsSection),
+        matching: find.text('Panduan Memilah Plastik'),
+      ),
+      ArticleDetailPage,
+    );
+    await openAndReturn(
+      find.descendant(
+        of: find.byType(HomeHighlightsSection),
+        matching: find.text('Workshop Memilah Sampah'),
+      ),
+      EventDetailPage,
+    );
+    await openAndReturn(find.text('Barang tersalurkan'), DistributionListPage);
+    await openAndReturn(find.text('Mitra aktif'), PartnerListPage);
+    await openAndReturn(find.text('Panduan terbit'), ArticleListPage);
     expect(tester.takeException(), isNull);
   });
 }
