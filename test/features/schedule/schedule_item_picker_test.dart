@@ -43,7 +43,7 @@ void main() {
 
     expect(find.text('Pilih barang'), findsOneWidget);
     expect(
-      find.text('Langkah 1 dari 2 · Barang yang disetor.'),
+      find.bySemanticsLabel('Langkah 1 dari 2: Barang'),
       findsOneWidget,
     );
     expect(find.text('Buat jadwal'), findsNothing);
@@ -65,7 +65,7 @@ void main() {
 
     expect(find.text('Buat jadwal'), findsOneWidget);
     expect(
-      find.text('Langkah 2 dari 2 · Lokasi dan waktu setoran.'),
+      find.bySemanticsLabel('Langkah 2 dari 2: Jadwal'),
       findsOneWidget,
     );
     expect(find.text('Barang yang disetor (1)'), findsOneWidget);

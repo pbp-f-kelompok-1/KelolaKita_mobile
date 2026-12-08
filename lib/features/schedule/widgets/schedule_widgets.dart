@@ -530,6 +530,140 @@ class _SpinnerState extends State<_Spinner>
   );
 }
 
+enum _StepState { done, active, upcoming }
+
+/// Indikator tahap pada alur buat/ubah jadwal.
+///
+/// Tiap langkah berupa bar dengan nomor dan nama. Bar langkah aktif terisi
+/// lewat animasi saat layar dibuka, jadi perpindahan tahap terasa seperti
+/// slider yang bergeser maju.
+class ScheduleStepIndicator extends StatelessWidget {
+  const ScheduleStepIndicator({
+    super.key,
+    required this.steps,
+    required this.current,
+  });
+
+  final List<String> steps;
+
+  /// Indeks langkah aktif, mulai dari 0.
+  final int current;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: 'Langkah ${current + 1} dari ${steps.length}: ${steps[current]}',
+    child: ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var index = 0; index < steps.length; index++) ...[
+              if (index > 0) const SizedBox(width: 8),
+              Expanded(
+                child: _StepSegment(
+                  number: index + 1,
+                  label: steps[index],
+                  state: index < current
+                      ? _StepState.done
+                      : index == current
+                      ? _StepState.active
+                      : _StepState.upcoming,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StepSegment extends StatelessWidget {
+  const _StepSegment({
+    required this.number,
+    required this.label,
+    required this.state,
+  });
+
+  final int number;
+  final String label;
+  final _StepState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = state == _StepState.upcoming ? 0.0 : 1.0;
+    final accent = switch (state) {
+      _StepState.done => EduColors.success,
+      _StepState.active => EduColors.lime,
+      _StepState.upcoming => EduColors.raised,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(EduRadii.pill),
+          child: Container(
+            height: 6,
+            color: EduColors.raised,
+            alignment: Alignment.centerLeft,
+            child: TweenAnimationBuilder<double>(
+              // Hanya langkah aktif yang bergeser dari kosong ke penuh.
+              tween: Tween(
+                begin: state == _StepState.active ? 0 : fill,
+                end: fill,
+              ),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutCubic,
+              builder: (_, value, _) => FractionallySizedBox(
+                widthFactor: value,
+                heightFactor: 1,
+                child: ColoredBox(color: accent),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Container(
+              width: 20,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: accent),
+              child: state == _StepState.done
+                  ? const Icon(Icons.check, size: 13, color: EduColors.onAccent)
+                  : Text(
+                      '$number',
+                      style: ScheduleText.caption.copyWith(
+                        fontSize: 11,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                        color: state == _StepState.active
+                            ? EduColors.onAccent
+                            : EduColors.muted,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: state == _StepState.active
+                    ? ScheduleText.labelM
+                    : ScheduleText.caption,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Area aksi utama yang menempel di bawah layar form/detail.
 class ScheduleStickyAction extends StatelessWidget {
   const ScheduleStickyAction({super.key, required this.child});

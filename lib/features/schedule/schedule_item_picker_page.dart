@@ -10,6 +10,9 @@ import 'widgets/schedule_widgets.dart';
 /// agar alur bisa ditutup sekaligus tanpa menyentuh layar di bawahnya.
 const scheduleFlowRouteName = 'schedule-flow';
 
+/// Nama tahap pada [ScheduleStepIndicator] alur buat/ubah jadwal.
+const scheduleFlowSteps = ['Barang', 'Jadwal'];
+
 /// Membuka alur buat jadwal, atau ubah [editing], mulai dari pilih barang.
 ///
 /// Mengembalikan [Schedule] hasil simpan, atau `null` bila dibatalkan.
@@ -121,9 +124,10 @@ class _ScheduleItemPickerPageState extends State<ScheduleItemPickerPage> {
           children: [
             ScheduleAppBar(
               title: widget.editing == null ? 'Pilih barang' : 'Ubah barang',
-              subtitle: 'Langkah 1 dari 2 · Barang yang disetor.',
+              subtitle: 'Barang mana yang mau disetor?',
               onBack: () => Navigator.of(context).maybePop(),
             ),
+            const ScheduleStepIndicator(steps: scheduleFlowSteps, current: 0),
             Expanded(
               child: ScheduleScrollBody(
                 onRefresh: _load,

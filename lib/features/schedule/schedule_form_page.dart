@@ -345,9 +345,10 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
           children: [
             ScheduleAppBar(
               title: _isEditing ? 'Ubah jadwal' : 'Buat jadwal',
-              subtitle: 'Langkah 2 dari 2 · Lokasi dan waktu setoran.',
+              subtitle: 'Pilih lokasi dan waktu setoran.',
               onBack: () => Navigator.of(context).maybePop(),
             ),
+            const ScheduleStepIndicator(steps: scheduleFlowSteps, current: 1),
             Expanded(
               child: options == null
                   ? _buildLoadState()
