@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-import '../account/account_client.dart'
-    if (dart.library.js_interop) '../account/account_client_web.dart';
+import '../account/account_profile.dart';
+import '../account/account_transport.dart';
 import 'schedule_models.dart';
 
 /// Kegagalan dari API jadwal, dengan pesan yang siap ditampilkan.
@@ -48,9 +47,9 @@ abstract interface class ScheduleRepository {
 
 /// Satu permintaan same-origin ke Django.
 ///
-/// Bentuknya sengaja sama dengan `AccountTransport.request`, sehingga saat
-/// autentikasi diintegrasikan cukup diganti dengan adapter ke transport sesi
-/// bersama, tanpa mengubah [ScheduleApi] maupun halaman.
+/// Bentuknya mengikuti `AccountTransport.request`, sehingga [ScheduleApi]
+/// bisa memakai transport sesi bersama milik app shell, dan pengujian cukup
+/// memberi fungsi palsu.
 typedef ScheduleRequest = Future<http.Response> Function(
   String method,
   String sameOriginPath, {
@@ -58,124 +57,59 @@ typedef ScheduleRequest = Future<http.Response> Function(
   bool unsafe,
 });
 
-/// Transport sederhana tanpa login: mengirim JSON, mengambil token CSRF untuk
-/// permintaan tulis, dan meneruskan cookie `csrftoken`/`sessionid` di memori
-/// (native). Di Flutter Web cookie dikelola browser lewat `withCredentials`.
-class ScheduleHttpTransport {
-  ScheduleHttpTransport({
-    String baseUrl = const String.fromEnvironment('API_BASE_URL'),
-    http.Client? client,
-  }) : _base = Uri.tryParse(baseUrl.trim()),
-       _client = client ?? createAccountClient(),
-       _ownsClient = client == null;
-
-  final Uri? _base;
-  final http.Client _client;
-  final bool _ownsClient;
-  final Map<String, String> _cookies = {};
-  String? _csrfToken;
-
-  Uri get _origin {
-    final base = _base;
-    if (base == null ||
-        !base.hasAuthority ||
-        !const {'http', 'https'}.contains(base.scheme)) {
-      throw const ScheduleException(
-        'API_BASE_URL belum diatur. Jalankan aplikasi dengan URL Django.',
-      );
-    }
-    return base;
-  }
-
-  Future<http.Response> call(
-    String method,
-    String sameOriginPath, {
-    Map<String, dynamic>? jsonBody,
-    bool unsafe = false,
-  }) async {
-    if (unsafe && _csrfToken == null) await _loadCsrf();
-    final uri = _origin.resolve(sameOriginPath);
-    final request = http.Request(method, uri)..followRedirects = false;
-    request.headers['Accept'] = 'application/json';
-    if (!kIsWeb) {
-      request.headers['Referer'] = uri.toString();
-      if (_cookies.isNotEmpty) {
-        request.headers['Cookie'] = _cookies.entries
-            .map((entry) => '${entry.key}=${entry.value}')
-            .join('; ');
-      }
-    }
-    if (unsafe) request.headers['X-CSRFToken'] = _csrfToken ?? '';
-    if (jsonBody != null) {
-      request.headers['Content-Type'] = 'application/json';
-      request.body = jsonEncode(jsonBody);
-    }
-    try {
-      final streamed = await _client
-          .send(request)
-          .timeout(const Duration(seconds: 15));
-      final response = await http.Response.fromStream(streamed)
-          .timeout(const Duration(seconds: 15));
-      _rememberCookies(response.headers['set-cookie']);
-      return response;
-    } on TimeoutException {
-      throw ScheduleException(
-        'Koneksi terlalu lama. Periksa jaringan lalu coba lagi.',
-        uncertain: unsafe,
-      );
-    } on http.ClientException {
-      throw ScheduleException(
-        'Tidak dapat terhubung ke server KelolaKita. Periksa jaringan.',
-        uncertain: unsafe,
-      );
-    }
-  }
-
-  Future<void> _loadCsrf() async {
-    final response = await call('GET', '/api/v1/accounts/csrf/');
-    try {
-      final body = jsonDecode(utf8.decode(response.bodyBytes));
-      final token = body is Map ? body['csrf_token'] : null;
-      if (response.statusCode != 200 || token is! String || token.isEmpty) {
-        throw const FormatException();
-      }
-      _csrfToken = token;
-    } on FormatException {
-      throw const ScheduleException(
-        'Token keamanan belum tersedia. Coba lagi.',
-      );
-    }
-  }
-
-  void _rememberCookies(String? header) {
-    if (kIsWeb || header == null) return;
-    for (final cookie in header.split(RegExp(r',(?=\s*[\w-]+=)'))) {
-      final pair = cookie.split(';').first.trim();
-      final index = pair.indexOf('=');
-      if (index < 1) continue;
-      final name = pair.substring(0, index);
-      if (name == 'csrftoken' || name == 'sessionid') {
-        _cookies[name] = pair.substring(index + 1);
-      }
-    }
-  }
-
-  void close() {
-    if (_ownsClient) _client.close();
-  }
-}
-
 /// Klien REST untuk `/api/v1/jadwal/`.
+///
+/// Semua rute jadwal butuh sesi pengguna biasa, jadi permintaan dikirim lewat
+/// [AccountTransport] yang sama dengan modul akun: cookie sesi, token CSRF,
+/// dan notifikasi sesi berakhir ikut dikelola di satu tempat.
 class ScheduleApi implements ScheduleRepository {
-  ScheduleApi({ScheduleRequest? request, ScheduleHttpTransport? transport})
-    : _transport = request == null
-          ? (transport ?? ScheduleHttpTransport())
+  /// Pakai [transport] milik `AccountController` (tidak ditutup oleh kelas
+  /// ini). Tanpa [transport] maupun [request], dibuat transport sendiri.
+  ScheduleApi({ScheduleRequest? request, AccountTransport? transport})
+    : _ownedTransport = request == null && transport == null
+          ? AccountTransport()
           : null {
-    _request = request ?? _transport!.call;
+    _request = request ?? sessionRequest(transport ?? _ownedTransport!);
   }
 
-  final ScheduleHttpTransport? _transport;
+  final AccountTransport? _ownedTransport;
   late final ScheduleRequest _request;
+
+  /// Adapter dari [AccountTransport] ke [ScheduleRequest].
+  ///
+  /// `requiresSession` selalu aktif sehingga respons
+  /// `authentication_required` langsung mengabari `AccountController`.
+  /// Kegagalan transport diterjemahkan ke [ScheduleException].
+  static ScheduleRequest sessionRequest(AccountTransport transport) =>
+      (method, sameOriginPath, {jsonBody, unsafe = false}) async {
+        try {
+          return await transport.request(
+            method,
+            sameOriginPath,
+            jsonBody: jsonBody,
+            unsafe: unsafe,
+            requiresSession: true,
+          );
+        } on AccountException catch (error) {
+          throw _fromAccount(error);
+        }
+      };
+
+  static ScheduleException _fromAccount(AccountException error) =>
+      switch (error.code) {
+        // Transport akun menganggap 404 sebagai rute yang belum tersedia.
+        'api_version_mismatch' => const ScheduleException(
+          'Jadwal tidak ditemukan di server. Muat ulang lalu coba lagi.',
+          code: 'not_found',
+          statusCode: 404,
+        ),
+        _ => ScheduleException(
+          error.message,
+          code: error.code,
+          statusCode: error.statusCode,
+          uncertain: error.uncertain,
+        ),
+      };
 
   static const _base = '/api/v1/jadwal/';
 
@@ -222,7 +156,7 @@ class ScheduleApi implements ScheduleRepository {
     await _send('DELETE', '$_base$id/', unsafe: true);
   }
 
-  void close() => _transport?.close();
+  void close() => _ownedTransport?.close();
 
   Schedule _schedule(Map<String, dynamic> body) => _decode(() {
     final row = body['jadwal'];

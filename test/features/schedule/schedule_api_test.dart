@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kelolakita_mobile/features/account/account_transport.dart';
+import 'package:kelolakita_mobile/features/account/session_store.dart';
 import 'package:kelolakita_mobile/features/schedule/schedule_api.dart';
 import 'package:kelolakita_mobile/features/schedule/schedule_models.dart';
 
@@ -21,6 +23,19 @@ http.Response _json(Object body, [int status = 200]) => http.Response.bytes(
   status,
   headers: {'content-type': 'application/json'},
 );
+
+class _MemorySessionStore implements SessionStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
 
 void main() {
   late List<_Call> calls;
@@ -180,11 +195,12 @@ void main() {
   });
 
   test(
-    'transport mengambil CSRF sebelum menulis dan meneruskan cookie',
+    'transport sesi bersama mengambil CSRF sebelum menulis',
     () async {
       final requests = <http.BaseRequest>[];
-      final transport = ScheduleHttpTransport(
+      final transport = AccountTransport(
         baseUrl: 'http://127.0.0.1:8765',
+        store: _MemorySessionStore(),
         client: MockClient((request) async {
           requests.add(request);
           if (request.url.path == '/api/v1/accounts/csrf/') {
@@ -224,8 +240,9 @@ void main() {
   );
 
   test('transport tanpa API_BASE_URL memberi pesan yang jelas', () async {
-    final transport = ScheduleHttpTransport(
+    final transport = AccountTransport(
       baseUrl: '',
+      store: _MemorySessionStore(),
       client: MockClient((_) async => http.Response('', 500)),
     );
     await expectLater(
