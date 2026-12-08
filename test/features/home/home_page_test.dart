@@ -353,7 +353,7 @@ void main() {
     await tapAndCheck(
       find.descendant(
         of: find.byType(HomeHeader),
-        matching: find.text('Masuk akun'),
+        matching: find.byTooltip('Profil'),
       ),
       HomeTabIndex.profil,
     );
@@ -484,7 +484,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Masuk akun'), findsOneWidget);
+    expect(find.byTooltip('Profil'), findsOneWidget);
     expect(find.byType(HomeMemberBanner), findsNothing);
 
     final loggedIn = await account.login('devan', 'pass12345');
@@ -496,7 +496,7 @@ void main() {
     expect(find.byType(HomeMemberBanner), findsOneWidget);
     expect(find.text('Pengelola'), findsOneWidget);
     expect(find.text('Devan Pratama'), findsOneWidget);
-    expect(find.text('120 poin'), findsNWidgets(2));
+    expect(find.text('120 poin'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Cek jadwal'));
     await tester.tap(find.text('Cek jadwal'));
@@ -511,7 +511,7 @@ void main() {
     await account.logout();
     await tester.pumpAndSettle();
 
-    expect(find.text('Masuk akun'), findsOneWidget);
+    expect(find.byTooltip('Profil'), findsOneWidget);
     expect(find.byType(HomeMemberBanner), findsNothing);
     expect(tester.takeException(), isNull);
   });

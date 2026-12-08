@@ -1,3 +1,5 @@
+import '../account/account_header_button.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -9,7 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'location_form_page.dart';
 
 class LocationPage extends StatefulWidget {
-  const LocationPage({super.key});
+  const LocationPage({super.key, this.onOpenProfile});
+
+  final VoidCallback? onOpenProfile;
 
   @override
   State<LocationPage> createState() => _LocationPageState();
@@ -339,7 +343,13 @@ class _LocationPageState extends State<LocationPage> {
     final center = _currentPosition ?? const LatLng(-6.2088, 106.8456);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Titik setoran')),
+      appBar: AppBar(
+        title: const Text('Titik setoran'),
+        actions: [
+          AccountHeaderButton(onPressed: widget.onOpenProfile),
+          const SizedBox(width: 20),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAddForm,
         icon: const Icon(Icons.add_location_alt_outlined),

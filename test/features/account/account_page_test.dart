@@ -89,8 +89,9 @@ void main() {
     final controller = AccountController(api);
     addTearDown(controller.dispose);
     await tester.pumpWidget(KelolaKitaApp(accountController: controller));
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
     expect(find.text('Memuat akunmu...'), findsOneWidget);
     api.pendingRestore!.completeError(const AccountException('Offline'));
     await tester.pumpAndSettle();
@@ -122,7 +123,7 @@ void main() {
     final controller = AccountController(api);
     await tester.pumpWidget(KelolaKitaApp(accountController: controller));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
     addTearDown(controller.dispose);
     return controller;
@@ -152,7 +153,7 @@ void main() {
       expect(find.text('17 poin dampak'), findsOneWidget);
       expect(api.password, ' secret pass ');
       expect(api.rememberMe, isFalse);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(BackButton), findsOneWidget);
     },
   );
 
@@ -471,8 +472,11 @@ void main() {
       expect(destination, findsOneWidget);
     }
 
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
     await select('Beranda', find.text('KelolaKita'));
-    await select('Lokasi', find.byType(LocationPage));
+    await select('Peta', find.byType(LocationPage));
     await select('Ajukan', find.byType(SubmissionPage));
     await select('Jadwal', find.byType(SchedulePage));
     final education = find.text('Edukasi & komunitas');
@@ -481,12 +485,18 @@ void main() {
     expect(await account.login('rayna', 'synthetic password'), isTrue);
     await tester.pumpAndSettle();
     expect(education, findsOneWidget);
-    await select('Profil', find.text('Rayna Kayla'));
-    await select('Edukasi', education);
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rayna Kayla'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(education, findsOneWidget);
     expect(await account.logout(), isTrue);
     await tester.pumpAndSettle();
     expect(education, findsOneWidget);
-    await select('Profil', find.text('Akun kamu'));
+    await tester.tap(find.byTooltip('Profil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Akun kamu'), findsOneWidget);
     expect(find.text('Rayna Kayla'), findsNothing);
     expect(api.restoreCalls, 1);
     expect(tester.takeException(), isNull);
