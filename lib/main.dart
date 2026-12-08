@@ -100,10 +100,17 @@ class _AppShellState extends State<_AppShell> {
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: switch (selected) {
-        0 => HomePage(accountController: _account, onSelectTab: _selectTab, onOpenProfile: _openProfile),
+        0 => HomePage(
+          accountController: _account,
+          onSelectTab: _selectTab,
+          onOpenProfile: _openProfile,
+        ),
         1 => LocationPage(onOpenProfile: _openProfile),
         2 => SubmissionPage(onOpenProfile: _openProfile),
-        3 => SchedulePage(onOpenProfile: _openProfile),
+        3 => SchedulePage(
+          accountController: _account,
+          onOpenProfile: _openProfile,
+        ),
         4 => EducationPage(
           accountController: _account,
           onOpenProfile: _openProfile,
