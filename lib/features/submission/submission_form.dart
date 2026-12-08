@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'submission_confirm.dart';
+
 class SubmissionForm extends StatefulWidget {
   const SubmissionForm({super.key});
 
@@ -294,7 +296,18 @@ class _SubmissionFormState extends State<SubmissionForm> {
                 height: 56,
                 child: FilledButton(
                   onPressed: () {
-                    if (_formKey.currentState?.validate() ?? false) {}
+                    if (_formKey.currentState?.validate() ?? false) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => SubmissionConfirm(
+                            itemName: _nameController.text,
+                            category: _selectedCategory ?? 'Perabot rumah tangga',
+                            condition: _selectedCondition ?? 'Layak pakai',
+                            description: _descriptionController.text,
+                          ),
+                        ),
+                      );
+                    }
                   },
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.primary,
