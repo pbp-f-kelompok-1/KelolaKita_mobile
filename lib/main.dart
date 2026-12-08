@@ -4,6 +4,7 @@ import 'features/account/account_api.dart';
 import 'features/account/account_controller.dart';
 import 'features/account/account_page.dart';
 import 'features/education/education_page.dart';
+import 'features/home/home_page.dart';
 import 'features/location/location_page.dart';
 import 'features/schedule/schedule_page.dart';
 import 'features/submission/submission_page.dart';
@@ -86,7 +87,10 @@ class _AppShellState extends State<_AppShell> {
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: switch (selected) {
-        0 => const Center(child: Text('KelolaKita')),
+        0 => HomePage(
+          accountController: _account,
+          onSelectTab: (index) => setState(() => selected = index),
+        ),
         1 => const LocationPage(),
         2 => const SubmissionPage(),
         3 => const SchedulePage(),
