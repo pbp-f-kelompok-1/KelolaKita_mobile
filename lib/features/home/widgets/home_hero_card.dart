@@ -21,6 +21,7 @@ class HomeHeroCard extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 900;
+        final isUltraWide = constraints.maxWidth >= 1400;
         final isCompact = constraints.maxWidth < 400;
 
         final actions = Wrap(
@@ -49,7 +50,7 @@ class HomeHeroCard extends StatelessWidget {
         final copy = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const EduStatusBadge(label: 'Pilah · Salurkan · Daur ulang'),
+            const EduStatusBadge(label: 'Daur ulang, guna ulang, kurangi'),
             SizedBox(height: isWide ? 18 : 16),
             Text(
               'Kelola barang dan sampah lebih terarah',
@@ -92,19 +93,30 @@ class HomeHeroCard extends StatelessWidget {
           ),
           child: isWide
               ? Padding(
-                  padding: const EdgeInsets.all(28),
+                  padding: EdgeInsets.all(isUltraWide ? 34 : 28),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(flex: 3, child: copy),
-                      const SizedBox(width: 28),
+                      SizedBox(width: isUltraWide ? 36 : 28),
                       Expanded(
                         flex: 2,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(EduRadii.inner),
-                          child: AspectRatio(
-                            aspectRatio: 4 / 3,
-                            child: artwork,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: isUltraWide ? 520 : 440,
+                              maxHeight: isUltraWide ? 300 : 270,
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                EduRadii.inner,
+                              ),
+                              child: AspectRatio(
+                                aspectRatio: isUltraWide ? 16 / 10 : 4 / 3,
+                                child: artwork,
+                              ),
+                            ),
                           ),
                         ),
                       ),

@@ -142,8 +142,9 @@ class _HomePageState extends State<HomePage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isDesktop = isEduDesktopWidth(constraints.maxWidth);
-          final sectionGap = isDesktop ? 28.0 : 22.0;
-          final heroGap = isDesktop ? 22.0 : 18.0;
+          final isUltraWide = constraints.maxWidth >= kEduUltraWideBreakpoint;
+          final sectionGap = isUltraWide ? 32.0 : isDesktop ? 28.0 : 22.0;
+          final heroGap = isDesktop ? 24.0 : 18.0;
 
           return SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),

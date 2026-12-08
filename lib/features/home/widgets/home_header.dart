@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../account/account_profile.dart';
 import '../../education/education_theme.dart';
+import '../../education/widgets/education_widgets.dart';
 import '../home_assets.dart';
 import 'home_shared_widgets.dart';
 
@@ -82,6 +83,7 @@ class HomeHeader extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 340;
+        final isDesktop = isEduDesktopWidth(constraints.maxWidth);
         final stackVertically =
             constraints.maxWidth < 260 ||
             (textScale > 1.35 && constraints.maxWidth < 480);
@@ -92,7 +94,7 @@ class HomeHeader extends StatelessWidget {
             Home3dIcon(
               assetPath: HomeAssets.brandLeafIcon,
               fallbackIcon: LucideIcons.leaf,
-              size: isCompact ? 34 : 40,
+              size: isDesktop ? 44 : isCompact ? 34 : 40,
             ),
             SizedBox(width: isCompact ? 10 : 12),
             Expanded(
@@ -104,7 +106,7 @@ class HomeHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: isCompact ? 19 : 21,
+                      fontSize: isDesktop ? 23 : isCompact ? 19 : 21,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.4,
                       color: EduColors.text,
@@ -115,8 +117,8 @@ class HomeHeader extends StatelessWidget {
                     greeting,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
+                    style: TextStyle(
+                      fontSize: isDesktop ? 13 : 12.5,
                       color: EduColors.muted,
                     ),
                   ),
