@@ -566,7 +566,7 @@ class _ManageTabView<T> extends StatelessWidget {
                   ),
                   sliver: buildEduResponsiveSliver<T>(
                     items: state.items,
-                    maxWidth: constraints.maxWidth,
+                    maxWidth: constraints.maxWidth - pad.horizontal,
                     itemBuilder: itemBuilder,
                   ),
                 ),
@@ -631,6 +631,7 @@ class _ManageItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final thumbSize = MediaQuery.sizeOf(context).width < 360 ? 64.0 : 76.0;
     return Card(
       color: EduColors.surface,
       shape: RoundedRectangleBorder(
@@ -648,8 +649,8 @@ class _ManageItemCard extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: SizedBox(
-                    width: 76,
-                    height: 76,
+                    width: thumbSize,
+                    height: thumbSize,
                     child: EduNetworkImage(
                       url: imageUrl,
                       fallbackAsset: fallbackAsset,
@@ -743,7 +744,7 @@ class _ManageItemCard extends StatelessWidget {
                     style: TextButton.styleFrom(
                       foregroundColor: EduColors.lime,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      minimumSize: const Size(48, 38),
+                      minimumSize: const Size(48, 44),
                     ),
                   ),
                   if (onDelete != null)
@@ -754,7 +755,7 @@ class _ManageItemCard extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: EduColors.danger,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        minimumSize: const Size(48, 38),
+                        minimumSize: const Size(48, 44),
                       ),
                     ),
                 ],

@@ -52,7 +52,11 @@ EdgeInsets eduResponsivePadding(
   double bottom = 28,
   double maxWidth = kEduMaxWideWidth,
 }) {
-  final baseSide = isEduTabletWidth(viewportWidth) ? 28.0 : 20.0;
+  final baseSide = viewportWidth < 360
+      ? 16.0
+      : isEduTabletWidth(viewportWidth)
+      ? 28.0
+      : 20.0;
   final extra = (viewportWidth - maxWidth) / 2;
   final side = extra > baseSide ? extra : baseSide;
   return EdgeInsets.fromLTRB(side, top, side, bottom);
@@ -364,11 +368,13 @@ class EduStatCard extends StatelessWidget {
     required this.value,
     required this.label,
     this.onTap,
+    this.compact = false,
   });
 
   final String value;
   final String label;
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -383,15 +389,20 @@ class EduStatCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(compact ? 12 : 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: EduColors.lime,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: EduColors.lime,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),

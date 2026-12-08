@@ -176,12 +176,16 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
             DropdownButtonFormField<String>(
               key: ValueKey(_category),
               initialValue: _category,
+              isExpanded: true,
               dropdownColor: EduColors.surface,
               style: const TextStyle(color: EduColors.text),
               decoration: eduInputDecoration('Kategori'),
               items: [
                 for (final item in kArticleCategories)
-                  DropdownMenuItem(value: item.value, child: Text(item.label)),
+                  DropdownMenuItem(
+                    value: item.value,
+                    child: Text(item.label, overflow: TextOverflow.ellipsis),
+                  ),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _category = value);

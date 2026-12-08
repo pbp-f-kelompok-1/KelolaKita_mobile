@@ -280,12 +280,16 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
             DropdownButtonFormField<String>(
               key: ValueKey(_status),
               initialValue: _status,
+              isExpanded: true,
               dropdownColor: EduColors.surface,
               style: const TextStyle(color: EduColors.text),
               decoration: eduInputDecoration('Status'),
               items: [
                 for (final item in kDistributionStatuses)
-                  DropdownMenuItem(value: item.value, child: Text(item.label)),
+                  DropdownMenuItem(
+                    value: item.value,
+                    child: Text(item.label, overflow: TextOverflow.ellipsis),
+                  ),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _status = value);

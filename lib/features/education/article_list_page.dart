@@ -276,7 +276,7 @@ class _ArticleListPageState extends State<ArticleListPage> {
                     ),
                     sliver: buildEduResponsiveSliver<EducationArticle>(
                       items: _articles,
-                      maxWidth: constraints.maxWidth,
+                      maxWidth: constraints.maxWidth - pad.horizontal,
                       itemBuilder: (article) => _ArticleCatalogCard(
                         article: article,
                         onTap: () {
