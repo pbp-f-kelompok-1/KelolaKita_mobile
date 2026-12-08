@@ -18,8 +18,7 @@ class _SubmissionFormState extends State<SubmissionForm> {
   String? _selectedCondition;
 
   static const _categories = [
-    'Perabot',
-    'Buku',
+    'Furnitur rumah',
     'Elektronik',
     'Pakaian',
     'Lainnya',
@@ -27,7 +26,8 @@ class _SubmissionFormState extends State<SubmissionForm> {
   static const _conditions = [
     'Sangat baik',
     'Layak pakai',
-    'Perlu perbaikan ringan',
+    'Perlu perbaikan',
+    'Rusak',
   ];
 
   static const Color _fieldFillColor = Color(0xFF1A251F);
@@ -133,11 +133,16 @@ class _SubmissionFormState extends State<SubmissionForm> {
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _nameController,
+                      maxLength: 255,
                       style: TextStyle(color: colors.onSurface, fontSize: 14),
                       decoration: _inputDecoration(
                         context,
                         'Contoh: meja belajar kayu',
-                      ),
+                      ).copyWith(counterText: ''),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Nama barang tidak boleh kosong.'
+                          : null,
                     ),
                     const SizedBox(height: 20),
                     Row(
@@ -150,7 +155,7 @@ class _SubmissionFormState extends State<SubmissionForm> {
                               const _FieldLabel(text: 'Kategori'),
                               const SizedBox(height: 8),
                               DropdownButtonFormField<String>(
-                                value: _selectedCategory,
+                                initialValue: _selectedCategory,
                                 isExpanded: true,
                                 dropdownColor: _fieldFillColor,
                                 icon: Icon(
@@ -165,6 +170,9 @@ class _SubmissionFormState extends State<SubmissionForm> {
                                   context,
                                   'Pilih kategori',
                                 ),
+                                validator: (value) => value == null
+                                    ? 'Pilih kategori barang.'
+                                    : null,
                                 items: _categories
                                     .map(
                                       (c) => DropdownMenuItem(
@@ -187,7 +195,7 @@ class _SubmissionFormState extends State<SubmissionForm> {
                               const _FieldLabel(text: 'Kondisi'),
                               const SizedBox(height: 8),
                               DropdownButtonFormField<String>(
-                                value: _selectedCondition,
+                                initialValue: _selectedCondition,
                                 isExpanded: true,
                                 dropdownColor: _fieldFillColor,
                                 icon: Icon(
@@ -202,6 +210,9 @@ class _SubmissionFormState extends State<SubmissionForm> {
                                   context,
                                   'Pilih kondisi',
                                 ),
+                                validator: (value) => value == null
+                                    ? 'Pilih kondisi barang.'
+                                    : null,
                                 items: _conditions
                                     .map(
                                       (c) => DropdownMenuItem(
@@ -274,7 +285,7 @@ class _SubmissionFormState extends State<SubmissionForm> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    const _FieldLabel(text: 'Deskripsi'),
+                    const _FieldLabel(text: 'Catatan tambahan'),
                     const SizedBox(height: 8),
                     TextFormField(
                       controller: _descriptionController,
@@ -300,9 +311,9 @@ class _SubmissionFormState extends State<SubmissionForm> {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => SubmissionConfirm(
-                            itemName: _nameController.text,
-                            category: _selectedCategory ?? 'Perabot rumah tangga',
-                            condition: _selectedCondition ?? 'Layak pakai',
+                            itemName: _nameController.text.trim(),
+                            category: _selectedCategory!,
+                            condition: _selectedCondition!,
                             description: _descriptionController.text,
                           ),
                         ),
@@ -316,10 +327,7 @@ class _SubmissionFormState extends State<SubmissionForm> {
                   ),
                   child: const Text(
                     'Lanjutkan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                 ),
               ),
@@ -341,9 +349,9 @@ class _FieldLabel extends StatelessWidget {
     return Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+        fontWeight: FontWeight.w600,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     );
   }
 }
