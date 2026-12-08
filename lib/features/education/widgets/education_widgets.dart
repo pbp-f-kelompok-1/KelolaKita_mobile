@@ -41,10 +41,31 @@ Future<PickedEducationImage?> pickEducationImage() async {
 }
 
 const double kEduTabletBreakpoint = 600;
-const double kEduMaxWideWidth = 1040;
-const double kEduMaxReadingWidth = 760;
+const double kEduDesktopBreakpoint = 1080;
+const double kEduUltraWideBreakpoint = 1520;
+const double kEduMaxWideWidth = 1680;
+const double kEduMaxReadingWidth = 860;
 
 bool isEduTabletWidth(double width) => width >= kEduTabletBreakpoint;
+
+bool isEduDesktopWidth(double width) => width >= kEduDesktopBreakpoint;
+
+int eduResponsiveColumns(
+  double contentWidth, {
+  int tabletColumns = 2,
+  int? desktopColumns,
+  int? ultraWideColumns,
+  double breakpoint = kEduTabletBreakpoint,
+}) {
+  if (contentWidth < breakpoint || tabletColumns <= 1) return 1;
+  if (ultraWideColumns != null && contentWidth >= kEduUltraWideBreakpoint) {
+    return ultraWideColumns;
+  }
+  if (desktopColumns != null && contentWidth >= kEduDesktopBreakpoint) {
+    return desktopColumns;
+  }
+  return tabletColumns;
+}
 
 EdgeInsets eduResponsivePadding(
   double viewportWidth, {
@@ -54,6 +75,10 @@ EdgeInsets eduResponsivePadding(
 }) {
   final baseSide = viewportWidth < 360
       ? 16.0
+      : viewportWidth >= 1440
+      ? 44.0
+      : isEduDesktopWidth(viewportWidth)
+      ? 36.0
       : isEduTabletWidth(viewportWidth)
       ? 28.0
       : 20.0;
@@ -68,12 +93,16 @@ class EduResponsiveGrid extends StatelessWidget {
     required this.children,
     this.spacing = 12,
     this.tabletColumns = 2,
+    this.desktopColumns,
+    this.ultraWideColumns,
     this.breakpoint = kEduTabletBreakpoint,
   });
 
   final List<Widget> children;
   final double spacing;
   final int tabletColumns;
+  final int? desktopColumns;
+  final int? ultraWideColumns;
   final double breakpoint;
 
   @override
@@ -81,7 +110,14 @@ class EduResponsiveGrid extends StatelessWidget {
     if (children.isEmpty) return const SizedBox.shrink();
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < breakpoint || tabletColumns <= 1) {
+        final cols = eduResponsiveColumns(
+          constraints.maxWidth,
+          tabletColumns: tabletColumns,
+          desktopColumns: desktopColumns,
+          ultraWideColumns: ultraWideColumns,
+          breakpoint: breakpoint,
+        );
+        if (cols == 1) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -93,8 +129,7 @@ class EduResponsiveGrid extends StatelessWidget {
           );
         }
         final itemWidth =
-            (constraints.maxWidth - spacing * (tabletColumns - 1)) /
-            tabletColumns;
+            (constraints.maxWidth - spacing * (cols - 1)) / cols;
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
@@ -113,12 +148,20 @@ Widget buildEduResponsiveSliver<T>({
   required Widget Function(T item) itemBuilder,
   double spacing = 12,
   int tabletColumns = 2,
+  int? desktopColumns,
+  int? ultraWideColumns,
   double breakpoint = kEduTabletBreakpoint,
 }) {
   if (items.isEmpty) {
     return const SliverToBoxAdapter(child: SizedBox.shrink());
   }
-  final cols = maxWidth < breakpoint || tabletColumns <= 1 ? 1 : tabletColumns;
+  final cols = eduResponsiveColumns(
+    maxWidth,
+    tabletColumns: tabletColumns,
+    desktopColumns: desktopColumns,
+    ultraWideColumns: ultraWideColumns,
+    breakpoint: breakpoint,
+  );
   if (cols == 1) {
     return SliverList.separated(
       itemCount: items.length,
@@ -132,17 +175,19 @@ Widget buildEduResponsiveSliver<T>({
     separatorBuilder: (_, _) => SizedBox(height: spacing),
     itemBuilder: (_, rowIndex) {
       final start = rowIndex * cols;
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (int col = 0; col < cols; col++) ...[
-            if (col > 0) SizedBox(width: spacing),
-            if (start + col < items.length)
-              Expanded(child: itemBuilder(items[start + col]))
-            else
-              const Expanded(child: SizedBox.shrink()),
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (int col = 0; col < cols; col++) ...[
+              if (col > 0) SizedBox(width: spacing),
+              if (start + col < items.length)
+                Expanded(child: itemBuilder(items[start + col]))
+              else
+                const Expanded(child: SizedBox.shrink()),
+            ],
           ],
-        ],
+        ),
       );
     },
   );
@@ -202,6 +247,34 @@ ButtonStyle eduSecondaryButtonStyle() => OutlinedButton.styleFrom(
   shape: const StadiumBorder(),
   textStyle: const TextStyle(fontWeight: FontWeight.w600),
 );
+
+Widget buildEduLoadMoreButton({
+  required bool loadingMore,
+  required VoidCallback onPressed,
+  bool wide = false,
+}) {
+  final button = OutlinedButton(
+    onPressed: loadingMore ? null : onPressed,
+    style: eduSecondaryButtonStyle(),
+    child: loadingMore
+        ? const SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: EduColors.primaryButton,
+            ),
+          )
+        : const Text('Muat lebih banyak'),
+  );
+  if (!wide) return button;
+  return Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 320),
+      child: SizedBox(width: double.infinity, child: button),
+    ),
+  );
+}
 
 AppBar eduAppBar(
   String title, {

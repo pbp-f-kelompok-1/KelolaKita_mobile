@@ -147,6 +147,8 @@ class _EventListPageState extends State<EventListPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           EduResponsiveGrid(
+                            tabletColumns: 2,
+                            desktopColumns: 3,
                             children: [
                               for (final event in _events)
                                 _EventListCard(
@@ -158,19 +160,10 @@ class _EventListPageState extends State<EventListPage> {
                           if (_nextUrl != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 16),
-                              child: OutlinedButton(
-                                onPressed: _loadingMore ? null : _loadMore,
-                                style: eduSecondaryButtonStyle(),
-                                child: _loadingMore
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: EduColors.primaryButton,
-                                        ),
-                                      )
-                                    : const Text('Muat lebih banyak'),
+                              child: buildEduLoadMoreButton(
+                                loadingMore: _loadingMore,
+                                onPressed: _loadMore,
+                                wide: isEduTabletWidth(constraints.maxWidth),
                               ),
                             ),
                         ],
