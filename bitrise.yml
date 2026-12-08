@@ -1,0 +1,26 @@
+format_version: '26'
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: flutter
+
+workflows:
+  android_integration_candidate:
+    steps:
+      - set-java-version@1:
+          inputs:
+            - set_java_version: '17'
+      - git-clone: {}
+      - flutter-installer:
+          inputs:
+            - version: 3.47.9
+      - script:
+          title: Build Android integration candidate
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euo pipefail
+                java -version
+                flutter pub get
+                flutter build apk --release --dart-define=API_BASE_URL=https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id
+                cp build/app/outputs/flutter-apk/app-release.apk "$BITRISE_DEPLOY_DIR/app-release.apk"
+                (cd "$BITRISE_DEPLOY_DIR" && sha256sum app-release.apk > app-release.apk.sha256)
+      - deploy-to-bitrise-io: {}
