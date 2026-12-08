@@ -1,149 +1,265 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
-class SubmissionPage extends StatelessWidget {
-  const SubmissionPage({super.key});
+import 'models/pemeriksaan.dart';
+import 'services/api_client.dart';
 
-  static const String endpoint = '/api/v1/pengajuan/';
+String _formatSubmissionDate(DateTime? date) {
+  if (date == null) return 'Tanggal tidak tersedia';
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+  final local = date.toLocal();
+  return '${local.day.toString().padLeft(2, '0')} '
+      '${months[local.month - 1]} ${local.year}';
+}
 
-  // Warna semantik status sesuai desain SVG
+class SubmissionPage extends StatefulWidget {
+  const SubmissionPage({super.key, this.apiClient});
+
+  final ApiClient? apiClient;
+
+  @override
+  State<SubmissionPage> createState() => _SubmissionPageState();
+}
+
+class _SubmissionPageState extends State<SubmissionPage> {
   static const Color _statusPendingColor = Color(0xFFE8C55B);
   static const Color _statusAcceptedColor = Color(0xFF6DD47E);
+
+  late final ApiClient _apiClient;
+  late final bool _ownsApiClient;
+  late Future<List<Pemeriksaan>> _submissionsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsApiClient = widget.apiClient == null;
+    _apiClient = widget.apiClient ?? ApiClient();
+    _submissionsFuture = _fetchSubmissions();
+  }
+
+  @override
+  void dispose() {
+    if (_ownsApiClient) _apiClient.close();
+    super.dispose();
+  }
+
+  Future<List<Pemeriksaan>> _fetchSubmissions() async {
+    final response = await _apiClient.getPenanganan();
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Server returned HTTP ${response.statusCode}.');
+    }
+
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    final results = decoded is List
+        ? decoded
+        : decoded is Map<String, dynamic>
+        ? decoded['results']
+        : null;
+    if (results is! List) {
+      throw const FormatException('Daftar pengajuan tidak sesuai format.');
+    }
+
+    return results
+        .map((item) {
+          if (item is! Map<String, dynamic>) {
+            throw const FormatException('Data pengajuan tidak sesuai format.');
+          }
+          return Pemeriksaan.fromJson(item);
+        })
+        .toList(growable: false);
+  }
+
+  void _retry() {
+    final retryFuture = _fetchSubmissions();
+    setState(() {
+      _submissionsFuture = retryFuture;
+    });
+  }
+
+  Future<void> _refresh() {
+    final refreshedFuture = _fetchSubmissions();
+    setState(() {
+      _submissionsFuture = refreshedFuture;
+    });
+    return refreshedFuture.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        // FutureBuilder renders this error state; it should not escape refresh.
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-      children: [
-        // === Header ===
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: FutureBuilder<List<Pemeriksaan>>(
+        future: _submissionsFuture,
+        builder: (context, snapshot) {
+          final submissions = snapshot.data ?? const <Pemeriksaan>[];
+          final pendingCount = submissions
+              .where(
+                (submission) =>
+                    submission.kategoriPenanganan.toLowerCase() == 'menunggu',
+              )
+              .length;
+
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(
-                    'Pengajuan saya',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: colors.onSurface,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pengajuan saya',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Pantau barang sampai diterima.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Pantau barang sampai diterima.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
+                  const SizedBox(width: 16),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: colors.secondaryContainer,
+                      shape: BoxShape.circle,
                     ),
+                    child: Icon(Icons.person_outline, color: colors.onSurface),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 16),
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: colors.secondaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.person_outline,
-                color: colors.onSurface,
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 24),
-
-        // === Kartu Ringkasan Statistik ===
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: const [
-              Expanded(
-                child: _StatCard(
-                  count: '02',
-                  label: 'Total pengajuan',
+              const SizedBox(height: 24),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      semanticsLabel: 'Memuat daftar pengajuan',
+                    ),
+                  ),
+                )
+              else if (snapshot.hasError)
+                _SubmissionMessage(
+                  icon: Icons.cloud_off_outlined,
+                  message: 'Daftar pengajuan belum dapat dimuat. Periksa koneksi, lalu coba lagi.',
+                  action: TextButton(
+                    onPressed: _retry,
+                    child: const Text('Retry'),
+                  ),
+                )
+              else if (submissions.isEmpty)
+                const _SubmissionMessage(
+                  icon: Icons.inbox_outlined,
+                  message: 'Belum ada pengajuan.',
+                )
+              else ...[
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _StatCard(
+                          count: submissions.length.toString().padLeft(2, '0'),
+                          label: 'Total pengajuan',
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _StatCard(
+                          count: pendingCount.toString().padLeft(2, '0'),
+                          label: 'Menunggu\npemeriksaan',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              SizedBox(width: 16),
-              Expanded(
-                child: _StatCard(
-                  count: '01',
-                  label: 'Menunggu\npemeriksaan',
+                const SizedBox(height: 28),
+                Text(
+                  'Pengajuan terbaru',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                for (var index = 0; index < submissions.length; index++) ...[
+                  _SubmissionItemCard(
+                    submission: submissions[index],
+                    statusColor: _statusColor(submissions[index]),
+                  ),
+                  if (index < submissions.length - 1)
+                    const SizedBox(height: 12),
+                ],
+              ],
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: FilledButton(
+                  onPressed: () {},
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.secondaryContainer,
+                    foregroundColor: colors.onSurface,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text(
+                    'Ajukan barang lain',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
                 ),
               ),
             ],
-          ),
-        ),
-
-        const SizedBox(height: 28),
-
-        // === Section: Pengajuan terbaru ===
-        Text(
-          'Pengajuan terbaru',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: colors.onSurface,
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        _SubmissionItemCard(
-          icon: Icons.inventory_2_outlined,
-          title: 'Meja belajar kayu',
-          meta: 'Perabot · 18 Nov 2026',
-          statusText: 'Sedang diperiksa',
-          statusColor: _statusPendingColor,
-          onTap: () {},
-        ),
-        const SizedBox(height: 12),
-        _SubmissionItemCard(
-          icon: Icons.menu_book_outlined,
-          title: 'Buku pelajaran SMA',
-          meta: 'Buku · 17 Nov 2026',
-          statusText: 'Diterima · siap dijadwalkan',
-          statusColor: _statusAcceptedColor,
-          onTap: () {},
-        ),
-
-        const SizedBox(height: 20),
-
-        // === Tombol CTA ===
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: FilledButton(
-            onPressed: () {},
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.secondaryContainer,
-              foregroundColor: colors.onSurface,
-              shape: const StadiumBorder(),
-            ),
-            child: const Text(
-              'Ajukan barang lain',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
-            ),
-          ),
-        ),
-      ],
+          );
+        },
+      ),
     );
+  }
+
+  Color _statusColor(Pemeriksaan submission) {
+    final status = submission.kategoriPenanganan.toLowerCase();
+    return status.contains('diterima') ||
+            status.contains('disetujui') ||
+            status.contains('selesai')
+        ? _statusAcceptedColor
+        : _statusPendingColor;
   }
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.count,
-    required this.label,
-  });
+  const _StatCard({required this.count, required this.label});
 
   final String count;
   final String label;
@@ -183,20 +299,12 @@ class _StatCard extends StatelessWidget {
 
 class _SubmissionItemCard extends StatelessWidget {
   const _SubmissionItemCard({
-    required this.icon,
-    required this.title,
-    required this.meta,
-    required this.statusText,
+    required this.submission,
     required this.statusColor,
-    this.onTap,
   });
 
-  final IconData icon;
-  final String title;
-  final String meta;
-  final String statusText;
+  final Pemeriksaan submission;
   final Color statusColor;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -205,63 +313,88 @@ class _SubmissionItemCard extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  icon,
-                  color: colors.onSurface,
-                  size: 26,
-                ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: colors.secondaryContainer,
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: colors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      meta,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      statusText,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: statusColor,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
+              child: Icon(
+                Icons.inventory_2_outlined,
+                color: colors.onSurface,
+                size: 26,
               ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                color: colors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    submission.namaBarang,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${submission.kategoriBarang} · ${_formatSubmissionDate(submission.createdAt)}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    submission.kategoriPenanganan,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+class _SubmissionMessage extends StatelessWidget {
+  const _SubmissionMessage({
+    required this.icon,
+    required this.message,
+    this.action,
+  });
+
+  final IconData icon;
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 12),
+      child: Column(
+        children: [
+          Icon(icon, size: 40, color: colors.onSurfaceVariant),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: colors.onSurfaceVariant),
+          ),
+          if (action != null) ...[const SizedBox(height: 8), action!],
+        ],
       ),
     );
   }
