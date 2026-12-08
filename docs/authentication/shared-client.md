@@ -34,8 +34,8 @@ logout, password change, and deactivation. The view has no mutation or
 credential methods. Module owners must unsubscribe their listeners.
 
 ```dart
-// In a future integration, the app shell supplies its existing transport.
-final response = await ordinaryAccountTransport.request(
+// Schedule receives the shell's transport through its AccountController.
+final response = await accountController.api.transport.request(
   'GET', '/api/v1/jadwal/', requiresSession: true,
 );
 ```
@@ -44,9 +44,19 @@ The shared `request` method accepts only same-origin absolute paths. Use
 `jsonBody` and `unsafe: true` for writes. Set `requiresSession: true` for
 protected routes. Listen to `AuthenticationStateView` for authentication
 changes. The controller owns the transport's single `onSessionExpired`
-callback and notifies its listeners. Other modules have **not** adopted this
-transport.
-Public Education requests remain independent.
+callback and notifies its listeners.
+
+Schedule (Penyetoran & Penjemputan) has adopted this transport.
+`SchedulePage` receives the shell's `AccountController`, and `ScheduleApi`
+sends every `/api/v1/jadwal/` request with `requiresSession: true`.
+`AccountException` failures become `ScheduleException`. The page shows a sign-in
+prompt to guests and expired sessions without requesting schedules. It waits
+during session restoration. It loads for `authenticated` and also for
+`unavailable`, where Django decides. A different verified username discards
+the previous schedules before reloading. If `authentication_required` arrives
+inside the form or detail flow, Schedule returns to the tab and discards
+unsent input. Other modules have **not** adopted this transport. Public
+Education requests remain independent.
 
 Education's staff authentication is a separate teammate-owned flow. Do not
 silently share or replace its identity with an ordinary account session.
@@ -133,10 +143,10 @@ verified HTTPS/proxy, trusted-origin, cookie, and CORS configuration.
   proxy, cookie, CSRF, and CORS behavior before using that origin in a release.
   An Android release uses native HTTP and origin-scoped account cookies. The
   debug-only local HTTP exception does not apply to that release.
-- The current Submission and Schedule destinations render sample data.
-  Schedule's session-aware API exists in Django, but the latest Flutter Schedule
-  client is still on its module branch. Coordinate account-state and credential
-  sharing with the module owners before treating these tabs as end-to-end flows.
+- The current Submission destination renders sample data. Schedule uses the
+  shared ordinary-user session on `module/penyetoran-dan-penjemputan`.
+  Coordinate account-state and credential sharing with the Submission owner
+  before treating that tab as an end-to-end flow.
   Education staff keeps its native credential store separate. On the same
   Django host, staff and ordinary-user browser requests can use the same
   `sessionid`, so verify the accepted behavior with the Education owner.

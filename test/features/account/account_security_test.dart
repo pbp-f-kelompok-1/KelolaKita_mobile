@@ -85,7 +85,7 @@ Future<AccountController> _open(
   addTearDown(account.dispose);
   await tester.pumpWidget(KelolaKitaApp(accountController: account));
   await tester.pumpAndSettle();
-  await _tap(tester, find.text('Profil'));
+  await _tap(tester, find.byTooltip('Profil'));
   await _tap(tester, find.text('Pengaturan akun'));
   if (screen != null) await _tap(tester, find.text(screen));
   return account;
@@ -119,8 +119,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Rayna Kayla'), findsOneWidget);
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      5,
+      find.byType(NavigationDestination, skipOffstage: false),
+      findsNWidgets(5),
+    );
+    expect(
+      tester
+          .widget<NavigationBar>(
+            find.byType(NavigationBar, skipOffstage: false),
+          )
+          .selectedIndex,
+      0,
     );
   });
 
