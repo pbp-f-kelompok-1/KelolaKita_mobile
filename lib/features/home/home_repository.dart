@@ -47,7 +47,6 @@ class HomeRepository {
         return null;
       } catch (_) {
         failedCount++;
-        firstError ??= 'Sebagian data Beranda belum dapat dimuat.';
         return null;
       }
     }
@@ -74,7 +73,8 @@ class HomeRepository {
 
     final allFailed = failedCount >= 4;
     final notice = allFailed
-        ? (firstError ?? 'Ringkasan Beranda belum dapat dimuat.')
+        ? (firstError ??
+              'Ringkasan Beranda belum dapat dimuat. Periksa koneksi lalu coba muat ulang.')
         : failedCount > 0
         ? 'Sebagian ringkasan belum tampil. Ketuk muat ulang untuk mencoba lagi.'
         : null;

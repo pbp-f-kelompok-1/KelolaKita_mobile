@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../account/account_controller.dart';
 import '../account/account_profile.dart';
@@ -189,6 +190,9 @@ class _HomePageState extends State<HomePage> {
                   loading: _loading,
                   statsUnavailable: _result.statsUnavailable,
                   noticeMessage: _impactNotice(),
+                  noticeIcon: _result.isConfigMissing
+                      ? LucideIcons.slidersHorizontal
+                      : LucideIcons.wifiOff,
                   onRetry: _result.isConfigMissing
                       ? null
                       : () => _load(refresh: true),

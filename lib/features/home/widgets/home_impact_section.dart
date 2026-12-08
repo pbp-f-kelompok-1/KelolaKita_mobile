@@ -18,6 +18,7 @@ class HomeImpactSection extends StatelessWidget {
     this.loading = false,
     this.statsUnavailable = false,
     this.noticeMessage,
+    this.noticeIcon = LucideIcons.wifiOff,
     this.onRetry,
   });
 
@@ -29,6 +30,7 @@ class HomeImpactSection extends StatelessWidget {
   final bool loading;
   final bool statsUnavailable;
   final String? noticeMessage;
+  final IconData noticeIcon;
   final VoidCallback? onRetry;
 
   String _formatMetric(int value) => statsUnavailable ? '—' : '$value';
@@ -177,7 +179,11 @@ class HomeImpactSection extends StatelessWidget {
           ),
         if (!loading && noticeMessage != null) ...[
           const SizedBox(height: 10),
-          HomeInlineNotice(message: noticeMessage!, onRetry: onRetry),
+          HomeInlineNotice(
+            message: noticeMessage!,
+            icon: noticeIcon,
+            onRetry: onRetry,
+          ),
         ],
         const SizedBox(height: 8),
         const Text(

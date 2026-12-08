@@ -74,11 +74,13 @@ class HomeInlineNotice extends StatelessWidget {
     required this.message,
     this.onRetry,
     this.retryLabel = 'Muat ulang',
+    this.icon = LucideIcons.wifiOff,
   });
 
   final String message;
   final VoidCallback? onRetry;
   final String retryLabel;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +93,7 @@ class HomeInlineNotice extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(LucideIcons.wifiOff, color: EduColors.warning, size: 18),
+          Icon(icon, color: EduColors.warning, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -109,7 +111,7 @@ class HomeInlineNotice extends StatelessWidget {
               onPressed: onRetry,
               style: TextButton.styleFrom(
                 foregroundColor: EduColors.lime,
-                minimumSize: const Size(48, 44),
+                minimumSize: const Size(48, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
               child: Text(
