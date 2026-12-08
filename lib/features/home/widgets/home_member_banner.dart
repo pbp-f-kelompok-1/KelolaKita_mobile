@@ -12,12 +12,10 @@ class HomeMemberBanner extends StatelessWidget {
     super.key,
     required this.profile,
     required this.onOpenSchedule,
-    required this.onOpenProfile,
   });
 
   final AccountProfile profile;
   final VoidCallback onOpenSchedule;
-  final VoidCallback onOpenProfile;
 
   static String roleLabel(String role) => switch (role) {
     'manager' => 'Pengelola',
@@ -88,11 +86,7 @@ class HomeMemberBanner extends StatelessWidget {
           icon: const Icon(LucideIcons.calendarClock, size: 16),
           label: const Text('Cek jadwal'),
         ),
-        FilledButton(
-          onPressed: onOpenProfile,
-          style: eduPrimaryButtonStyle(),
-          child: const Text('Akun saya'),
-        ),
+
       ],
     );
 

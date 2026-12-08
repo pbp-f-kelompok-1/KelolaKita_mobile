@@ -311,7 +311,7 @@ void main() {
     final tappedTabs = <int>[];
 
     await tester.pumpWidget(
-      _wrap(HomePage(api: api, onSelectTab: tappedTabs.add)),
+      _wrap(HomePage(api: api, onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil), onSelectTab: tappedTabs.add)),
     );
     await tester.pumpAndSettle();
 
@@ -353,7 +353,7 @@ void main() {
     await tapAndCheck(
       find.descendant(
         of: find.byType(HomeHeader),
-        matching: find.text('Masuk akun'),
+        matching: find.byTooltip('Profil'),
       ),
       HomeTabIndex.profil,
     );
@@ -478,13 +478,13 @@ void main() {
         HomePage(
           api: api,
           accountController: account,
-          onSelectTab: tappedTabs.add,
+          onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil), onSelectTab: tappedTabs.add,
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Masuk akun'), findsOneWidget);
+    expect(find.byTooltip('Profil'), findsOneWidget);
     expect(find.byType(HomeMemberBanner), findsNothing);
 
     final loggedIn = await account.login('devan', 'pass12345');
@@ -496,22 +496,23 @@ void main() {
     expect(find.byType(HomeMemberBanner), findsOneWidget);
     expect(find.text('Pengelola'), findsOneWidget);
     expect(find.text('Devan Pratama'), findsOneWidget);
-    expect(find.text('120 poin'), findsNWidgets(2));
+    expect(find.text('120 poin'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Cek jadwal'));
     await tester.tap(find.text('Cek jadwal'));
     await tester.pumpAndSettle();
     expect(tappedTabs.last, HomeTabIndex.jadwal);
 
-    await tester.ensureVisible(find.text('Akun saya'));
-    await tester.tap(find.text('Akun saya'));
+    expect(find.text('Akun saya'), findsNothing);
+    await tester.ensureVisible(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
     expect(tappedTabs.last, HomeTabIndex.profil);
 
     await account.logout();
     await tester.pumpAndSettle();
 
-    expect(find.text('Masuk akun'), findsOneWidget);
+    expect(find.byTooltip('Profil'), findsOneWidget);
     expect(find.byType(HomeMemberBanner), findsNothing);
     expect(tester.takeException(), isNull);
   });
