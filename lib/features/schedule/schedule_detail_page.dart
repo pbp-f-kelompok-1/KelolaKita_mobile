@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../education/education_theme.dart';
 import 'schedule_api.dart';
-import 'schedule_form_page.dart';
+import 'schedule_item_picker_page.dart';
 import 'schedule_models.dart';
 import 'widgets/schedule_widgets.dart';
 
@@ -53,11 +53,10 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
   }
 
   Future<void> _edit() async {
-    final updated = await Navigator.of(context).push<Schedule>(
-      MaterialPageRoute(
-        builder: (_) =>
-            ScheduleFormPage(repository: widget.repository, editing: _schedule),
-      ),
+    final updated = await openScheduleFlow(
+      context,
+      repository: widget.repository,
+      editing: _schedule,
     );
     if (updated == null || !mounted) return;
     setState(() {

@@ -4,7 +4,7 @@ import '../account/account_controller.dart';
 import '../education/education_theme.dart';
 import 'schedule_api.dart';
 import 'schedule_detail_page.dart';
-import 'schedule_form_page.dart';
+import 'schedule_item_picker_page.dart';
 import 'schedule_models.dart';
 import 'widgets/schedule_widgets.dart';
 
@@ -157,11 +157,7 @@ class _SchedulePageState extends State<SchedulePage> {
         ..sort((a, b) => b.compareTo(a));
 
   Future<void> _openForm() async {
-    final created = await Navigator.of(context).push<Schedule>(
-      MaterialPageRoute(
-        builder: (_) => ScheduleFormPage(repository: _repository),
-      ),
-    );
+    final created = await openScheduleFlow(context, repository: _repository);
     if (created == null || !mounted) return;
     showScheduleSnack(context, 'Jadwal setoran berhasil dikonfirmasi.');
     await _load();

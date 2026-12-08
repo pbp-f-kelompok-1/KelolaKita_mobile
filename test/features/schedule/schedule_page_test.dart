@@ -88,9 +88,16 @@ void main() {
 
     await tester.tap(find.text('Buat jadwal setoran'));
     await tester.pumpAndSettle();
+    // Langkah 1: satu-satunya barang langsung terpilih.
+    expect(find.text('Pilih barang'), findsOneWidget);
+    expect(find.text('Dipilih · Recycle'), findsOneWidget);
+    await tester.tap(find.text('Lanjut isi jadwal (1 barang)'));
+    await tester.pumpAndSettle();
+
+    // Langkah 2: tanggal pertama yang masih punya slot (21 Nov) dan sesi
+    // yang tersedia (siang) dipilih otomatis.
     expect(find.text('Buat jadwal'), findsOneWidget);
-    // Satu-satunya barang langsung terpilih; tanggal pertama yang masih punya
-    // slot (21 Nov) dan sesi yang tersedia (siang) dipilih otomatis.
+    expect(find.text('Barang yang disetor (1)'), findsOneWidget);
     expect(find.text('Siap disetor · Recycle'), findsOneWidget);
     expect(find.text('Sabtu, 21 November 2026'), findsOneWidget);
     expect(find.text('Siang · 13.00–16.30'), findsOneWidget);
@@ -131,6 +138,8 @@ void main() {
       );
     await _pumpPage(tester, repo);
     await tester.tap(find.text('Buat jadwal setoran'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjut isi jadwal (1 barang)'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField).at(0), 'Jl. Kenanga 1');

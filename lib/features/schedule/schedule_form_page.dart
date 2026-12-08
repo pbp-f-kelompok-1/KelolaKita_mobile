@@ -2,20 +2,35 @@ import 'package:flutter/material.dart';
 
 import '../education/education_theme.dart';
 import 'schedule_api.dart';
+import 'schedule_item_picker_page.dart';
 import 'schedule_models.dart';
 import 'widgets/schedule_widgets.dart';
 
-/// Layar `Flutter/Jadwal/Tambah` untuk membuat jadwal baru, atau mengubah
-/// [editing]. Mengembalikan [Schedule] hasil simpan lewat `Navigator.pop`.
+/// Langkah 2 dari 2 (`Flutter/Jadwal/Tambah`): membuat jadwal baru, atau
+/// mengubah [editing], untuk barang [itemIds] yang dipilih di
+/// [ScheduleItemPickerPage]. Mengembalikan [Schedule] hasil simpan lewat
+/// `Navigator.pop`; kembali tanpa hasil berarti pengguna ingin mengubah barang.
 ///
 /// Selain field pada desain (titik setoran, tanggal, waktu, catatan), form
-/// memuat field yang diwajibkan API: pilihan barang, cara setor, alamat
-/// penjemputan (kurir), serta nama dan nomor HP penerima.
+/// memuat field yang diwajibkan API: cara setor, alamat penjemputan (kurir),
+/// serta nama dan nomor HP penerima.
 class ScheduleFormPage extends StatefulWidget {
-  const ScheduleFormPage({super.key, required this.repository, this.editing});
+  const ScheduleFormPage({
+    super.key,
+    required this.repository,
+    required this.itemIds,
+    this.options,
+    this.editing,
+  });
 
   final ScheduleRepository repository;
   final Schedule? editing;
+
+  /// Barang terpilih dari langkah 1.
+  final List<String> itemIds;
+
+  /// Opsi yang sudah dimuat langkah 1; `null` berarti dimuat ulang di sini.
+  final ScheduleOptions? options;
 
   @override
   State<ScheduleFormPage> createState() => _ScheduleFormPageState();
@@ -47,9 +62,9 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
   @override
   void initState() {
     super.initState();
+    _itemIds.addAll(widget.itemIds);
     final editing = widget.editing;
     if (editing != null) {
-      _itemIds.addAll(editing.items.map((item) => item.id));
       _method = editing.method;
       _locationId = editing.location?.id;
       _date = ScheduleDates.iso(editing.date);
@@ -59,7 +74,13 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
       _address.text = editing.pickupAddress;
       _notes.text = editing.notes;
     }
-    _loadOptions();
+    final options = widget.options;
+    if (options == null) {
+      _loadOptions();
+    } else {
+      _options = options;
+      _applyDefaults(options);
+    }
   }
 
   @override
@@ -91,11 +112,9 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
 
   /// Isi pilihan awal yang masuk akal, dan buang pilihan yang tak lagi valid.
   void _applyDefaults(ScheduleOptions options) {
-    final itemIds = options.items.map((item) => item.id).toSet();
-    _itemIds.retainAll(itemIds);
-    if (_itemIds.isEmpty && options.items.length == 1) {
-      _itemIds.add(options.items.single.id);
-    }
+    // Barang yang tak lagi siap disetor (mis. setelah muat ulang) dibuang;
+    // bila habis, validasi mengarahkan pengguna kembali ke langkah 1.
+    _itemIds.retainAll(options.items.map((item) => item.id));
     _method ??= options.methods.isEmpty ? null : options.methods.first.value;
     if (!options.locations.any((location) => location.id == _locationId)) {
       _locationId = options.locations.length == 1
@@ -132,7 +151,7 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
 
   Map<String, String> _validate() => {
     if (_itemIds.isEmpty)
-      'barang': 'Pilih minimal satu barang untuk dijadwalkan.',
+      'barang': 'Barang terpilih tidak lagi tersedia. Ubah pilihan barang.',
     if (_method == null) 'metode': 'Pilih cara setor.',
     if (_method == ScheduleMethods.dropOff && _locationId == null)
       'lokasi_mitra': 'Pilih titik setoran.',
@@ -201,7 +220,7 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
         await _loadOptions();
       case 'change_window_closed':
         showScheduleSnack(context, error.message);
-        Navigator.of(context).pop();
+        closeScheduleFlow(context);
       case 'validation_error':
         setState(() {
           _errors = {
@@ -326,7 +345,7 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
           children: [
             ScheduleAppBar(
               title: _isEditing ? 'Ubah jadwal' : 'Buat jadwal',
-              subtitle: 'Pilih lokasi dan waktu setoran.',
+              subtitle: 'Langkah 2 dari 2 · Lokasi dan waktu setoran.',
               onBack: () => Navigator.of(context).maybePop(),
             ),
             Expanded(
@@ -356,10 +375,7 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
                         ? 'Simpan perubahan'
                         : 'Konfirmasi jadwal',
                     loading: _submitting,
-                    onPressed:
-                        options == null || options.items.isEmpty || _submitting
-                        ? null
-                        : _submit,
+                    onPressed: options == null || _submitting ? null : _submit,
                   ),
                 ],
               ),
@@ -486,47 +502,27 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
     ];
   }
 
+  /// Ringkasan barang dari langkah 1, dengan jalan kembali untuk mengubahnya.
   List<Widget> _buildItems(ScheduleOptions options) {
-    if (options.items.isEmpty) {
-      return [
-        const ScheduleListRow(
-          icon: ScheduleIcons.book,
-          title: 'Belum ada barang siap disetor',
-          subtitle: 'Ajukan barang dan tunggu hasil pemeriksaan dulu.',
-        ),
-      ];
-    }
     final error = _errors['barang'];
+    final items = options.items.where((item) => _itemIds.contains(item.id));
     return [
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Barang yang disetor',
+            'Barang yang disetor (${_itemIds.length})',
             style: ScheduleText.labelM.copyWith(
               color: error == null ? EduColors.text : EduColors.danger,
             ),
           ),
-          for (final item in options.items) ...[
+          for (final item in items) ...[
             const SizedBox(height: 8),
             ScheduleListRow(
               icon: ScheduleIcons.book,
               title: item.name,
               subtitle: '${item.category} · ${item.condition}',
-              status: _itemIds.contains(item.id)
-                  ? 'Siap disetor · ${item.handling}'
-                  : 'Ketuk untuk memilih · ${item.handling}',
-              statusColor: _itemIds.contains(item.id)
-                  ? EduColors.success
-                  : EduColors.muted,
-              trailing: ListRowTrailing.check,
-              selected: _itemIds.contains(item.id),
-              onTap: () {
-                setState(() {
-                  if (!_itemIds.remove(item.id)) _itemIds.add(item.id);
-                });
-                _clearError('barang');
-              },
+              status: 'Siap disetor · ${item.handling}',
             ),
           ],
           if (error != null) ...[
@@ -536,6 +532,14 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
               style: ScheduleText.caption.copyWith(color: EduColors.danger),
             ),
           ],
+          const SizedBox(height: 12),
+          ScheduleButton(
+            label: 'Ubah pilihan barang',
+            intent: ButtonIntent.secondary,
+            onPressed: _submitting
+                ? null
+                : () => Navigator.of(context).maybePop(),
+          ),
         ],
       ),
     ];
