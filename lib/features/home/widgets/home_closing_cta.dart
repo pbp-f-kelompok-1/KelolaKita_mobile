@@ -22,6 +22,7 @@ class HomeClosingCta extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth >= 760;
+        final isCompact = constraints.maxWidth < 360;
 
         final copy = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -70,26 +71,31 @@ class HomeClosingCta extends StatelessWidget {
           ],
         );
 
-        return HomeCard(
-          color: EduColors.forest,
-          padding: EdgeInsets.all(isWide ? 28 : 20),
-          child: isWide
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(child: copy),
-                    const SizedBox(width: 24),
-                    actions,
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    copy,
-                    const SizedBox(height: 18),
-                    actions,
-                  ],
-                ),
+        return Semantics(
+          container: true,
+          child: HomeCard(
+            color: EduColors.forest,
+            padding: EdgeInsets.all(
+              isCompact ? 16 : isWide ? 28 : 20,
+            ),
+            child: isWide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: copy),
+                      const SizedBox(width: 24),
+                      actions,
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      copy,
+                      const SizedBox(height: 18),
+                      actions,
+                    ],
+                  ),
+          ),
         );
       },
     );

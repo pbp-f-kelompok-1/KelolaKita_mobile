@@ -102,64 +102,75 @@ class HomeImpactSection extends StatelessWidget {
             desktopColumns: 4,
             children: [
               for (final item in metrics)
-                HomeCard(
-                  padding: const EdgeInsets.all(14),
-                  onTap: item.onTap,
-                  child: Row(
-                    children: [
-                      Edu3dIconBox(
-                        assetPath: item.asset,
-                        fallbackIcon: item.icon,
-                        size: 46,
-                        accent: item.accent,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  Text(
-                                    item.value,
-                                    style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w800,
-                                      color: EduColors.lime,
-                                    ),
+                Semantics(
+                  container: true,
+                  button: true,
+                  excludeSemantics: true,
+                  label: '${item.label}: ${item.value} ${item.unit}',
+                  child: HomeCard(
+                    padding: const EdgeInsets.all(14),
+                    onTap: item.onTap,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 50),
+                      child: Row(
+                        children: [
+                          Edu3dIconBox(
+                            assetPath: item.asset,
+                            fallbackIcon: item.icon,
+                            size: 46,
+                            accent: item.accent,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.baseline,
+                                    textBaseline: TextBaseline.alphabetic,
+                                    children: [
+                                      Text(
+                                        item.value,
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w800,
+                                          color: EduColors.lime,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        item.unit,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          color: EduColors.muted,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    item.unit,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      color: EduColors.muted,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.label,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: EduColors.muted,
+                                    height: 1.25,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.label,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: EduColors.muted,
-                                height: 1.25,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
             ],

@@ -13,6 +13,7 @@ class HomeQuickActions extends StatelessWidget {
     void onTap() => onSelectTab(action.targetTabIndex);
     return Expanded(
       child: Semantics(
+        container: true,
         button: true,
         label: '${action.label}, ${action.semanticHint}',
         child: Stack(
@@ -37,15 +38,18 @@ class HomeQuickActions extends StatelessWidget {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(8, 42, 8, 12),
-                      child: Text(
-                        action.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: EduColors.text,
+                      child: ExcludeSemantics(
+                        child: Text(
+                          action.label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            color: EduColors.text,
+                          ),
                         ),
                       ),
                     ),
@@ -55,13 +59,15 @@ class HomeQuickActions extends StatelessWidget {
             ),
             Positioned(
               top: 0,
-              child: GestureDetector(
-                onTap: onTap,
-                behavior: HitTestBehavior.opaque,
-                child: Home3dIcon(
-                  assetPath: action.iconAsset,
-                  fallbackIcon: action.fallbackIcon,
-                  size: 54,
+              child: ExcludeSemantics(
+                child: GestureDetector(
+                  onTap: onTap,
+                  behavior: HitTestBehavior.opaque,
+                  child: Home3dIcon(
+                    assetPath: action.iconAsset,
+                    fallbackIcon: action.fallbackIcon,
+                    size: 54,
+                  ),
                 ),
               ),
             ),
