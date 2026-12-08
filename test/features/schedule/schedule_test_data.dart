@@ -114,11 +114,14 @@ class FakeScheduleRepository implements ScheduleRepository {
   ScheduleOptions optionsValue;
   ScheduleException? listError;
   ScheduleException? createError;
+  ScheduleException? cancelError;
   final List<ScheduleDraft> created = [];
   final List<int> cancelled = [];
+  int listCalls = 0;
 
   @override
   Future<List<Schedule>> list({ScheduleStatus? status}) async {
+    listCalls++;
     if (listError != null) throw listError!;
     return List.of(schedules);
   }
@@ -147,6 +150,7 @@ class FakeScheduleRepository implements ScheduleRepository {
 
   @override
   Future<void> cancel(int id) async {
+    if (cancelError != null) throw cancelError!;
     cancelled.add(id);
     schedules.removeWhere((schedule) => schedule.id == id);
   }

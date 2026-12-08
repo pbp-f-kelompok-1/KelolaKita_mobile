@@ -194,50 +194,47 @@ void main() {
     await expectLater(api().list(), throwsA(isA<ScheduleException>()));
   });
 
-  test(
-    'transport sesi bersama mengambil CSRF sebelum menulis',
-    () async {
-      final requests = <http.BaseRequest>[];
-      final transport = AccountTransport(
-        baseUrl: 'http://127.0.0.1:8765',
-        store: _MemorySessionStore(),
-        client: MockClient((request) async {
-          requests.add(request);
-          if (request.url.path == '/api/v1/accounts/csrf/') {
-            return http.Response(
-              jsonEncode({'csrf_token': 'masked'}),
-              200,
-              headers: {'set-cookie': 'csrftoken=raw; Path=/; SameSite=Lax'},
-            );
-          }
-          return _json({'jadwal': scheduleJson()}, 201);
-        }),
-      );
+  test('transport sesi bersama mengambil CSRF sebelum menulis', () async {
+    final requests = <http.BaseRequest>[];
+    final transport = AccountTransport(
+      baseUrl: 'http://127.0.0.1:8765',
+      store: _MemorySessionStore(),
+      client: MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/accounts/csrf/') {
+          return http.Response(
+            jsonEncode({'csrf_token': 'masked'}),
+            200,
+            headers: {'set-cookie': 'csrftoken=raw; Path=/; SameSite=Lax'},
+          );
+        }
+        return _json({'jadwal': scheduleJson()}, 201);
+      }),
+    );
 
-      await ScheduleApi(transport: transport).create(
-        const ScheduleDraft(
-          itemIds: ['a'],
-          method: 'kurir',
-          date: '2026-11-21',
-          session: 'pagi',
-          recipientName: 'Budi',
-          phone: '0812',
-          pickupAddress: 'Jl. A',
-          locationId: null,
-          notes: '',
-        ),
-      );
+    await ScheduleApi(transport: transport).create(
+      const ScheduleDraft(
+        itemIds: ['a'],
+        method: 'kurir',
+        date: '2026-11-21',
+        session: 'pagi',
+        recipientName: 'Budi',
+        phone: '0812',
+        pickupAddress: 'Jl. A',
+        locationId: null,
+        notes: '',
+      ),
+    );
 
-      expect(requests.map((r) => r.url.path), [
-        '/api/v1/accounts/csrf/',
-        '/api/v1/jadwal/',
-      ]);
-      final write = requests.last;
-      expect(write.headers['X-CSRFToken'], 'masked');
-      expect(write.headers['Cookie'], 'csrftoken=raw');
-      expect(write.headers['Content-Type'], startsWith('application/json'));
-    },
-  );
+    expect(requests.map((r) => r.url.path), [
+      '/api/v1/accounts/csrf/',
+      '/api/v1/jadwal/',
+    ]);
+    final write = requests.last;
+    expect(write.headers['X-CSRFToken'], 'masked');
+    expect(write.headers['Cookie'], 'csrftoken=raw');
+    expect(write.headers['Content-Type'], startsWith('application/json'));
+  });
 
   test('transport tanpa API_BASE_URL memberi pesan yang jelas', () async {
     final transport = AccountTransport(
