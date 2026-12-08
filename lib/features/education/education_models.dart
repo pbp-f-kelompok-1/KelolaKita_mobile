@@ -1,9 +1,34 @@
+import 'dart:typed_data';
+
 typedef UrlNormalizer = String Function(String raw);
 
 String _identityUrl(String raw) => raw;
 
 int _asInt(dynamic value, [int fallback = 0]) =>
     value is num ? value.toInt() : int.tryParse('$value') ?? fallback;
+
+double? _asDouble(dynamic value) {
+  if (value is num) return value.toDouble();
+  if (value is String && value.isNotEmpty) return double.tryParse(value);
+  return null;
+}
+
+bool isValidEduCoordinates(double? lat, double? lng) =>
+    lat != null &&
+    lng != null &&
+    lat.isFinite &&
+    lng.isFinite &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180;
+
+class PickedEducationImage {
+  const PickedEducationImage({required this.filename, required this.bytes});
+
+  final String filename;
+  final Uint8List bytes;
+}
 
 String _asString(dynamic value, [String fallback = '']) =>
     value == null ? fallback : '$value';
@@ -119,11 +144,14 @@ class EducationEvent {
     this.description = '',
     required this.startAt,
     this.endAt,
+    this.coverUrl = '',
     this.locationId,
     required this.locationName,
     this.locationAddress = '',
     this.locationCity = '',
     this.locationCategory = '',
+    this.locationLatitude,
+    this.locationLongitude,
     this.isPublished = true,
   });
 
@@ -132,25 +160,38 @@ class EducationEvent {
   final String description;
   final DateTime startAt;
   final DateTime? endAt;
+  final String coverUrl;
   final String? locationId;
   final String locationName;
   final String locationAddress;
   final String locationCity;
   final String locationCategory;
+  final double? locationLatitude;
+  final double? locationLongitude;
   final bool isPublished;
 
-  factory EducationEvent.fromJson(Map<String, dynamic> json) {
+  bool get hasLocationCoordinates =>
+      isValidEduCoordinates(locationLatitude, locationLongitude);
+
+  factory EducationEvent.fromJson(
+    Map<String, dynamic> json, {
+    UrlNormalizer normalizeUrl = _identityUrl,
+  }) {
+    final rawCover = _asString(json['cover_url']);
     return EducationEvent(
       id: _asInt(json['id']),
       title: _asString(json['title']),
       description: _asString(json['description']),
       startAt: _parseDate(json['start_at']) ?? DateTime.now(),
       endAt: _parseDate(json['end_at']),
+      coverUrl: rawCover.isEmpty ? '' : normalizeUrl(rawCover),
       locationId: json['location']?.toString(),
       locationName: _asString(json['location_name']),
       locationAddress: _asString(json['location_address']),
       locationCity: _asString(json['location_city']),
       locationCategory: _asString(json['location_category']),
+      locationLatitude: _asDouble(json['location_latitude']),
+      locationLongitude: _asDouble(json['location_longitude']),
       isPublished: json['is_published'] as bool? ?? true,
     );
   }
@@ -162,6 +203,7 @@ class EducationDistribution {
     required this.itemName,
     this.description = '',
     required this.quantity,
+    this.coverUrl = '',
     this.destinationId,
     required this.destinationName,
     this.destinationCategory = '',
@@ -174,6 +216,7 @@ class EducationDistribution {
   final String itemName;
   final String description;
   final int quantity;
+  final String coverUrl;
   final String? destinationId;
   final String destinationName;
   final String destinationCategory;
@@ -181,12 +224,17 @@ class EducationDistribution {
   final String statusLabel;
   final DateTime? distributedAt;
 
-  factory EducationDistribution.fromJson(Map<String, dynamic> json) {
+  factory EducationDistribution.fromJson(
+    Map<String, dynamic> json, {
+    UrlNormalizer normalizeUrl = _identityUrl,
+  }) {
+    final rawCover = _asString(json['cover_url']);
     return EducationDistribution(
       id: _asInt(json['id']),
       itemName: _asString(json['item_name']),
       description: _asString(json['description']),
       quantity: _asInt(json['quantity'], 1),
+      coverUrl: rawCover.isEmpty ? '' : normalizeUrl(rawCover),
       destinationId: json['destination']?.toString(),
       destinationName: _asString(json['destination_name']),
       destinationCategory: _asString(json['destination_category']),
@@ -335,6 +383,11 @@ class EducationLocationOption {
     required this.category,
     required this.categoryLabel,
     required this.isActive,
+    this.address = '',
+    this.city = '',
+    this.province = '',
+    this.latitude,
+    this.longitude,
   });
 
   final String id;
@@ -342,6 +395,14 @@ class EducationLocationOption {
   final String category;
   final String categoryLabel;
   final bool isActive;
+  final String address;
+  final String city;
+  final String province;
+  final double? latitude;
+  final double? longitude;
+
+  String get cityLabel => [city, province].where((s) => s.isNotEmpty).join(', ');
+  bool get hasCoordinates => isValidEduCoordinates(latitude, longitude);
 
   factory EducationLocationOption.fromJson(Map<String, dynamic> json) {
     return EducationLocationOption(
@@ -350,6 +411,11 @@ class EducationLocationOption {
       category: _asString(json['category']),
       categoryLabel: _asString(json['category_label']),
       isActive: json['is_active'] as bool? ?? true,
+      address: _asString(json['address']),
+      city: _asString(json['city']),
+      province: _asString(json['province']),
+      latitude: _asDouble(json['latitude']),
+      longitude: _asDouble(json['longitude']),
     );
   }
 }

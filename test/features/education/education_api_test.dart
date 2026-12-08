@@ -1,10 +1,27 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kelolakita_mobile/features/account/account_api.dart';
+import 'package:kelolakita_mobile/features/account/account_transport.dart';
+import 'package:kelolakita_mobile/features/account/session_store.dart';
 import 'package:kelolakita_mobile/features/education/education_api.dart';
 import 'package:kelolakita_mobile/features/education/education_models.dart';
+
+class _MemorySessionStore implements SessionStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
 
 void main() {
   const origin = 'https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id';
@@ -28,6 +45,27 @@ void main() {
       });
       expect(event.id, 3);
       expect(event.endAt, isNull);
+      expect(event.hasLocationCoordinates, isFalse);
+
+      final geoEvent = EducationEvent.fromJson({
+        'id': 4,
+        'title': 'Agenda Peta',
+        'start_at': '2026-12-20T09:00:00+07:00',
+        'location_name': 'Bank Sampah',
+        'location_latitude': -6.3645,
+        'location_longitude': 106.8286,
+      });
+      expect(geoEvent.hasLocationCoordinates, isTrue);
+
+      final badGeoEvent = EducationEvent.fromJson({
+        'id': 5,
+        'title': 'Agenda Invalid',
+        'start_at': '2026-12-20T09:00:00+07:00',
+        'location_name': 'Lokasi Salah',
+        'location_latitude': 95.0,
+        'location_longitude': 106.8,
+      });
+      expect(badGeoEvent.hasLocationCoordinates, isFalse);
 
       final partner = EducationPartner.fromJson({
         'id': 'p1',
@@ -420,6 +458,193 @@ void main() {
               ),
         ),
       );
+    });
+
+    test('accountTransport shares cookies/CSRF with checkStaffStatus, staffLocations, and multipart uploads', () async {
+      final sampleBytes = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]);
+      String? capturedStatusCookie;
+      final uploadHeaders = <Map<String, String>>[];
+      final uploadBodies = <String>[];
+
+      final transport = AccountTransport(
+        baseUrl: origin,
+        store: _MemorySessionStore(),
+        client: MockClient((request) async {
+          final path = request.url.path;
+          if (path == '/api/v1/accounts/csrf/') {
+            return http.Response(
+              jsonEncode({'csrf_token': 'masked-csrf-1'}),
+              200,
+              headers: {'set-cookie': 'csrftoken=raw1; Path=/'},
+            );
+          }
+          if (path == '/api/v1/accounts/login/') {
+            return http.Response(
+              jsonEncode({
+                'account': {
+                  'id': 9,
+                  'username': 'usertesting',
+                  'first_name': 'User',
+                  'last_name': 'Testing',
+                  'email': 'u@example.com',
+                  'full_name': 'User Testing',
+                  'is_active': true,
+                  'profile': {
+                    'role': 'user',
+                    'points': 0,
+                    'phone_number': '',
+                    'address': '',
+                    'avatar_url': '',
+                    'updated_at': '2026-12-07T10:00:00+07:00',
+                  },
+                },
+                'csrf_token': 'masked-csrf-2',
+              }),
+              200,
+              headers: {
+                'set-cookie':
+                    'csrftoken=raw2; Path=/, sessionid=shared-sess-42; Max-Age=3600; HttpOnly; Path=/',
+              },
+            );
+          }
+          if (path == '/api/education/staff/status/') {
+            capturedStatusCookie = request.headers['cookie'];
+            return http.Response(
+              jsonEncode({
+                'authenticated': true,
+                'is_staff': true,
+                'username': 'usertesting',
+              }),
+              200,
+            );
+          }
+          if (path == '/api/education/staff/locations/') {
+            return http.Response(
+              jsonEncode([
+                {
+                  'id': 'loc-10',
+                  'name': 'Panti Harapan',
+                  'category': 'panti_asuhan',
+                  'category_label': 'Panti Asuhan',
+                  'is_active': true,
+                  'address': 'Jl. Melati No. 5',
+                  'city': 'Depok',
+                  'province': 'Jawa Barat',
+                  'latitude': -6.4025,
+                  'longitude': 106.7942,
+                },
+              ]),
+              200,
+            );
+          }
+          return http.Response('{}', 404);
+        }),
+      );
+      final accountApi = AccountApi(transport: transport);
+      addTearDown(accountApi.close);
+      await accountApi.login('usertesting', '12345678TESTING');
+
+      final api = EducationApi(
+        accountTransport: transport,
+        publicClient: MockClient((_) async => http.Response('{}', 200)),
+        authClient: MockClient((request) async {
+          uploadHeaders.add({
+            for (final e in request.headers.entries)
+              e.key.toLowerCase(): e.value,
+          });
+          uploadBodies.add(
+            utf8.decode(request.bodyBytes, allowMalformed: true),
+          );
+          if (request.url.path == '/api/education/manage/articles/') {
+            return http.Response(
+              jsonEncode({
+                'id': 51,
+                'slug': 'artikel-foto',
+                'title': 'Artikel Foto',
+                'summary': 'Ringkas',
+                'body': 'Isi',
+                'category': 'panduan',
+                'category_label': 'Panduan',
+                'is_published': true,
+                'cover_url': '$origin/media/education/articles/sample.png',
+              }),
+              201,
+            );
+          }
+          if (request.url.path == '/api/education/manage/events/') {
+            return http.Response(
+              jsonEncode({
+                'id': 61,
+                'title': 'Agenda Foto',
+                'start_at': '2026-12-20T09:00:00+07:00',
+                'location': 'loc-10',
+                'location_name': 'Panti Harapan',
+                'cover_url': '$origin/media/education/events/ev.png',
+              }),
+              201,
+            );
+          }
+          return http.Response(
+            jsonEncode({
+              'id': 71,
+              'item_name': 'Buku Foto',
+              'quantity': 5,
+              'destination': 'loc-10',
+              'destination_name': 'Panti Harapan',
+              'cover_url': '$origin/media/education/distributions/dist.png',
+            }),
+            201,
+          );
+        }),
+      );
+      addTearDown(api.close);
+
+      final status = await api.checkStaffStatus();
+      expect(status.isStaff, isTrue);
+      expect(capturedStatusCookie, contains('sessionid=shared-sess-42'));
+
+      final locs = await api.fetchStaffLocations();
+      expect(locs.single.address, 'Jl. Melati No. 5');
+      expect(locs.single.cityLabel, 'Depok, Jawa Barat');
+      expect(locs.single.hasCoordinates, isTrue);
+      expect(locs.single.latitude, -6.4025);
+      expect(locs.single.longitude, 106.7942);
+
+      final photo = PickedEducationImage(filename: 'sample.png', bytes: sampleBytes);
+      final article = await api.createArticle({
+        'title': 'Artikel Foto',
+        'summary': 'Ringkas',
+        'body': 'Isi',
+        'category': 'panduan',
+        'is_published': true,
+      }, image: photo);
+      expect(article.coverUrl, '$origin/media/education/articles/sample.png');
+
+      final event = await api.createEvent({
+        'title': 'Agenda Foto',
+        'start_at': '2026-12-20T09:00:00Z',
+        'end_at': null,
+        'location': 'loc-10',
+        'is_published': true,
+      }, image: photo);
+      expect(event.coverUrl, '$origin/media/education/events/ev.png');
+
+      final dist = await api.createDistribution({
+        'item_name': 'Buku Foto',
+        'quantity': 5,
+        'destination': 'loc-10',
+        'status': 'planned',
+        'distributed_at': null,
+      }, image: photo);
+      expect(dist.coverUrl, '$origin/media/education/distributions/dist.png');
+
+      expect(uploadHeaders.length, 3);
+      for (int i = 0; i < 3; i++) {
+        expect(uploadHeaders[i]['x-csrftoken'], 'masked-csrf-2');
+        expect(uploadHeaders[i]['cookie'], contains('sessionid=shared-sess-42'));
+        expect(uploadHeaders[i]['content-type'], startsWith('multipart/form-data'));
+        expect(uploadBodies[i], contains('name="image"; filename="sample.png"'));
+      }
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../account/account_controller.dart';
 import 'education_api.dart';
 import 'education_models.dart';
 import 'education_theme.dart';
@@ -10,9 +11,14 @@ import 'forms/event_form_page.dart';
 import 'widgets/education_widgets.dart';
 
 class EducationManagePage extends StatefulWidget {
-  const EducationManagePage({super.key, required this.api});
+  const EducationManagePage({
+    super.key,
+    required this.api,
+    this.accountController,
+  });
 
   final EducationApi api;
+  final AccountController? accountController;
 
   @override
   State<EducationManagePage> createState() => _EducationManagePageState();
@@ -167,7 +173,11 @@ class _EducationManagePageState extends State<EducationManagePage> {
     if (_signingOut) return;
     setState(() => _signingOut = true);
     try {
-      await widget.api.staffLogout();
+      if (widget.accountController != null) {
+        await widget.accountController!.logout();
+      } else {
+        await widget.api.staffLogout();
+      }
     } catch (_) {
       // Tetap tutup dashboard saat logout dipicu.
     }
@@ -282,11 +292,20 @@ class _EducationManagePageState extends State<EducationManagePage> {
               ),
               itemBuilder: (article) {
                 final badge = _articleStatusBadge(article);
+                final preview = article.summary.trim().isNotEmpty
+                    ? article.summary.trim()
+                    : article.body.trim();
                 return _ManageItemCard(
                   title: article.title,
-                  subtitle: article.publishedAt == null
-                      ? article.categoryLabel
-                      : '${article.categoryLabel}\n${formatEduDate(article.publishedAt!)}',
+                  metaPrimary: article.categoryLabel,
+                  metaSecondary: article.publishedAt == null
+                      ? 'Belum dijadwalkan'
+                      : formatEduDate(article.publishedAt!),
+                  previewText: preview.isNotEmpty
+                      ? preview
+                      : 'Belum ada ringkasan artikel.',
+                  imageUrl: article.coverUrl,
+                  fallbackAsset: kArticleFallbackAsset,
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openArticleForm(article),
@@ -320,10 +339,16 @@ class _EducationManagePageState extends State<EducationManagePage> {
               ),
               itemBuilder: (event) {
                 final badge = _eventStatusBadge(event);
+                final preview = event.description.trim();
                 return _ManageItemCard(
                   title: event.title,
-                  subtitle:
-                      '${formatEduDateTime(event.startAt)}\n${event.locationName}',
+                  metaPrimary: formatEduDateTime(event.startAt),
+                  metaSecondary: event.locationName,
+                  previewText: preview.isNotEmpty
+                      ? preview
+                      : 'Belum ada deskripsi agenda.',
+                  imageUrl: event.coverUrl,
+                  fallbackAsset: kAgendaFallbackAsset,
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openEventForm(event),
@@ -357,12 +382,19 @@ class _EducationManagePageState extends State<EducationManagePage> {
               itemBuilder: (entry) {
                 final badge = _distributionStatusBadge(entry);
                 final datePart = entry.distributedAt == null
-                    ? 'Belum ditentukan'
+                    ? 'Tanggal belum ditentukan'
                     : formatEduDate(entry.distributedAt!);
+                final preview = entry.description.trim();
                 return _ManageItemCard(
                   title: entry.itemName,
-                  subtitle:
-                      '${entry.quantity} barang ke ${entry.destinationName}\n$datePart',
+                  metaPrimary:
+                      '${entry.quantity} barang ke ${entry.destinationName}',
+                  metaSecondary: datePart,
+                  previewText: preview.isNotEmpty
+                      ? preview
+                      : 'Belum ada keterangan penyaluran.',
+                  imageUrl: entry.coverUrl,
+                  fallbackAsset: kDistributionFallbackAsset,
                   badgeLabel: badge.label,
                   badgeColor: badge.color,
                   onEdit: () => _openDistributionForm(entry),
@@ -454,82 +486,138 @@ class _ManageTabView<T> extends StatelessWidget {
       backgroundColor: EduColors.surface,
       onRefresh: onRefresh,
       child: LayoutBuilder(
-        builder: (context, constraints) => ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: eduResponsivePadding(
+        builder: (context, constraints) {
+          final isWide = isEduTabletWidth(constraints.maxWidth);
+          final pad = eduResponsivePadding(
             constraints.maxWidth,
             top: 16,
             bottom: 28,
-          ),
-          children: [
-            FilledButton.icon(
-              onPressed: onAdd,
-              style: eduPrimaryButtonStyle(),
-              icon: const Icon(LucideIcons.plus, size: 20),
-              label: Text(addLabel),
-            ),
-            const SizedBox(height: 16),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: state.loading
-                  ? const Padding(
-                      key: ValueKey('loading'),
+          );
+          final addButton = FilledButton.icon(
+            onPressed: onAdd,
+            style: isWide
+                ? eduPrimaryButtonStyle().copyWith(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                  )
+                : eduPrimaryButtonStyle(),
+            icon: const Icon(LucideIcons.plus, size: 20),
+            label: Text(addLabel),
+          );
+          return CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(pad.left, pad.top, pad.right, 16),
+                sliver: SliverToBoxAdapter(
+                  child: isWide
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              state.loading
+                                  ? 'Memuat data...'
+                                  : '${state.items.length} item ditampilkan',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: EduColors.muted,
+                              ),
+                            ),
+                            addButton,
+                          ],
+                        )
+                      : addButton,
+                ),
+              ),
+              if (state.loading)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad.left,
+                    0,
+                    pad.right,
+                    pad.bottom,
+                  ),
+                  sliver: const SliverToBoxAdapter(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(vertical: 48),
                       child: Center(
                         child: CircularProgressIndicator(
                           color: EduColors.primaryButton,
                         ),
                       ),
-                    )
-                  : state.error != null
-                  ? KeyedSubtree(
-                      key: const ValueKey('error'),
-                      child: EduErrorState(
-                        message: state.error!,
-                        onRetry: onRefresh,
-                      ),
-                    )
-                  : state.items.isEmpty
-                  ? KeyedSubtree(
-                      key: const ValueKey('empty'),
-                      child: EduEmptyState(
-                        icon: emptyIcon,
-                        title: emptyTitle,
-                        subtitle: emptySubtitle,
-                      ),
-                    )
-                  : Column(
-                      key: const ValueKey('content'),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        EduResponsiveGrid(
-                          children: [
-                            for (final item in state.items) itemBuilder(item),
-                          ],
-                        ),
-                        if (state.nextUrl != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: OutlinedButton(
-                              onPressed: state.loadingMore ? null : onLoadMore,
-                              style: eduSecondaryButtonStyle(),
-                              child: state.loadingMore
-                                  ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: EduColors.primaryButton,
-                                      ),
-                                    )
-                                  : const Text('Muat lebih banyak'),
-                            ),
-                          ),
-                      ],
                     ),
-            ),
-          ],
-        ),
+                  ),
+                )
+              else if (state.error != null)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad.left,
+                    0,
+                    pad.right,
+                    pad.bottom,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: EduErrorState(
+                      message: state.error!,
+                      onRetry: onRefresh,
+                    ),
+                  ),
+                )
+              else if (state.items.isEmpty)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad.left,
+                    0,
+                    pad.right,
+                    pad.bottom,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: EduEmptyState(
+                      icon: emptyIcon,
+                      title: emptyTitle,
+                      subtitle: emptySubtitle,
+                    ),
+                  ),
+                )
+              else ...[
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    pad.left,
+                    0,
+                    pad.right,
+                    state.nextUrl == null ? pad.bottom : 16,
+                  ),
+                  sliver: buildEduResponsiveSliver<T>(
+                    items: state.items,
+                    maxWidth: constraints.maxWidth - pad.horizontal,
+                    tabletColumns: 2,
+                    desktopColumns: 3,
+                    ultraWideColumns: 4,
+                    itemBuilder: itemBuilder,
+                  ),
+                ),
+                if (state.nextUrl != null)
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      pad.left,
+                      0,
+                      pad.right,
+                      pad.bottom,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: buildEduLoadMoreButton(
+                        loadingMore: state.loadingMore,
+                        onPressed: onLoadMore,
+                        wide: isWide,
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          );
+        },
       ),
     );
   }
@@ -538,7 +626,11 @@ class _ManageTabView<T> extends StatelessWidget {
 class _ManageItemCard extends StatelessWidget {
   const _ManageItemCard({
     required this.title,
-    required this.subtitle,
+    required this.metaPrimary,
+    required this.metaSecondary,
+    required this.previewText,
+    required this.imageUrl,
+    required this.fallbackAsset,
     required this.badgeLabel,
     required this.badgeColor,
     required this.onEdit,
@@ -546,7 +638,11 @@ class _ManageItemCard extends StatelessWidget {
   });
 
   final String title;
-  final String subtitle;
+  final String metaPrimary;
+  final String metaSecondary;
+  final String previewText;
+  final String imageUrl;
+  final String fallbackAsset;
   final String badgeLabel;
   final Color badgeColor;
   final VoidCallback onEdit;
@@ -554,6 +650,7 @@ class _ManageItemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final thumbSize = MediaQuery.sizeOf(context).width < 360 ? 64.0 : 76.0;
     return Card(
       color: EduColors.surface,
       shape: RoundedRectangleBorder(
@@ -561,58 +658,127 @@ class _ManageItemCard extends StatelessWidget {
         side: const BorderSide(color: EduColors.line),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: thumbSize,
+                    height: thumbSize,
+                    child: EduNetworkImage(
+                      url: imageUrl,
+                      fallbackAsset: fallbackAsset,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: EduColors.text,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: EduColors.text,
+                                height: 1.25,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          EduStatusBadge(
+                            label: badgeLabel,
+                            foreground: badgeColor,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        metaPrimary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: EduColors.lime,
+                        ),
+                      ),
+                      if (metaSecondary.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          metaSecondary,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: EduColors.muted,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                EduStatusBadge(label: badgeLabel, foreground: badgeColor),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
             Text(
-              subtitle,
-              style: const TextStyle(fontSize: 12, color: EduColors.muted),
+              previewText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 12.5,
+                color: EduColors.muted,
+                height: 1.4,
+              ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(LucideIcons.pencil, size: 16),
-                  label: const Text('Ubah'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: EduColors.lime,
-                    minimumSize: const Size(48, 40),
-                  ),
-                ),
-                if (onDelete != null) ...[
-                  const SizedBox(width: 8),
+            const SizedBox(height: 10),
+            Divider(
+              height: 1,
+              color: EduColors.line.withValues(alpha: 0.55),
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 4,
+                alignment: WrapAlignment.end,
+                children: [
                   TextButton.icon(
-                    onPressed: onDelete,
-                    icon: const Icon(LucideIcons.trash2, size: 16),
-                    label: const Text('Hapus'),
+                    onPressed: onEdit,
+                    icon: const Icon(LucideIcons.pencil, size: 16),
+                    label: const Text('Ubah'),
                     style: TextButton.styleFrom(
-                      foregroundColor: EduColors.danger,
-                      minimumSize: const Size(48, 40),
+                      foregroundColor: EduColors.lime,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      minimumSize: const Size(48, 44),
                     ),
                   ),
+                  if (onDelete != null)
+                    TextButton.icon(
+                      onPressed: onDelete,
+                      icon: const Icon(LucideIcons.trash2, size: 16),
+                      label: const Text('Hapus'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: EduColors.danger,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        minimumSize: const Size(48, 44),
+                      ),
+                    ),
                 ],
-              ],
+              ),
             ),
           ],
         ),

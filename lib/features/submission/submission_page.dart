@@ -1,13 +1,17 @@
+import '../account/account_header_button.dart';
+
 import 'package:flutter/material.dart';
 
 class SubmissionPage extends StatelessWidget {
-  const SubmissionPage({super.key});
+  const SubmissionPage({super.key, this.onOpenProfile});
 
   static const String endpoint = '/api/v1/pengajuan/';
 
   // Warna semantik status sesuai desain SVG
   static const Color _statusPendingColor = Color(0xFFE8C55B);
   static const Color _statusAcceptedColor = Color(0xFF6DD47E);
+
+  final VoidCallback? onOpenProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -43,18 +47,7 @@ class SubmissionPage extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 16),
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: colors.secondaryContainer,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.person_outline,
-                color: colors.onSurface,
-              ),
-            ),
+            AccountHeaderButton(onPressed: onOpenProfile),
           ],
         ),
 
@@ -66,17 +59,11 @@ class SubmissionPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: const [
               Expanded(
-                child: _StatCard(
-                  count: '02',
-                  label: 'Total pengajuan',
-                ),
+                child: _StatCard(count: '02', label: 'Total pengajuan'),
               ),
               SizedBox(width: 16),
               Expanded(
-                child: _StatCard(
-                  count: '01',
-                  label: 'Menunggu\npemeriksaan',
-                ),
+                child: _StatCard(count: '01', label: 'Menunggu\npemeriksaan'),
               ),
             ],
           ),
@@ -127,10 +114,7 @@ class SubmissionPage extends StatelessWidget {
             ),
             child: const Text(
               'Ajukan barang lain',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
             ),
           ),
         ),
@@ -140,10 +124,7 @@ class SubmissionPage extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.count,
-    required this.label,
-  });
+  const _StatCard({required this.count, required this.label});
 
   final String count;
   final String label;
@@ -218,11 +199,7 @@ class _SubmissionItemCard extends StatelessWidget {
                   color: colors.secondaryContainer,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Icon(
-                  icon,
-                  color: colors.onSurface,
-                  size: 26,
-                ),
+                child: Icon(icon, color: colors.onSurface, size: 26),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -255,10 +232,7 @@ class _SubmissionItemCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right,
-                color: colors.onSurfaceVariant,
-              ),
+              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
             ],
           ),
         ),

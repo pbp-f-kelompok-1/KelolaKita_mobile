@@ -104,32 +104,56 @@ class _DistributionListPageState extends State<DistributionListPage> {
               ),
               const SizedBox(height: 16),
               if (stats != null) ...[
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: EduStatCard(
-                          value: '${stats.totalRecords}',
-                          label: 'Jumlah catatan',
-                        ),
+                Builder(
+                  builder: (context) {
+                    final compact = constraints.maxWidth < 460;
+                    final c1 = EduStatCard(
+                      value: '${stats.totalRecords}',
+                      label: 'Jumlah catatan',
+                      compact: compact,
+                    );
+                    final c2 = EduStatCard(
+                      value: '${stats.totalQuantity}',
+                      label: 'Total kuantitas',
+                      compact: compact,
+                    );
+                    final c3 = EduStatCard(
+                      value: '${stats.totalDestinations}',
+                      label: 'Tujuan berbeda',
+                      compact: compact,
+                    );
+                    if (constraints.maxWidth < 380) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: c1),
+                                const SizedBox(width: 10),
+                                Expanded(child: c2),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          c3,
+                        ],
+                      );
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: c1),
+                          const SizedBox(width: 10),
+                          Expanded(child: c2),
+                          const SizedBox(width: 10),
+                          Expanded(child: c3),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: EduStatCard(
-                          value: '${stats.totalQuantity}',
-                          label: 'Total kuantitas',
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: EduStatCard(
-                          value: '${stats.totalDestinations}',
-                          label: 'Tujuan berbeda',
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 20),
               ],
@@ -167,6 +191,8 @@ class _DistributionListPageState extends State<DistributionListPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           EduResponsiveGrid(
+                            tabletColumns: 2,
+                            desktopColumns: 3,
                             children: [
                               for (final entry in _items)
                                 _DistributionLedgerCard(entry: entry),
@@ -175,19 +201,10 @@ class _DistributionListPageState extends State<DistributionListPage> {
                           if (_nextUrl != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 16),
-                              child: OutlinedButton(
-                                onPressed: _loadingMore ? null : _loadMore,
-                                style: eduSecondaryButtonStyle(),
-                                child: _loadingMore
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: EduColors.primaryButton,
-                                        ),
-                                      )
-                                    : const Text('Muat lebih banyak'),
+                              child: buildEduLoadMoreButton(
+                                loadingMore: _loadingMore,
+                                onPressed: _loadMore,
+                                wide: isEduTabletWidth(constraints.maxWidth),
                               ),
                             ),
                         ],
@@ -225,9 +242,10 @@ class _DistributionLedgerCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EduIconBox(
-                  icon: eduDistributionIcon(entry.itemName),
-                  size: 42,
+                Edu3dIconBox(
+                  assetPath: eduDistributionIconAsset(entry.itemName),
+                  fallbackIcon: eduDistributionIcon(entry.itemName),
+                  size: 46,
                 ),
                 const SizedBox(width: 12),
                 Expanded(

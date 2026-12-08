@@ -8,10 +8,16 @@ import '../education_theme.dart';
 import '../widgets/education_widgets.dart';
 
 class DistributionFormPage extends StatefulWidget {
-  const DistributionFormPage({super.key, required this.api, this.entry});
+  const DistributionFormPage({
+    super.key,
+    required this.api,
+    this.entry,
+    this.onPickImage,
+  });
 
   final EducationApi api;
   final EducationDistribution? entry;
+  final Future<PickedEducationImage?> Function()? onPickImage;
 
   @override
   State<DistributionFormPage> createState() => _DistributionFormPageState();
@@ -26,6 +32,7 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
   late String _status;
   String? _destinationId;
   DateTime? _distributedAt;
+  PickedEducationImage? _pickedImage;
 
   List<EducationLocationOption> _destinations = const [];
   bool _loadingDestinations = true;
@@ -97,6 +104,13 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
     }
   }
 
+  Future<void> _pickImage() async {
+    final picked = await (widget.onPickImage ?? pickEducationImage)();
+    if (picked != null && mounted) {
+      setState(() => _pickedImage = picked);
+    }
+  }
+
   Future<void> _pickDate() async {
     final initial = _distributedAt ?? DateTime.now();
     final picked = await showDatePicker(
@@ -149,9 +163,13 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
 
     try {
       if (_isEditing) {
-        await widget.api.updateDistribution(widget.entry!.id, payload);
+        await widget.api.updateDistribution(
+          widget.entry!.id,
+          payload,
+          image: _pickedImage,
+        );
       } else {
-        await widget.api.createDistribution(payload);
+        await widget.api.createDistribution(payload, image: _pickedImage);
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -177,33 +195,18 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
       body: Form(
         key: _formKey,
         child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
+          builder: (context, constraints) => SingleChildScrollView(
             padding: eduResponsivePadding(
               constraints.maxWidth,
               top: 16,
               bottom: 32,
               maxWidth: kEduMaxReadingWidth,
             ),
-            children: [
-            if (_serverError != null) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: EduColors.dangerSoft,
-                  borderRadius: BorderRadius.circular(EduRadii.inner),
-                  border: Border.all(
-                    color: EduColors.danger.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Text(
-                  _serverError!,
-                  style: const TextStyle(color: EduColors.danger, fontSize: 13),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            TextFormField(
-              controller: _itemNameController,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _itemNameController,
               maxLength: 200,
               style: const TextStyle(color: EduColors.text),
               decoration: eduInputDecoration('Nama barang').copyWith(
@@ -277,16 +280,32 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
             DropdownButtonFormField<String>(
               key: ValueKey(_status),
               initialValue: _status,
+              isExpanded: true,
               dropdownColor: EduColors.surface,
               style: const TextStyle(color: EduColors.text),
               decoration: eduInputDecoration('Status'),
               items: [
                 for (final item in kDistributionStatuses)
-                  DropdownMenuItem(value: item.value, child: Text(item.label)),
+                  DropdownMenuItem(
+                    value: item.value,
+                    child: Text(item.label, overflow: TextOverflow.ellipsis),
+                  ),
               ],
               onChanged: (value) {
                 if (value != null) setState(() => _status = value);
               },
+            ),
+            const SizedBox(height: 14),
+            EduImageUploadCard(
+              title: 'Gambar Pendukung Barang',
+              helperText:
+                  'Opsional. Format JPG/PNG/WebP maks. 5 MB. Gambar bawaan barang dipakai bila kosong.',
+              fallbackAsset: kDistributionFallbackAsset,
+              existingImageUrl: widget.entry?.coverUrl ?? '',
+              pickedImage: _pickedImage,
+              enabled: !_submitting,
+              onPick: _pickImage,
+              onClear: () => setState(() => _pickedImage = null),
             ),
             const SizedBox(height: 14),
             Card(
@@ -331,26 +350,51 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
                 onTap: _pickDate,
               ),
             ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed:
-                  _submitting || _loadingDestinations || _destinations.isEmpty
-                  ? null
-                  : _submit,
-              style: eduPrimaryButtonStyle(),
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: EduColors.onAccent,
+                const SizedBox(height: 20),
+                if (_serverError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: EduColors.dangerSoft,
+                      borderRadius: BorderRadius.circular(EduRadii.inner),
+                      border: Border.all(
+                        color: EduColors.danger.withValues(alpha: 0.45),
                       ),
-                    )
-                  : Text(_isEditing ? 'Simpan perubahan' : 'Simpan catatan'),
+                    ),
+                    child: Text(
+                      _serverError!,
+                      style: const TextStyle(
+                        color: EduColors.danger,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                FilledButton(
+                  onPressed:
+                      _submitting ||
+                          _loadingDestinations ||
+                          _destinations.isEmpty
+                      ? null
+                      : _submit,
+                  style: eduPrimaryButtonStyle(),
+                  child: _submitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: EduColors.onAccent,
+                          ),
+                        )
+                      : Text(
+                          _isEditing ? 'Simpan perubahan' : 'Simpan catatan',
+                        ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
         ),
       ),
     );

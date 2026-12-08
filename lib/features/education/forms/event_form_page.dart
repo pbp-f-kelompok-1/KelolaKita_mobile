@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../education_api.dart';
@@ -7,10 +8,18 @@ import '../education_theme.dart';
 import '../widgets/education_widgets.dart';
 
 class EventFormPage extends StatefulWidget {
-  const EventFormPage({super.key, required this.api, this.event});
+  const EventFormPage({
+    super.key,
+    required this.api,
+    this.event,
+    this.onPickImage,
+    this.mapTileProvider,
+  });
 
   final EducationApi api;
   final EducationEvent? event;
+  final Future<PickedEducationImage?> Function()? onPickImage;
+  final TileProvider? mapTileProvider;
 
   @override
   State<EventFormPage> createState() => _EventFormPageState();
@@ -25,6 +34,7 @@ class _EventFormPageState extends State<EventFormPage> {
   DateTime? _endAt;
   late bool _isPublished;
   String? _locationId;
+  PickedEducationImage? _pickedImage;
 
   List<EducationLocationOption> _locations = const [];
   bool _loadingLocations = true;
@@ -33,6 +43,22 @@ class _EventFormPageState extends State<EventFormPage> {
   String? _serverError;
 
   bool get _isEditing => widget.event != null;
+
+  EducationLocationOption? get _selectedLocation {
+    final id = _locationId;
+    if (id == null) return null;
+    for (final loc in _locations) {
+      if (loc.id == id) return loc;
+    }
+    return null;
+  }
+
+  Future<void> _pickImage() async {
+    final picked = await (widget.onPickImage ?? pickEducationImage)();
+    if (picked != null && mounted) {
+      setState(() => _pickedImage = picked);
+    }
+  }
 
   @override
   void initState() {
@@ -141,9 +167,13 @@ class _EventFormPageState extends State<EventFormPage> {
 
     try {
       if (_isEditing) {
-        await widget.api.updateEvent(widget.event!.id, payload);
+        await widget.api.updateEvent(
+          widget.event!.id,
+          payload,
+          image: _pickedImage,
+        );
       } else {
-        await widget.api.createEvent(payload);
+        await widget.api.createEvent(payload, image: _pickedImage);
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -169,33 +199,18 @@ class _EventFormPageState extends State<EventFormPage> {
       body: Form(
         key: _formKey,
         child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
+          builder: (context, constraints) => SingleChildScrollView(
             padding: eduResponsivePadding(
               constraints.maxWidth,
               top: 16,
               bottom: 32,
               maxWidth: kEduMaxReadingWidth,
             ),
-            children: [
-            if (_serverError != null) ...[
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: EduColors.dangerSoft,
-                  borderRadius: BorderRadius.circular(EduRadii.inner),
-                  border: Border.all(
-                    color: EduColors.danger.withValues(alpha: 0.45),
-                  ),
-                ),
-                child: Text(
-                  _serverError!,
-                  style: const TextStyle(color: EduColors.danger, fontSize: 13),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            TextFormField(
-              controller: _titleController,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _titleController,
               maxLength: 200,
               style: const TextStyle(color: EduColors.text),
               decoration: eduInputDecoration('Nama agenda').copyWith(
@@ -247,8 +262,29 @@ class _EventFormPageState extends State<EventFormPage> {
                       ),
                     ),
                 ],
-                onChanged: (value) => setState(() => _locationId = value),
+                onChanged: (value) {
+                  setState(() => _locationId = value);
+                },
               ),
+            const SizedBox(height: 14),
+            EduImageUploadCard(
+              title: 'Unggah Foto Agenda',
+              helperText:
+                  'Opsional. Format JPG/PNG/WebP maks. 5 MB. Foto kegiatan bawaan dipakai bila kosong.',
+              fallbackAsset: kAgendaFallbackAsset,
+              existingImageUrl: widget.event?.coverUrl ?? '',
+              pickedImage: _pickedImage,
+              enabled: !_submitting,
+              onPick: _pickImage,
+              onClear: () => setState(() => _pickedImage = null),
+            ),
+            if (_selectedLocation != null) ...[
+              const SizedBox(height: 14),
+              _LocationMapPreviewCard(
+                location: _selectedLocation!,
+                tileProvider: widget.mapTileProvider,
+              ),
+            ],
             const SizedBox(height: 14),
             Card(
               color: EduColors.surface,
@@ -345,25 +381,122 @@ class _EventFormPageState extends State<EventFormPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _submitting || _loadingLocations || _locations.isEmpty
-                  ? null
-                  : _submit,
-              style: eduPrimaryButtonStyle(),
-              child: _submitting
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: EduColors.onAccent,
+                const SizedBox(height: 20),
+                if (_serverError != null) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: EduColors.dangerSoft,
+                      borderRadius: BorderRadius.circular(EduRadii.inner),
+                      border: Border.all(
+                        color: EduColors.danger.withValues(alpha: 0.45),
                       ),
-                    )
-                  : Text(_isEditing ? 'Simpan perubahan' : 'Simpan agenda'),
+                    ),
+                    child: Text(
+                      _serverError!,
+                      style: const TextStyle(
+                        color: EduColors.danger,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                FilledButton(
+                  onPressed:
+                      _submitting || _loadingLocations || _locations.isEmpty
+                      ? null
+                      : _submit,
+                  style: eduPrimaryButtonStyle(),
+                  child: _submitting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: EduColors.onAccent,
+                          ),
+                        )
+                      : Text(_isEditing ? 'Simpan perubahan' : 'Simpan agenda'),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _LocationMapPreviewCard extends StatelessWidget {
+  const _LocationMapPreviewCard({
+    required this.location,
+    this.tileProvider,
+  });
+
+  final EducationLocationOption location;
+  final TileProvider? tileProvider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: EduColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(EduRadii.inner),
+        side: const BorderSide(color: EduColors.line),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(LucideIcons.mapPin, color: EduColors.lime, size: 18),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Pratinjau Lokasi (Modul Lokasi)',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: EduColors.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            EduLocationMapPreview(
+              latitude: location.latitude,
+              longitude: location.longitude,
+              height: 164,
+              tileProvider: tileProvider,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              location.name,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: EduColors.text,
+              ),
+            ),
+            if (location.address.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                location.address,
+                style: const TextStyle(fontSize: 12, color: EduColors.muted),
+              ),
+            ],
+            if (location.cityLabel.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                location.cityLabel,
+                style: const TextStyle(fontSize: 11, color: EduColors.control),
+              ),
+            ],
+          ],
         ),
       ),
     );

@@ -4,10 +4,10 @@ import 'features/account/account_api.dart';
 import 'features/account/account_controller.dart';
 import 'features/account/account_page.dart';
 import 'features/education/education_page.dart';
+import 'features/home/home_page.dart';
+import 'features/location/location_page.dart';
 import 'features/schedule/schedule_page.dart';
 import 'features/submission/submission_page.dart';
-import 'features/schedule/schedule_page.dart';
-import 'features/location/location_page.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -83,15 +83,34 @@ class _AppShellState extends State<_AppShell> {
     super.dispose();
   }
 
+  void _selectTab(int index) {
+    if (index == 5) {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text('Profil')),
+            body: SafeArea(child: AccountPage(controller: _account)),
+          ),
+        ),
+      );
+    } else {
+      setState(() => selected = index);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: switch (selected) {
-        0 => const Center(child: Text('KelolaKita')),
-        1 => const LocationPage(),
-        2 => const SubmissionPage(),
-        3 => const SchedulePage(),
-        _ => const EducationPage(),
+        0 => HomePage(accountController: _account, onSelectTab: _selectTab),
+        1 => LocationPage(onOpenProfile: () => _selectTab(5)),
+        2 => SubmissionPage(onOpenProfile: () => _selectTab(5)),
+        3 => SchedulePage(onOpenProfile: () => _selectTab(5)),
+        4 => EducationPage(
+          accountController: _account,
+          onOpenProfile: () => _selectTab(5),
+        ),
+        _ => AccountPage(controller: _account),
       },
     ),
     bottomNavigationBar: NavigationBar(
@@ -104,7 +123,7 @@ class _AppShellState extends State<_AppShell> {
         ),
         NavigationDestination(
           icon: Icon(Icons.location_on_outlined),
-          label: 'Lokasi',
+          label: 'Peta',
         ),
         NavigationDestination(icon: _AddNavigationIcon(), label: 'Ajukan'),
         NavigationDestination(
@@ -114,10 +133,6 @@ class _AppShellState extends State<_AppShell> {
         NavigationDestination(
           icon: Icon(Icons.menu_book_outlined),
           label: 'Edukasi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          label: 'Profil',
         ),
       ],
     ),

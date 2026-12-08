@@ -13,7 +13,10 @@ void showPartnerDetailSheet(BuildContext context, EducationPartner partner) {
     context: context,
     backgroundColor: EduColors.surface,
     isScrollControlled: true,
-    constraints: const BoxConstraints(maxWidth: 560),
+    constraints: BoxConstraints(
+      maxWidth: 560,
+      maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+    ),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(EduRadii.card)),
     ),
@@ -246,84 +249,103 @@ class _PartnerListPageState extends State<PartnerListPage> {
         backgroundColor: EduColors.surface,
         onRefresh: _loadInitial,
         child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: eduResponsivePadding(
-              constraints.maxWidth,
-              top: 12,
-              bottom: 28,
-            ),
-            children: [
-              TextField(
-                controller: _searchController,
-                maxLength: 100,
-                textInputAction: TextInputAction.search,
-                style: const TextStyle(color: EduColors.text),
-                onChanged: _onSearchChanged,
-                onSubmitted: (_) {
-                  _debounce?.cancel();
-                  _loadInitial();
-                },
-                decoration:
-                    eduInputDecoration(
-                      'Cari mitra',
-                      hint: 'Cari nama panti asuhan atau komunitas...',
-                    ).copyWith(
-                      counterText: '',
-                      prefixIcon: const Icon(
-                        LucideIcons.search,
-                        color: EduColors.muted,
-                        size: 18,
-                      ),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Hapus pencarian',
-                              icon: const Icon(
-                                LucideIcons.x,
-                                color: EduColors.muted,
-                                size: 18,
-                              ),
-                              onPressed: () {
-                                _debounce?.cancel();
-                                _searchController.clear();
-                                _loadInitial();
-                              },
-                            )
-                          : null,
+          builder: (context, constraints) {
+            final isTablet = isEduTabletWidth(constraints.maxWidth);
+            final isDesktop = isEduDesktopWidth(constraints.maxWidth);
+            final searchField = TextField(
+              controller: _searchController,
+              maxLength: 100,
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(color: EduColors.text),
+              onChanged: _onSearchChanged,
+              onSubmitted: (_) {
+                _debounce?.cancel();
+                _loadInitial();
+              },
+              decoration:
+                  eduInputDecoration(
+                    'Cari mitra',
+                    hint: 'Cari nama panti asuhan atau komunitas...',
+                  ).copyWith(
+                    counterText: '',
+                    prefixIcon: const Icon(
+                      LucideIcons.search,
+                      color: EduColors.muted,
+                      size: 18,
                     ),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Hapus pencarian',
+                            icon: const Icon(
+                              LucideIcons.x,
+                              color: EduColors.muted,
+                              size: 18,
+                            ),
+                            onPressed: () {
+                              _debounce?.cancel();
+                              _searchController.clear();
+                              _loadInitial();
+                            },
+                          )
+                        : null,
+                  ),
+            );
+            final chipsBar = Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _PartnerFilterChip(
+                  label: 'Semua',
+                  selected: _selectedCategory.isEmpty,
+                  onSelected: () {
+                    setState(() => _selectedCategory = '');
+                    _loadInitial();
+                  },
+                ),
+                _PartnerFilterChip(
+                  label: 'Panti Asuhan',
+                  selected: _selectedCategory == 'panti_asuhan',
+                  onSelected: () {
+                    setState(() => _selectedCategory = 'panti_asuhan');
+                    _loadInitial();
+                  },
+                ),
+                _PartnerFilterChip(
+                  label: 'Komunitas',
+                  selected: _selectedCategory == 'komunitas',
+                  onSelected: () {
+                    setState(() => _selectedCategory = 'komunitas');
+                    _loadInitial();
+                  },
+                ),
+              ],
+            );
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: eduResponsivePadding(
+                constraints.maxWidth,
+                top: 12,
+                bottom: 28,
               ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _PartnerFilterChip(
-                    label: 'Semua',
-                    selected: _selectedCategory.isEmpty,
-                    onSelected: () {
-                      setState(() => _selectedCategory = '');
-                      _loadInitial();
-                    },
-                  ),
-                  _PartnerFilterChip(
-                    label: 'Panti Asuhan',
-                    selected: _selectedCategory == 'panti_asuhan',
-                    onSelected: () {
-                      setState(() => _selectedCategory = 'panti_asuhan');
-                      _loadInitial();
-                    },
-                  ),
-                  _PartnerFilterChip(
-                    label: 'Komunitas',
-                    selected: _selectedCategory == 'komunitas',
-                    onSelected: () {
-                      setState(() => _selectedCategory = 'komunitas');
-                      _loadInitial();
-                    },
-                  ),
+              children: [
+                if (isDesktop)
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
+                        child: searchField,
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(child: chipsBar),
+                    ],
+                  )
+                else ...[
+                  searchField,
+                  const SizedBox(height: 12),
+                  chipsBar,
                 ],
-              ),
-              const SizedBox(height: 18),
+                const SizedBox(height: 18),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 200),
                 child: _loading
@@ -363,6 +385,8 @@ class _PartnerListPageState extends State<PartnerListPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           EduResponsiveGrid(
+                            tabletColumns: 2,
+                            desktopColumns: 3,
                             children: [
                               for (final partner in _partners)
                                 _PartnerDirectoryCard(
@@ -375,26 +399,18 @@ class _PartnerListPageState extends State<PartnerListPage> {
                           if (_nextUrl != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 16),
-                              child: OutlinedButton(
-                                onPressed: _loadingMore ? null : _loadMore,
-                                style: eduSecondaryButtonStyle(),
-                                child: _loadingMore
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: EduColors.primaryButton,
-                                        ),
-                                      )
-                                    : const Text('Muat lebih banyak'),
+                              child: buildEduLoadMoreButton(
+                                loadingMore: _loadingMore,
+                                onPressed: _loadMore,
+                                wide: isTablet,
                               ),
                             ),
                         ],
                       ),
               ),
             ],
-          ),
+          );
+        },
         ),
       ),
     );
@@ -457,9 +473,10 @@ class _PartnerDirectoryCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EduIconBox(
-                icon: eduPartnerIcon(partner.category, partner.name),
-                color: accent,
+              Edu3dIconBox(
+                assetPath: eduPartnerIconAsset(partner.category, partner.name),
+                fallbackIcon: eduPartnerIcon(partner.category, partner.name),
+                accent: accent,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -522,11 +539,15 @@ class _PartnerDirectoryCard extends StatelessWidget {
                                   color: EduColors.muted,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  partner.openHours,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: EduColors.muted,
+                                Flexible(
+                                  child: Text(
+                                    partner.openHours,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: EduColors.muted,
+                                    ),
                                   ),
                                 ),
                               ],

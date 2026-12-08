@@ -52,7 +52,10 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                 borderRadius: BorderRadius.circular(EduRadii.card),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: EduNetworkImage(url: current.coverUrl),
+                  child: EduNetworkImage(
+                    url: current.coverUrl,
+                    fallbackAsset: kArticleFallbackAsset,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),

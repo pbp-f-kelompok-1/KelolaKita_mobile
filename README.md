@@ -46,44 +46,32 @@ flutter run
 
 ## Authentication dan Profile (Flutter)
 
-Branch pengerjaan: `module/authentication-and-profile`. Buka tab **Profil** untuk
-masuk, membuat akun, melihat/mengedit profil, memuat ulang data, dan keluar.
-Tab Beranda, Ajukan, Jadwal, dan Edukasi tetap tersedia. Tampilan memakai tema
-gelap hijau, aksen kuning, dan font Plus Jakarta Sans aplikasi.
+Branch pengerjaan `module/authentication-and-profile`. Buka tab **Profil** untuk
+membuat akun, masuk, memulihkan sesi, melihat, mengedit, atau memuat ulang profil
+dan keluar. Buka **Pengaturan akun** untuk mengubah kata sandi atau
+menonaktifkan akun dengan kata sandi saat ini dan persetujuan eksplisit. Django
+menentukan kelayakan penonaktifan dan mempertahankan data terkait. Tampilan
+Forest menggunakan tema gelap hijau dan font Plus Jakarta Sans aplikasi.
 
-### Kontrak backend yang benar-benar tersedia
+### Kontrak REST akun
 
-Repo Django lokal `../KelolaKita` saat implementasi menyediakan endpoint
-berbasis **session cookie + CSRF**, bukan API token/JWT. Karena itu adapter
-`lib/features/account/account_api.dart` menggunakan kontrak berikut tanpa
-menambah atau mengubah backend:
+`lib/features/account/account_api.dart` menggunakan API Django REST Framework
+di `/api/v1/accounts/`: `csrf/`, `register/`, `login/`, `logout/`,
+`me/`, `me/password/`, dan `me/deactivate/`. Semua permintaan akun
+menggunakan JSON, session cookie, dan header CSRF untuk metode yang mengubah
+data. `GET/PATCH me/` mengembalikan objek akun bertipe dengan profil bersarang.
+Kata sandi, cookie, peran, dan poin tidak dapat diubah lewat PATCH profil.
 
-| Endpoint | Kontrak yang digunakan |
-|---|---|
-| `GET /accounts/login/` | Form HTML dan hidden `csrfmiddlewaretoken` |
-| `POST /accounts/login/` | Form `username`, `password`, `remember_me=on`; sukses redirect |
-| `GET /accounts/register/` | Form HTML dan token CSRF |
-| `POST /accounts/register/` | `username`, `first_name`, `last_name`, `email`, `password1`, `password2`; sukses membuat sesi dan redirect |
-| `GET /accounts/profile/` | HTML profil dan nilai input form; login diwajibkan |
-| `POST /accounts/profile/` | Enam field profil, header `X-Requested-With: XMLHttpRequest`, token CSRF; JSON `success`, `errors`, `non_field_errors` |
-| `POST /accounts/logout/` | Token CSRF; menghapus sesi server dan redirect |
-
-Field profil yang dapat diedit: `first_name`, `last_name`, `email`,
-`phone_number`, `address`, `avatar_url`. Username, peran, dan poin hanya dibaca.
-Validasi Django tetap menjadi sumber kebenaran; pesannya ditampilkan di Flutter.
-Adapter pembacaan HTML bergantung pada `data-profile-form`,
-`data-profile-full-name`, field form, dan label ringkasan template Django saat
-ini. Jika backend kelak menyediakan API JSON khusus akun, ganti adapter ini;
-halaman Flutter dan controller tidak perlu bergantung pada template Django.
-
-Cookie sesi native disimpan memakai `flutter_secure_storage`, dengan key
-terpisah per origin backend. Kata sandi dan data profil tidak dipersistenkan.
-Sesi divalidasi lagi ke Django saat aplikasi dibuka, sesi kedaluwarsa dibersihkan,
-dan gangguan jaringan tetap menyimpan sesi agar bisa dicoba ulang. Login meminta
-masa berlaku 14 hari sesuai `LoginForm` backend; registrasi mengikuti masa sesi
-default Django. Di web, cookie HttpOnly ditangani browser; penyimpanan lokal hanya
-menandai bahwa sesi perlu dipulihkan. Keluar berhasil setelah sesi server
-diakhiri dan penyimpanan lokal dihapus.
+`AccountApi` memakai `AccountTransport` untuk sesi dan CSRF. Shell aplikasi
+memiliki satu `AccountController` dan menyediakan kontrak baca-saja
+`AuthenticationStateView` untuk integrasi yang dikoordinasikan dengan pemilik
+modul. Transport menyimpan cookie native per origin dengan
+`flutter_secure_storage` bila cookie memiliki masa berlaku. Sesi browser-close
+tetap di memori. Di web, cookie HttpOnly dikelola browser; penyimpanan lokal hanya
+menandai sesi yang perlu dipulihkan. **Ingat sesi di perangkat ini** tidak
+dicentang secara default. Jika dipilih, Django menetapkan masa sesi 14 hari.
+Detail kontrak dan batas integrasi ada di
+[panduan autentikasi bersama](docs/authentication/shared-client.md).
 
 ### Menjalankan akun pada Android
 
@@ -114,10 +102,44 @@ python tool/serve_local_web.py --django http://127.0.0.1:8000
 ```
 
 Buka [Flutter lokal](http://127.0.0.1:8080), lalu tab **Profil**. Setelah kode
-Flutter diubah, ulangi build. Proxy hanya untuk pengembangan lokal dan meneruskan
-`/accounts/` serta `/api/` ke Django. Untuk deployment, gunakan reverse proxy
-yang sama origin atau konfigurasi CORS credentials, trusted CSRF origin, dan
-cookie backend yang sesuai. Jangan menonaktifkan CSRF atau keamanan browser.
+Flutter diubah, ulangi build. Proxy pengembangan meneruskan GET pada `/accounts/`
+dan `/api/`, POST pada `/accounts/` dan `/api/v1/accounts/`, serta PATCH profil
+akun. Cakupan ini hanya untuk preview lokal. Deployment Web memerlukan reverse
+proxy satu origin atau konfigurasi CORS dengan kredensial, trusted CSRF origin, dan
+cookie HTTPS yang sesuai. Pertahankan pemeriksaan CSRF dan keamanan browser.
+
+#### Pratinjau akun sintetis di Windows CMD
+
+Jalankan server Django sementara dari direktori proyek Flutter, di CMD pertama:
+
+```bat
+cd /d C:\pbpkelompok\KelolaKita_mobile
+..\KelolaKita\env\Scripts\python.exe -B tool\account_test_server.py --backend ..\KelolaKita --port 8765
+```
+
+Di CMD kedua, buat build dan jalankan proxy satu origin:
+
+```bat
+cd /d C:\pbpkelompok\KelolaKita_mobile
+flutter build web --no-pub --dart-define=API_BASE_URL=http://127.0.0.1:8080
+..\KelolaKita\env\Scripts\python.exe -B tool\serve_local_web.py --django http://127.0.0.1:8765 --port 8080
+```
+
+Di CMD ketiga, buka Chrome yang terpasang:
+
+```bat
+start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" http://127.0.0.1:8080
+```
+
+Gunakan `127.0.0.1:8080` sebagai origin browser dan API. Pilih **Profil →
+Daftar akun**, lalu gunakan nama dan email sintetis seperti `Dara Rimba`,
+`dara_preview`, dan `dara@example.test` dengan kata sandi baru khusus
+pratinjau. Setelah akun dibuat, buka **Profil → Pengaturan akun**. Coba **Ubah
+kata sandi**, lalu periksa bahwa profil tetap terbuka. Keluar dan masuk lagi
+dengan kata sandi baru. Buka **Nonaktifkan akun** untuk memeriksa dampak,
+pembatalan, dan konfirmasi pada akun sintetis. Tekan **Ctrl+C** di CMD proxy
+dan CMD Django untuk menghentikannya. Database sintetis hilang saat server
+Django dihentikan.
 
 Jika Flutter melaporkan `Building with plugins requires symlink support` di
 Windows, aktifkan **Developer Mode** pada Windows Settings, lalu ulangi
@@ -133,21 +155,29 @@ flutter analyze --no-pub
 flutter test --no-pub
 ```
 
-Tes mencakup kontrak form, CSRF dan rotasi cookie, pemulihan sesi pada instance
-baru, validasi backend, edit profil, logout, input tidak valid, layar kecil,
-serta regresi navigasi Jadwal/Edukasi. Tes integrasi backend bersifat opt-in dan
+Tes mencakup kontrak REST/JSON, CSRF dan rotasi cookie, pemulihan sesi, validasi
+backend, edit profil, perubahan kata sandi, penonaktifan, logout, pemulihan
+setelah hasil permintaan tidak pasti, layar kecil, serta regresi
+navigasi Jadwal/Edukasi. Tes integrasi backend bersifat opt-in dan
 memakai **database di memori**, tanpa membuka `db.sqlite3` backend:
 
 ```powershell
 # Terminal 1, dari root repo mobile; gunakan Python environment backend:
 ..\KelolaKita\env\Scripts\python.exe -B tool/account_test_server.py --backend ..\KelolaKita
 # Terminal 2:
-flutter test --no-pub --dart-define=ACCOUNT_TEST_URL=http://127.0.0.1:8765
+flutter test --no-pub --concurrency=1 --dart-define=ACCOUNT_TEST_URL=http://127.0.0.1:8765 --reporter=expanded
 ```
 
-Server uji akan memuat view/form/template Django asli dan membuat database baru
-di memori. Hentikan server dengan Ctrl+C setelah pengujian. Lokasi virtualenv
+Server uji menjalankan API Django asli dengan database di memori dan direktori
+media sementara. Hentikan server dengan Ctrl+C setelah pengujian. Lokasi virtualenv
 backend dapat disesuaikan dengan mesin masing-masing.
+
+QA lokal Section 08 mencatat 70 tes Flutter lulus tanpa kegagalan atau skip,
+analyzer bersih, dan build Web berhasil. Lifecycle REST juga lulus terhadap
+kandidat Django `4aaaa7b` melalui server sementara. QA ini memverifikasi alur
+lokal. Uji perubahan kata sandi secara interaktif di browser, origin HTTPS PWS,
+APK, dan perangkat Android tercantum sebagai gate rilis di
+[panduan autentikasi bersama](docs/authentication/shared-client.md#release-handoff).
 
 ## Anggota Kelompok
 
@@ -458,6 +488,15 @@ Implementasi penuh modul **Penyaluran, Komunitas & Edukasi** (`Glenn Josia Devan
 flutter analyze
 flutter test
 ```
+
+## Modul Beranda
+
+Modul **Beranda** (`lib/features/home/`) menjadi tab pembuka `AppShell` yang terhubung langsung ke tab aplikasi lain dan halaman detail Edukasi:
+
+- **Ikon 3D & aset visual:** memakai aset matte-clay 3D lokal di `assets/images/home/icons/` (`home_brand_leaf.png`, `home_submit.png`, `home_location.png`, `home_schedule.png`, `home_reuse.png`, `home_spark.png`), ilustrasi hero `assets/images/home/forest-hero.webp`, serta ikon 3D modul Edukasi (`assets/images/education/icons/`).
+- **Sumber data & status akun:** `HomeRepository` memuat ringkasan dampak dan sorotan terbaru secara paralel dari endpoint publik `/api/education/distributions/`, `/api/education/partners/`, `/api/education/articles/`, dan `/api/education/events/` lewat `EducationApi`, serta mendengarkan `AccountController` secara langsung untuk sapaan `HomeHeader` dan banner `HomeMemberBanner` (peran `Warga`, `Pengelola`, atau `Mitra` beserta poin).
+- **Desain responsif & fallback:** menyesuaikan tata letak dari `320×568` (skala teks `1.25x` dan `2.0x`), ponsel `390×844`, tablet `600×900` & `1024×768`, desktop `1280×800`, hingga fullscreen `1728×1080`, dengan indikator terstruktur ketika offline maupun saat `API_BASE_URL` belum dikonfigurasi.
+- **Pengujian:** mencakup unit test `test/features/home/home_repository_test.dart` dan widget/multi-viewport test `test/features/home/home_page_test.dart`.
 
 ## AI Disclosure
 

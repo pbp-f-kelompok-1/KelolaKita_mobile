@@ -43,6 +43,7 @@ dependencies:
   html: ^0.15.7
   lucide_icons_flutter: ^4.0.5
   flutter_svg: ^2.5.1
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -67,6 +68,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/schedule/
+    - assets/images/education/icons/
+    - assets/images/education/fallbacks/
+    - assets/images/home/
+    - assets/images/home/icons/
   fonts:
     - family: Plus Jakarta Sans
       fonts:
