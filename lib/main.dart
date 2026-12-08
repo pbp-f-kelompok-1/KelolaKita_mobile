@@ -83,37 +83,39 @@ class _AppShellState extends State<_AppShell> {
     super.dispose();
   }
 
-  void _selectTab(int index) {
-    if (index == 5) {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => Scaffold(
-            appBar: AppBar(title: const Text('Profil')),
-            body: SafeArea(child: AccountPage(controller: _account)),
-          ),
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Profil')),
+          body: SafeArea(child: AccountPage(controller: _account)),
         ),
-      );
-    } else {
-      setState(() => selected = index);
-    }
+      ),
+    );
   }
+
+  void _selectTab(int index) => setState(() => selected = index);
 
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: switch (selected) {
-        0 => HomePage(accountController: _account, onSelectTab: _selectTab),
-        1 => LocationPage(onOpenProfile: () => _selectTab(5)),
-        2 => SubmissionPage(onOpenProfile: () => _selectTab(5)),
+        0 => HomePage(
+          accountController: _account,
+          onSelectTab: _selectTab,
+          onOpenProfile: _openProfile,
+        ),
+        1 => LocationPage(onOpenProfile: _openProfile),
+        2 => SubmissionPage(onOpenProfile: _openProfile),
         3 => SchedulePage(
           accountController: _account,
-          onOpenProfile: () => _selectTab(5),
+          onOpenProfile: _openProfile,
         ),
         4 => EducationPage(
           accountController: _account,
-          onOpenProfile: () => _selectTab(5),
+          onOpenProfile: _openProfile,
         ),
-        _ => AccountPage(controller: _account),
+        _ => throw StateError('Invalid bottom navigation index: $selected'),
       },
     ),
     bottomNavigationBar: NavigationBar(

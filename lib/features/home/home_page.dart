@@ -31,12 +31,14 @@ class HomePage extends StatefulWidget {
     this.api,
     this.accountController,
     this.onSelectTab,
+    this.onOpenProfile,
     this.mapTileProvider,
   });
 
   final EducationApi? api;
   final AccountController? accountController;
   final ValueChanged<int>? onSelectTab;
+  final VoidCallback? onOpenProfile;
   final TileProvider? mapTileProvider;
 
   @override
@@ -156,7 +158,7 @@ class _HomePageState extends State<HomePage> {
                 _withAccount(
                   (profile) => HomeHeader(
                     profile: profile,
-                    onOpenProfile: () => _selectTab(HomeTabIndex.profil),
+                    onOpenProfile: () => widget.onOpenProfile?.call(),
                   ),
                 ),
                 SizedBox(height: heroGap),
@@ -175,7 +177,6 @@ class _HomePageState extends State<HomePage> {
                       HomeMemberBanner(
                         profile: profile,
                         onOpenSchedule: () => _selectTab(HomeTabIndex.jadwal),
-                        onOpenProfile: () => _selectTab(HomeTabIndex.profil),
                       ),
                     ],
                   );
