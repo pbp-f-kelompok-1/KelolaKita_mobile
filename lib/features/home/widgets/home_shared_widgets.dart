@@ -123,3 +123,82 @@ class HomeInlineNotice extends StatelessWidget {
     );
   }
 }
+
+class _PlaceholderBar extends StatelessWidget {
+  const _PlaceholderBar({required this.height, this.width});
+
+  final double height;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: EduColors.raised,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+  }
+}
+
+class HomeMetricPlaceholder extends StatelessWidget {
+  const HomeMetricPlaceholder({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const HomeCard(
+      padding: EdgeInsets.all(14),
+      child: Row(
+        children: [
+          _PlaceholderBar(width: 44, height: 44),
+          SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _PlaceholderBar(width: 64, height: 20),
+                SizedBox(height: 8),
+                _PlaceholderBar(width: 104, height: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class HomeHighlightPlaceholder extends StatelessWidget {
+  const HomeHighlightPlaceholder({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return HomeCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Container(color: EduColors.raised),
+          ),
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _PlaceholderBar(width: 72, height: 18),
+                SizedBox(height: 10),
+                _PlaceholderBar(height: 16),
+                SizedBox(height: 6),
+                _PlaceholderBar(width: 140, height: 12),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
