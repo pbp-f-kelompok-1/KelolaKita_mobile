@@ -6,6 +6,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:kelolakita_mobile/features/account/account_api.dart';
+import 'package:kelolakita_mobile/features/account/account_controller.dart';
+import 'package:kelolakita_mobile/features/account/account_transport.dart';
 import 'package:kelolakita_mobile/features/account/session_store.dart';
 import 'package:kelolakita_mobile/features/education/article_detail_page.dart';
 import 'package:kelolakita_mobile/features/education/article_list_page.dart';
@@ -20,6 +23,7 @@ import 'package:kelolakita_mobile/features/home/widgets/home_closing_cta.dart';
 import 'package:kelolakita_mobile/features/home/widgets/home_header.dart';
 import 'package:kelolakita_mobile/features/home/widgets/home_hero_card.dart';
 import 'package:kelolakita_mobile/features/home/widgets/home_highlights_section.dart';
+import 'package:kelolakita_mobile/features/home/widgets/home_member_banner.dart';
 import 'package:kelolakita_mobile/features/home/widgets/home_quick_actions.dart';
 import 'package:kelolakita_mobile/features/home/widgets/home_shared_widgets.dart';
 
@@ -214,9 +218,6 @@ void main() {
   testWidgets(
     'HomePage renders hero, 3d asset icons, live impact metrics, 3R paths, and highlights cleanly',
     (tester) async {
-      // Keep _MemorySessionStore referenced until Commit 35 exercises account reactivity.
-      expect(_MemorySessionStore(), isA<SessionStore>());
-
       final api = _createHomeApi();
       addTearDown(api.close);
 
@@ -417,6 +418,101 @@ void main() {
     await openAndReturn(find.text('Barang tersalurkan'), DistributionListPage);
     await openAndReturn(find.text('Mitra aktif'), PartnerListPage);
     await openAndReturn(find.text('Panduan terbit'), ArticleListPage);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('HomePage updates header greeting and member banner across AccountController lifecycle', (
+    tester,
+  ) async {
+    const origin = 'https://example.test';
+    final store = _MemorySessionStore();
+    final transport = AccountTransport(
+      baseUrl: origin,
+      store: store,
+      client: MockClient((request) async {
+        final path = request.url.path;
+        if (path == '/api/v1/accounts/csrf/') {
+          return http.Response(jsonEncode({'csrf_token': 'tok-1'}), 200);
+        }
+        if (path == '/api/v1/accounts/login/') {
+          return http.Response(
+            jsonEncode({
+              'account': {
+                'id': 9,
+                'username': 'devan',
+                'first_name': 'Devan',
+                'last_name': 'Pratama',
+                'email': 'devan@example.com',
+                'full_name': 'Devan Pratama',
+                'is_active': true,
+                'profile': {
+                  'role': 'manager',
+                  'points': 120,
+                  'phone_number': '',
+                  'address': '',
+                  'avatar_url': '',
+                  'updated_at': '2026-12-08T10:00:00+07:00',
+                },
+              },
+              'csrf_token': 'tok-2',
+            }),
+            200,
+          );
+        }
+        if (path == '/api/v1/accounts/logout/') {
+          return http.Response('', 204);
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+
+    final account = AccountController(AccountApi(transport: transport));
+    addTearDown(account.dispose);
+
+    final api = _createHomeApi();
+    addTearDown(api.close);
+
+    final tappedTabs = <int>[];
+    await tester.pumpWidget(
+      _wrap(
+        HomePage(
+          api: api,
+          accountController: account,
+          onSelectTab: tappedTabs.add,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk akun'), findsOneWidget);
+    expect(find.byType(HomeMemberBanner), findsNothing);
+
+    final loggedIn = await account.login('devan', 'pass12345');
+    expect(loggedIn, isTrue);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk akun'), findsNothing);
+    expect(find.text('Halo, Devan'), findsOneWidget);
+    expect(find.byType(HomeMemberBanner), findsOneWidget);
+    expect(find.text('Pengelola'), findsOneWidget);
+    expect(find.text('Devan Pratama'), findsOneWidget);
+    expect(find.text('120 poin'), findsNWidgets(2));
+
+    await tester.ensureVisible(find.text('Cek jadwal'));
+    await tester.tap(find.text('Cek jadwal'));
+    await tester.pumpAndSettle();
+    expect(tappedTabs.last, HomeTabIndex.jadwal);
+
+    await tester.ensureVisible(find.text('Akun saya'));
+    await tester.tap(find.text('Akun saya'));
+    await tester.pumpAndSettle();
+    expect(tappedTabs.last, HomeTabIndex.profil);
+
+    await account.logout();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Masuk akun'), findsOneWidget);
+    expect(find.byType(HomeMemberBanner), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
