@@ -1,0 +1,295 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:kelolakita_mobile/features/account/session_store.dart';
+import 'package:kelolakita_mobile/features/education/education_api.dart';
+import 'package:kelolakita_mobile/features/education/education_theme.dart';
+import 'package:kelolakita_mobile/features/home/home_assets.dart';
+import 'package:kelolakita_mobile/features/home/home_page.dart';
+import 'package:kelolakita_mobile/features/home/widgets/home_shared_widgets.dart';
+
+final Uint8List _test1x1Png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+);
+
+class _MemoryTileProvider extends TileProvider {
+  _MemoryTileProvider();
+
+  @override
+  ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
+      MemoryImage(_test1x1Png);
+}
+
+class _MemorySessionStore implements SessionStore {
+  final Map<String, String> values = {};
+
+  @override
+  Future<String?> read(String key) async => values[key];
+
+  @override
+  Future<void> write(String key, String value) async => values[key] = value;
+
+  @override
+  Future<void> delete(String key) async => values.remove(key);
+}
+
+ThemeData _testTheme() => ThemeData(
+  colorScheme:
+      ColorScheme.fromSeed(
+        seedColor: EduColors.primaryButton,
+        brightness: Brightness.dark,
+      ).copyWith(
+        primary: EduColors.primaryButton,
+        onPrimary: EduColors.onAccent,
+        surface: EduColors.page,
+        onSurface: EduColors.text,
+      ),
+  scaffoldBackgroundColor: EduColors.page,
+);
+
+Widget _wrap(Widget child) => MaterialApp(
+  theme: _testTheme(),
+  home: Scaffold(body: child),
+);
+
+EducationApi _createHomeApi({bool Function()? shouldFailAll}) {
+  const origin = 'https://example.test';
+  final publicClient = MockClient((request) async {
+    if (shouldFailAll != null && shouldFailAll()) {
+      return http.Response(jsonEncode({'detail': 'Server gangguan'}), 500);
+    }
+    switch (request.url.path) {
+      case '/api/education/distributions/':
+        return http.Response(
+          jsonEncode({
+            'count': 12,
+            'next': null,
+            'previous': null,
+            'stats': {
+              'total_records': 12,
+              'total_quantity': 1223,
+              'total_destinations': 8,
+            },
+            'results': [
+              {
+                'id': 7,
+                'item_name': 'Buku Pelajaran SMA',
+                'description': 'Kondisi sangat baik untuk siswa.',
+                'quantity': 24,
+                'status': 'delivered',
+                'status_label': 'Tersalurkan',
+                'distributed_at': '2026-12-01',
+                'destination_name': 'Panti Ananda',
+                'destination_category': 'Panti Asuhan',
+              },
+            ],
+          }),
+          200,
+        );
+      case '/api/education/partners/':
+        return http.Response(
+          jsonEncode({
+            'count': 52,
+            'next': null,
+            'previous': null,
+            'results': [
+              {
+                'id': 'loc-1',
+                'name': 'Panti Ananda',
+                'category': 'panti_asuhan',
+                'category_label': 'Panti Asuhan',
+                'description': 'Menerima buku dan pakaian layak.',
+                'address': 'Jl. Melati No. 5',
+                'city': 'Depok',
+                'latitude': -6.3645,
+                'longitude': 106.8286,
+              },
+            ],
+          }),
+          200,
+        );
+      case '/api/education/articles/':
+        return http.Response(
+          jsonEncode({
+            'count': 51,
+            'next': null,
+            'previous': null,
+            'results': [
+              {
+                'slug': 'pilah-plastik',
+                'title': 'Panduan Memilah Plastik',
+                'summary': 'Langkah praktis memilah plastik di rumah.',
+                'category': 'reduce',
+                'category_label': 'Pengurangan sampah',
+                'published_at': '2026-11-20T09:00:00Z',
+                'read_minutes': 4,
+                'cover_url': '',
+              },
+            ],
+          }),
+          200,
+        );
+      case '/api/education/articles/pilah-plastik/':
+        return http.Response(
+          jsonEncode({
+            'slug': 'pilah-plastik',
+            'title': 'Panduan Memilah Plastik',
+            'summary': 'Langkah praktis memilah plastik di rumah.',
+            'body': 'Bersihkan kemasan plastik.\n\nSetorkan ke bank sampah.',
+            'category': 'reduce',
+            'category_label': 'Pengurangan sampah',
+            'published_at': '2026-11-20T09:00:00Z',
+            'read_minutes': 4,
+            'cover_url': '',
+          }),
+          200,
+        );
+      case '/api/education/events/':
+        return http.Response(
+          jsonEncode({
+            'count': 49,
+            'next': null,
+            'previous': null,
+            'results': [
+              {
+                'id': 11,
+                'title': 'Workshop Memilah Sampah',
+                'description': 'Diskusi dan praktik pilah sampah.',
+                'start_at': '2026-12-12T09:00:00+07:00',
+                'end_at': '2026-12-12T11:00:00+07:00',
+                'location_name': 'Panti Asuhan Bina Keluarga',
+                'location_city': 'Depok',
+                'location_latitude': -6.3645,
+                'location_longitude': 106.8286,
+              },
+            ],
+          }),
+          200,
+        );
+      case '/api/education/events/11/':
+        return http.Response(
+          jsonEncode({
+            'id': 11,
+            'title': 'Workshop Memilah Sampah',
+            'description': 'Diskusi dan praktik pilah sampah.',
+            'start_at': '2026-12-12T09:00:00+07:00',
+            'end_at': '2026-12-12T11:00:00+07:00',
+            'location_name': 'Panti Asuhan Bina Keluarga',
+            'location_address': 'Jl. Margonda No. 12',
+            'location_city': 'Depok',
+            'location_category': 'Panti Asuhan',
+            'location_latitude': -6.3645,
+            'location_longitude': 106.8286,
+          }),
+          200,
+        );
+      default:
+        return http.Response('{}', 404);
+    }
+  });
+
+  return EducationApi(
+    baseUrl: origin,
+    publicClient: publicClient,
+    authClient: MockClient((_) async => http.Response('{}', 200)),
+  );
+}
+
+void main() {
+  testWidgets(
+    'HomePage renders hero, 3d asset icons, live impact metrics, 3R paths, and highlights cleanly',
+    (tester) async {
+      // Keep helper types referenced before later commits exercise them directly.
+      expect(_MemoryTileProvider(), isA<TileProvider>());
+      expect(_MemorySessionStore(), isA<SessionStore>());
+
+      final api = _createHomeApi();
+      addTearDown(api.close);
+
+      await tester.pumpWidget(_wrap(HomePage(api: api)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('KelolaKita'), findsOneWidget);
+      expect(
+        find.text('Kelola barang dan sampah lebih terarah'),
+        findsOneWidget,
+      );
+      expect(find.text('1223'), findsOneWidget);
+      expect(find.text('52'), findsOneWidget);
+      expect(find.text('51'), findsOneWidget);
+      expect(find.text('49'), findsOneWidget);
+
+      expect(find.text('Recycle'), findsOneWidget);
+      expect(find.text('Reuse'), findsOneWidget);
+      expect(find.text('Reduce'), findsOneWidget);
+
+      expect(find.text('Panduan Memilah Plastik'), findsOneWidget);
+      expect(find.text('Workshop Memilah Sampah'), findsOneWidget);
+      expect(find.text('Buku Pelajaran SMA'), findsOneWidget);
+
+      expect(find.textContaining('·'), findsNothing);
+      expect(find.textContaining('•'), findsNothing);
+
+      final assetPaths = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((image) => image.image)
+          .whereType<AssetImage>()
+          .map((asset) => asset.assetName)
+          .toSet();
+
+      expect(
+        assetPaths,
+        containsAll([
+          HomeAssets.brandLeafIcon,
+          HomeAssets.heroArtwork,
+          HomeAssets.submitIcon,
+          HomeAssets.locationIcon,
+          HomeAssets.scheduleIcon,
+          HomeAssets.eduArticleIcon,
+          HomeAssets.distributionIcon,
+          HomeAssets.partnerIcon,
+          HomeAssets.agendaIcon,
+          HomeAssets.recycleIcon,
+          HomeAssets.reuseIcon,
+          HomeAssets.reduceIcon,
+        ]),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('HomePage displays inline retry notice on failure and recovers cleanly', (
+    tester,
+  ) async {
+    var fail = true;
+    final api = _createHomeApi(shouldFailAll: () => fail);
+    addTearDown(api.close);
+
+    await tester.pumpWidget(_wrap(HomePage(api: api)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeInlineNotice), findsOneWidget);
+    expect(find.text('—'), findsNWidgets(4));
+
+    fail = false;
+    final retryButton = find.descendant(
+      of: find.byType(HomeInlineNotice),
+      matching: find.text('Muat ulang'),
+    );
+    await tester.ensureVisible(retryButton);
+    await tester.tap(retryButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HomeInlineNotice), findsNothing);
+    expect(find.text('1223'), findsOneWidget);
+    expect(find.text('52'), findsOneWidget);
+    expect(find.text('51'), findsOneWidget);
+    expect(find.text('49'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
