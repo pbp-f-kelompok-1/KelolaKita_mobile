@@ -551,6 +551,7 @@ void main() {
 
     expect(find.text('Draf Panduan Baru'), findsOneWidget);
     expect(find.text('Draf'), findsOneWidget);
+    expect(find.text('Ringkasan draf'), findsOneWidget);
 
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
@@ -562,10 +563,13 @@ void main() {
     await tester.tap(find.text('Agenda'));
     await tester.pumpAndSettle();
     expect(find.text('Agenda Bersih Taman'), findsOneWidget);
+    expect(find.text('Bawa sarung tangan'), findsOneWidget);
 
     await tester.tap(find.text('Penyaluran'));
     await tester.pumpAndSettle();
     expect(find.text('Tas Kain'), findsOneWidget);
+    expect(find.text('15 barang ke Panti Ananda'), findsOneWidget);
+    expect(find.text('Belum ada keterangan penyaluran.'), findsOneWidget);
   });
 
   testWidgets('ArticleFormPage validates required fields and submits payload', (
@@ -797,13 +801,11 @@ void main() {
     expect(find.textContaining('·'), findsNothing);
     expect(find.textContaining('•'), findsNothing);
     expect(find.textContaining('mnt'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byType(EduResponsiveGrid),
-        matching: find.byType(Wrap),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(CustomScrollView), findsOneWidget);
+    final firstPos = tester.getTopLeft(find.text('Panduan Memilah Plastik'));
+    final secondPos = tester.getTopLeft(find.text('Merawat Pakaian Layak Pakai'));
+    expect(firstPos.dy, closeTo(secondPos.dy, 24));
+    expect((secondPos.dx - firstPos.dx).abs(), greaterThan(200));
   });
 
   testWidgets('EducationManagePage rolls back optimistic delete when API fails', (
