@@ -359,46 +359,76 @@ class EduSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final titleColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: EduColors.text,
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: EduColors.muted,
-                  ),
-                ),
-              ],
-            ],
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: EduColors.text,
           ),
         ),
-        if (actionLabel != null && onAction != null)
-          TextButton(
-            onPressed: onAction,
-            style: TextButton.styleFrom(
-              foregroundColor: EduColors.lime,
-              minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-            ),
-            child: Text(
-              actionLabel!,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: EduColors.muted,
             ),
           ),
+        ],
       ],
+    );
+
+    if (actionLabel == null || onAction == null) return titleColumn;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stackVertically =
+            constraints.maxWidth < 260 ||
+            (textScale > 1.35 && constraints.maxWidth < 480);
+        final actionButton = TextButton(
+          onPressed: onAction,
+          style: TextButton.styleFrom(
+            foregroundColor: EduColors.lime,
+            minimumSize: const Size(48, 48),
+            padding: EdgeInsets.symmetric(
+              horizontal: stackVertically ? 4 : 12,
+            ),
+          ),
+          child: Text(
+            actionLabel!,
+            maxLines: stackVertically ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+
+        if (stackVertically) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              titleColumn,
+              const SizedBox(height: 4),
+              actionButton,
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: titleColumn),
+            const SizedBox(width: 8),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.5),
+              child: actionButton,
+            ),
+          ],
+        );
+      },
     );
   }
 }
