@@ -466,15 +466,34 @@ void main() {
     final api = FakeAccountApi();
     final account = await open(tester, api);
     expect(find.text('Akun kamu'), findsOneWidget);
-    Future<void> select(String label, Finder destination) async {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(destination, findsOneWidget);
-    }
 
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.byType(NavigationDestination), findsNWidgets(5));
+    const labels = ['Beranda', 'Peta', 'Ajukan', 'Jadwal', 'Edukasi'];
+    void verifyBottomBar(int index) {
+      final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, index);
+      expect(bar.destinations.length, 5);
+      expect(bar.destinations.cast<NavigationDestination>().map((d) => d.label), labels);
+      final bounds = tester.getRect(find.byType(NavigationBar));
+      final buttons = find.byType(NavigationDestination);
+      for (var i = 0; i < 5; i++) {
+        final rect = tester.getRect(buttons.at(i));
+        expect(rect.width, closeTo(bounds.width / 5, 0.1));
+        expect(rect.left, closeTo(bounds.left + i * bounds.width / 5, 0.1));
+      }
+      expect(find.byTooltip('Profil'), findsOneWidget);
+    }
+    verifyBottomBar(0);
+    Future<void> select(String label, Finder destination) async {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(destination, findsOneWidget);
+      verifyBottomBar(labels.indexOf(label));
+    }
+
+
     await select('Beranda', find.text('KelolaKita'));
     await select('Peta', find.byType(LocationPage));
     await select('Ajukan', find.byType(SubmissionPage));

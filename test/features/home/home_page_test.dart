@@ -311,7 +311,7 @@ void main() {
     final tappedTabs = <int>[];
 
     await tester.pumpWidget(
-      _wrap(HomePage(api: api, onSelectTab: tappedTabs.add)),
+      _wrap(HomePage(api: api, onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil), onSelectTab: tappedTabs.add)),
     );
     await tester.pumpAndSettle();
 
@@ -478,7 +478,7 @@ void main() {
         HomePage(
           api: api,
           accountController: account,
-          onSelectTab: tappedTabs.add,
+          onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil), onSelectTab: tappedTabs.add,
         ),
       ),
     );
@@ -503,8 +503,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tappedTabs.last, HomeTabIndex.jadwal);
 
-    await tester.ensureVisible(find.text('Akun saya'));
-    await tester.tap(find.text('Akun saya'));
+    expect(find.text('Akun saya'), findsNothing);
+    await tester.ensureVisible(find.byTooltip('Profil'));
+    await tester.tap(find.byTooltip('Profil'));
     await tester.pumpAndSettle();
     expect(tappedTabs.last, HomeTabIndex.profil);
 
