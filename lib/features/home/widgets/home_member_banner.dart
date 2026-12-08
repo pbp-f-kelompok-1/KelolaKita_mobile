@@ -113,11 +113,7 @@ class HomeMemberBanner extends StatelessWidget {
           }
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              info,
-              const SizedBox(height: 14),
-              actions,
-            ],
+            children: [info, const SizedBox(height: 14), actions],
           );
         },
       ),

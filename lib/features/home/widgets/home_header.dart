@@ -31,19 +31,14 @@ class HomeHeader extends StatelessWidget {
       label: user == null ? 'Masuk akun' : 'Profil akun, ${user.points} poin',
       child: Material(
         color: EduColors.surface,
-        shape: const StadiumBorder(
-          side: BorderSide(color: EduColors.line),
-        ),
+        shape: const StadiumBorder(side: BorderSide(color: EduColors.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onOpenProfile,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -94,7 +89,11 @@ class HomeHeader extends StatelessWidget {
             Home3dIcon(
               assetPath: HomeAssets.brandLeafIcon,
               fallbackIcon: LucideIcons.leaf,
-              size: isDesktop ? 44 : isCompact ? 34 : 40,
+              size: isDesktop
+                  ? 44
+                  : isCompact
+                  ? 34
+                  : 40,
             ),
             SizedBox(width: isCompact ? 10 : 12),
             Expanded(
@@ -106,7 +105,11 @@ class HomeHeader extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: isDesktop ? 23 : isCompact ? 19 : 21,
+                      fontSize: isDesktop
+                          ? 23
+                          : isCompact
+                          ? 19
+                          : 21,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.4,
                       color: EduColors.text,
@@ -131,11 +134,7 @@ class HomeHeader extends StatelessWidget {
         if (stackVertically) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              brandBlock,
-              const SizedBox(height: 10),
-              accountPill,
-            ],
+            children: [brandBlock, const SizedBox(height: 10), accountPill],
           );
         }
 

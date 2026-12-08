@@ -45,9 +45,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late final HomeRepository _repository;
-  HomeLoadResult _result = const HomeLoadResult(
-    snapshot: HomeSnapshot.empty(),
-  );
+  HomeLoadResult _result = const HomeLoadResult(snapshot: HomeSnapshot.empty());
   bool _loading = true;
 
   @override
@@ -81,9 +79,8 @@ class _HomePageState extends State<HomePage> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
-  void _openArticleDetail(EducationArticle article) => _openPage(
-    ArticleDetailPage(article: article, api: _repository.api),
-  );
+  void _openArticleDetail(EducationArticle article) =>
+      _openPage(ArticleDetailPage(article: article, api: _repository.api));
 
   void _openEventDetail(EducationEvent event) => _openPage(
     EventDetailPage(
@@ -93,17 +90,12 @@ class _HomePageState extends State<HomePage> {
     ),
   );
 
-  void _openDistributions() => _openPage(
-    DistributionListPage(api: _repository.api),
-  );
+  void _openDistributions() =>
+      _openPage(DistributionListPage(api: _repository.api));
 
-  void _openPartners() => _openPage(
-    PartnerListPage(api: _repository.api),
-  );
+  void _openPartners() => _openPage(PartnerListPage(api: _repository.api));
 
-  void _openArticles() => _openPage(
-    ArticleListPage(api: _repository.api),
-  );
+  void _openArticles() => _openPage(ArticleListPage(api: _repository.api));
 
   void _openEvents() => _openPage(
     EventListPage(
@@ -144,7 +136,11 @@ class _HomePageState extends State<HomePage> {
         builder: (context, constraints) {
           final isDesktop = isEduDesktopWidth(constraints.maxWidth);
           final isUltraWide = constraints.maxWidth >= kEduUltraWideBreakpoint;
-          final sectionGap = isUltraWide ? 32.0 : isDesktop ? 28.0 : 22.0;
+          final sectionGap = isUltraWide
+              ? 32.0
+              : isDesktop
+              ? 28.0
+              : 22.0;
           final heroGap = isDesktop ? 24.0 : 18.0;
 
           return SingleChildScrollView(

@@ -29,13 +29,12 @@ class HomeClosingCta extends StatelessWidget {
           children: [
             Text(
               'Siap mengelola barang dengan lebih terarah?',
-              style:
-                  (isWide ? textTheme.headlineSmall : textTheme.titleLarge)
-                      ?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: EduColors.text,
-                        height: 1.25,
-                      ),
+              style: (isWide ? textTheme.headlineSmall : textTheme.titleLarge)
+                  ?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: EduColors.text,
+                    height: 1.25,
+                  ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -76,7 +75,11 @@ class HomeClosingCta extends StatelessWidget {
           child: HomeCard(
             color: EduColors.forest,
             padding: EdgeInsets.all(
-              isCompact ? 16 : isWide ? 28 : 20,
+              isCompact
+                  ? 16
+                  : isWide
+                  ? 28
+                  : 20,
             ),
             child: isWide
                 ? Row(
@@ -89,11 +92,7 @@ class HomeClosingCta extends StatelessWidget {
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      copy,
-                      const SizedBox(height: 18),
-                      actions,
-                    ],
+                    children: [copy, const SizedBox(height: 18), actions],
                   ),
           ),
         );

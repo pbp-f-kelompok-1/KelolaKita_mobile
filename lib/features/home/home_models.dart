@@ -76,8 +76,7 @@ const List<HomePathSpec> kHome3rPaths = [
   HomePathSpec(
     id: 'recycle',
     title: 'Recycle',
-    description:
-        'Barang yang masih bisa didaur ulang diarahkan ke bank sampah lewat titik setoran mitra.',
+    description: 'Barang yang masih bisa didaur ulang diarahkan ke bank sampah lewat titik setoran mitra.',
     bullets: [
       'Pilih titik setoran terdekat',
       'Atur jadwal antar atau penjemputan',
@@ -92,8 +91,7 @@ const List<HomePathSpec> kHome3rPaths = [
   HomePathSpec(
     id: 'reuse',
     title: 'Reuse',
-    description:
-        'Barang yang masih layak pakai disalurkan ke panti asuhan dan komunitas yang membutuhkan.',
+    description: 'Barang yang masih layak pakai disalurkan ke panti asuhan dan komunitas yang membutuhkan.',
     bullets: [
       'Barang masih berfungsi baik',
       'Mitra penyaluran terverifikasi',
@@ -108,8 +106,7 @@ const List<HomePathSpec> kHome3rPaths = [
   HomePathSpec(
     id: 'reduce',
     title: 'Reduce',
-    description:
-        'Kurangi sampah baru lewat panduan praktis, agenda komunitas, dan pilihan produk guna ulang.',
+    description: 'Kurangi sampah baru lewat panduan praktis, agenda komunitas, dan pilihan produk guna ulang.',
     bullets: [
       'Panduan rumah tangga harian',
       'Agenda kegiatan komunitas',

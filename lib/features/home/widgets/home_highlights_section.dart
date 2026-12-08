@@ -115,9 +115,7 @@ class HomeHighlightsSection extends StatelessWidget {
           EduEmptyState(
             icon: LucideIcons.sparkles,
             title: 'Sorotan terbaru belum tersedia',
-            subtitle:
-                noticeMessage ??
-                'Jelajahi pusat edukasi untuk membaca panduan 3R, agenda komunitas, dan riwayat penyaluran.',
+            subtitle: noticeMessage ?? 'Jelajahi pusat edukasi untuk membaca panduan 3R, agenda komunitas, dan riwayat penyaluran.',
             actionLabel: onRetry != null ? 'Muat ulang' : 'Buka edukasi',
             onAction: onRetry ?? onOpenEducation,
           )
@@ -129,10 +127,7 @@ class HomeHighlightsSection extends StatelessWidget {
           ),
           if (noticeMessage != null) ...[
             const SizedBox(height: 12),
-            HomeInlineNotice(
-              message: noticeMessage!,
-              onRetry: onRetry,
-            ),
+            HomeInlineNotice(message: noticeMessage!, onRetry: onRetry),
           ],
         ],
       ],
@@ -186,10 +181,7 @@ class _HomeHighlightCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                EduStatusBadge(
-                  label: badgeLabel,
-                  foreground: badgeColor,
-                ),
+                EduStatusBadge(label: badgeLabel, foreground: badgeColor),
                 const SizedBox(height: 10),
                 Text(
                   title,
@@ -222,11 +214,7 @@ class _HomeHighlightCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              item.icon,
-                              size: 14,
-                              color: EduColors.muted,
-                            ),
+                            Icon(item.icon, size: 14, color: EduColors.muted),
                             const SizedBox(width: 5),
                             Flexible(
                               child: Text(

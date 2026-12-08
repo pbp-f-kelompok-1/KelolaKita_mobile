@@ -7,10 +7,7 @@ import '../home_models.dart';
 import 'home_shared_widgets.dart';
 
 class HomePathsSection extends StatelessWidget {
-  const HomePathsSection({
-    super.key,
-    required this.onSelectPath,
-  });
+  const HomePathsSection({super.key, required this.onSelectPath});
 
   final ValueChanged<HomePathSpec> onSelectPath;
 
@@ -32,9 +29,7 @@ class HomePathsSection extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           'Satu barang, tiga kemungkinan baik',
-          style: textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
+          style: textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
@@ -115,10 +110,7 @@ class HomePathsSection extends StatelessWidget {
 }
 
 class _HomePathCard extends StatelessWidget {
-  const _HomePathCard({
-    required this.path,
-    required this.onTap,
-  });
+  const _HomePathCard({required this.path, required this.onTap});
 
   final HomePathSpec path;
   final VoidCallback onTap;
