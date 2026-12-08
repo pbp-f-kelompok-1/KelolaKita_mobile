@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // Ikon modul Edukasi memakai Lucide (https://lucide.dev/icons/, lisensi ISC) dan aset 3D lokal.
@@ -968,6 +970,234 @@ class EduImageUploadCard extends StatelessWidget {
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EduLocationMapPreview extends StatefulWidget {
+  const EduLocationMapPreview({
+    super.key,
+    required this.latitude,
+    required this.longitude,
+    this.height = 168,
+    this.initialZoom = 15,
+    this.tileProvider,
+  });
+
+  final double? latitude;
+  final double? longitude;
+  final double height;
+  final double initialZoom;
+  final TileProvider? tileProvider;
+
+  @override
+  State<EduLocationMapPreview> createState() => _EduLocationMapPreviewState();
+}
+
+class _EduLocationMapPreviewState extends State<EduLocationMapPreview> {
+  final MapController _mapController = MapController();
+  bool _mapReady = false;
+
+  LatLng? get _point =>
+      isValidEduCoordinates(widget.latitude, widget.longitude)
+      ? LatLng(widget.latitude!, widget.longitude!)
+      : null;
+
+  @override
+  void didUpdateWidget(covariant EduLocationMapPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextPoint = _point;
+    if (nextPoint == null) {
+      _mapReady = false;
+      return;
+    }
+    if ((oldWidget.latitude != widget.latitude ||
+            oldWidget.longitude != widget.longitude) &&
+        _mapReady) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_mapReady) return;
+        _mapController.move(nextPoint, widget.initialZoom);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  void _stepZoom(double delta) {
+    if (!_mapReady) return;
+    final cam = _mapController.camera;
+    final target = (cam.zoom + delta).clamp(3.0, 18.0);
+    _mapController.move(cam.center, target);
+  }
+
+  void _recenter() {
+    final point = _point;
+    if (!_mapReady || point == null) return;
+    _mapController.move(point, widget.initialZoom);
+  }
+
+  Widget _mapControlButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 17, color: EduColors.text),
+      style: IconButton.styleFrom(
+        backgroundColor: EduColors.page.withValues(alpha: 0.84),
+        foregroundColor: EduColors.text,
+        minimumSize: const Size(40, 40),
+        padding: EdgeInsets.zero,
+        side: const BorderSide(color: EduColors.line),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final point = _point;
+    if (point == null) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: EduColors.raised,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Row(
+          children: [
+            Icon(LucideIcons.mapPinOff, color: EduColors.muted, size: 18),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Koordinat peta belum tersedia untuk lokasi ini.',
+                style: TextStyle(fontSize: 12, color: EduColors.muted),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: widget.height,
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: point,
+                initialZoom: widget.initialZoom,
+                minZoom: 3,
+                maxZoom: 18,
+                onMapReady: () {
+                  _mapReady = true;
+                  final target = _point;
+                  if (target != null) {
+                    _mapController.move(target, widget.initialZoom);
+                  }
+                },
+                interactionOptions: const InteractionOptions(
+                  flags:
+                      InteractiveFlag.pinchZoom |
+                      InteractiveFlag.drag |
+                      InteractiveFlag.doubleTapZoom,
+                ),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.yourcompany.kelolakita',
+                  tileProvider: widget.tileProvider,
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: point,
+                      width: 44,
+                      height: 44,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: EduColors.forest,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: EduColors.primaryButton,
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.4),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.location_on,
+                          color: EduColors.primaryButton,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Positioned(
+              left: 8,
+              bottom: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: EduColors.page.withValues(alpha: 0.78),
+                  borderRadius: BorderRadius.circular(EduRadii.pill),
+                  border: Border.all(
+                    color: EduColors.line.withValues(alpha: 0.7),
+                  ),
+                ),
+                child: const Text(
+                  '© OpenStreetMap',
+                  style: TextStyle(fontSize: 10, color: EduColors.muted),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _mapControlButton(
+                    icon: LucideIcons.minus,
+                    tooltip: 'Perkecil peta',
+                    onPressed: () => _stepZoom(-1),
+                  ),
+                  const SizedBox(width: 6),
+                  _mapControlButton(
+                    icon: LucideIcons.plus,
+                    tooltip: 'Perbesar peta',
+                    onPressed: () => _stepZoom(1),
+                  ),
+                  const SizedBox(width: 6),
+                  _mapControlButton(
+                    icon: LucideIcons.locateFixed,
+                    tooltip: 'Pusatkan peta',
+                    onPressed: _recenter,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

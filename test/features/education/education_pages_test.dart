@@ -18,6 +18,7 @@ import 'package:kelolakita_mobile/features/education/education_manage_page.dart'
 import 'package:kelolakita_mobile/features/education/education_models.dart';
 import 'package:kelolakita_mobile/features/education/education_page.dart';
 import 'package:kelolakita_mobile/features/education/education_theme.dart';
+import 'package:kelolakita_mobile/features/education/event_detail_page.dart';
 import 'package:kelolakita_mobile/features/education/event_list_page.dart';
 import 'package:kelolakita_mobile/features/education/forms/article_form_page.dart';
 import 'package:kelolakita_mobile/features/education/forms/distribution_form_page.dart';
@@ -170,6 +171,8 @@ EducationApi _createMockApi({
               'end_at': '2026-12-12T11:00:00+07:00',
               'location_name': 'Komunitas Aksi Hijau',
               'location_city': 'Depok',
+              'location_latitude': -6.3645,
+              'location_longitude': 106.8286,
             },
           ],
         }),
@@ -188,6 +191,8 @@ EducationApi _createMockApi({
           'location_address': 'Jl. Margonda No. 12',
           'location_city': 'Depok',
           'location_category': 'Komunitas',
+          'location_latitude': -6.3645,
+          'location_longitude': 106.8286,
         }),
         200,
       );
@@ -482,13 +487,20 @@ void main() {
     expect(find.text('Setorkan ke bank sampah.'), findsOneWidget);
   });
 
-  testWidgets('EventListPage opens EventDetailPage with address metadata', (
+  testWidgets('EventListPage opens EventDetailPage with address metadata and map preview', (
     tester,
   ) async {
     final api = _createMockApi();
     addTearDown(api.close);
 
-    await tester.pumpWidget(_wrap(EventListPage(api: api)));
+    await tester.pumpWidget(
+      _wrap(
+        EventListPage(
+          api: api,
+          mapTileProvider: _MemoryTileProvider(),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Lokakarya Daur Ulang'), findsOneWidget);
@@ -497,6 +509,73 @@ void main() {
 
     expect(find.text('Jl. Margonda No. 12'), findsOneWidget);
     expect(find.text('Depok'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byTooltip('Pusatkan peta'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.byTooltip('Pusatkan peta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pratinjau Lokasi'), findsOneWidget);
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.byType(MarkerLayer), findsOneWidget);
+    expect(find.byTooltip('Perbesar peta'), findsOneWidget);
+    expect(find.byTooltip('Perkecil peta'), findsOneWidget);
+    expect(find.byTooltip('Pusatkan peta'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Perbesar peta'));
+    await tester.tap(find.byTooltip('Perkecil peta'));
+    await tester.tap(find.byTooltip('Pusatkan peta'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('EventDetailPage shows fallback when location coordinates are absent', (
+    tester,
+  ) async {
+    final api = EducationApi(
+      baseUrl: 'https://example.test',
+      publicClient: MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'id': 99,
+            'title': 'Agenda Tanpa Koordinat',
+            'description': 'Deskripsi agenda',
+            'start_at': '2026-12-12T09:00:00+07:00',
+            'location_name': 'Balai Warga',
+            'location_address': 'Jl. Mawar No. 1',
+            'location_city': 'Bekasi',
+            'location_latitude': null,
+            'location_longitude': null,
+          }),
+          200,
+        );
+      }),
+      authClient: MockClient((_) async => http.Response('{}', 200)),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(
+      _wrap(
+        EventDetailPage(
+          api: api,
+          event: EducationEvent(
+            id: 99,
+            title: 'Agenda Tanpa Koordinat',
+            startAt: DateTime(2026, 12, 12, 9),
+            locationName: 'Balai Warga',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pratinjau Lokasi'), findsOneWidget);
+    expect(
+      find.text('Koordinat peta belum tersedia untuk lokasi ini.'),
+      findsOneWidget,
+    );
+    expect(find.byType(FlutterMap), findsNothing);
   });
 
   testWidgets('DistributionListPage renders 3 summary stats and ledger entries', (

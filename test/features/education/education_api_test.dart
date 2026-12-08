@@ -45,6 +45,27 @@ void main() {
       });
       expect(event.id, 3);
       expect(event.endAt, isNull);
+      expect(event.hasLocationCoordinates, isFalse);
+
+      final geoEvent = EducationEvent.fromJson({
+        'id': 4,
+        'title': 'Agenda Peta',
+        'start_at': '2026-12-20T09:00:00+07:00',
+        'location_name': 'Bank Sampah',
+        'location_latitude': -6.3645,
+        'location_longitude': 106.8286,
+      });
+      expect(geoEvent.hasLocationCoordinates, isTrue);
+
+      final badGeoEvent = EducationEvent.fromJson({
+        'id': 5,
+        'title': 'Agenda Invalid',
+        'start_at': '2026-12-20T09:00:00+07:00',
+        'location_name': 'Lokasi Salah',
+        'location_latitude': 95.0,
+        'location_longitude': 106.8,
+      });
+      expect(badGeoEvent.hasLocationCoordinates, isFalse);
 
       final partner = EducationPartner.fromJson({
         'id': 'p1',

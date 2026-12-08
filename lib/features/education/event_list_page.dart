@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'education_api.dart';
@@ -8,9 +9,14 @@ import 'event_detail_page.dart';
 import 'widgets/education_widgets.dart';
 
 class EventListPage extends StatefulWidget {
-  const EventListPage({super.key, required this.api});
+  const EventListPage({
+    super.key,
+    required this.api,
+    this.mapTileProvider,
+  });
 
   final EducationApi api;
+  final TileProvider? mapTileProvider;
 
   @override
   State<EventListPage> createState() => _EventListPageState();
@@ -81,7 +87,11 @@ class _EventListPageState extends State<EventListPage> {
   void _openDetail(EducationEvent event) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EventDetailPage(event: event, api: widget.api),
+        builder: (_) => EventDetailPage(
+          event: event,
+          api: widget.api,
+          mapTileProvider: widget.mapTileProvider,
+        ),
       ),
     );
   }

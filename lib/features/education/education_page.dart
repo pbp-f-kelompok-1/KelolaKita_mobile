@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../account/account_controller.dart';
@@ -30,10 +31,16 @@ class _HubSnapshot {
 }
 
 class EducationPage extends StatefulWidget {
-  const EducationPage({super.key, this.api, this.accountController});
+  const EducationPage({
+    super.key,
+    this.api,
+    this.accountController,
+    this.mapTileProvider,
+  });
 
   final EducationApi? api;
   final AccountController? accountController;
+  final TileProvider? mapTileProvider;
 
   @override
   State<EducationPage> createState() => _EducationPageState();
@@ -113,7 +120,10 @@ class _EducationPageState extends State<EducationPage> {
   void _openEventList() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EventListPage(api: _api),
+        builder: (_) => EventListPage(
+          api: _api,
+          mapTileProvider: widget.mapTileProvider,
+        ),
       ),
     );
   }
@@ -121,7 +131,11 @@ class _EducationPageState extends State<EducationPage> {
   void _openEventDetail(EducationEvent event) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EventDetailPage(event: event, api: _api),
+        builder: (_) => EventDetailPage(
+          event: event,
+          api: _api,
+          mapTileProvider: widget.mapTileProvider,
+        ),
       ),
     );
   }

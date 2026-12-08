@@ -13,6 +13,16 @@ double? _asDouble(dynamic value) {
   return null;
 }
 
+bool isValidEduCoordinates(double? lat, double? lng) =>
+    lat != null &&
+    lng != null &&
+    lat.isFinite &&
+    lng.isFinite &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180;
+
 class PickedEducationImage {
   const PickedEducationImage({required this.filename, required this.bytes});
 
@@ -159,6 +169,9 @@ class EducationEvent {
   final double? locationLatitude;
   final double? locationLongitude;
   final bool isPublished;
+
+  bool get hasLocationCoordinates =>
+      isValidEduCoordinates(locationLatitude, locationLongitude);
 
   factory EducationEvent.fromJson(
     Map<String, dynamic> json, {
@@ -389,7 +402,7 @@ class EducationLocationOption {
   final double? longitude;
 
   String get cityLabel => [city, province].where((s) => s.isNotEmpty).join(', ');
-  bool get hasCoordinates => latitude != null && longitude != null;
+  bool get hasCoordinates => isValidEduCoordinates(latitude, longitude);
 
   factory EducationLocationOption.fromJson(Map<String, dynamic> json) {
     return EducationLocationOption(
