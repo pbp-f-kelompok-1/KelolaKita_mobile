@@ -42,39 +42,9 @@ class _EventDetailPageState extends State<EventDetailPage> {
               error is EducationApiException && error.statusCode == 404;
 
           return LayoutBuilder(
-            builder: (context, constraints) => ListView(
-              padding: eduResponsivePadding(
-                constraints.maxWidth,
-                top: 12,
-                bottom: 32,
-                maxWidth: kEduMaxReadingWidth,
-              ),
-              children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: EduStatusBadge(label: 'Agenda komunitas'),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                current.title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
-                  color: EduColors.text,
-                ),
-              ),
-              if (current.description.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Text(
-                  current.description,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: EduColors.muted,
-                    height: 1.55,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              Card(
+            builder: (context, constraints) {
+              final isDesktop = isEduDesktopWidth(constraints.maxWidth);
+              final infoCard = Card(
                 color: EduColors.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(EduRadii.card),
@@ -182,9 +152,8 @@ class _EventDetailPageState extends State<EventDetailPage> {
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Card(
+              );
+              final mapCard = Card(
                 color: EduColors.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(EduRadii.card),
@@ -233,7 +202,9 @@ class _EventDetailPageState extends State<EventDetailPage> {
                       EduLocationMapPreview(
                         latitude: current.locationLatitude,
                         longitude: current.locationLongitude,
-                        height: isEduTabletWidth(constraints.maxWidth)
+                        height: isDesktop
+                            ? 260
+                            : isEduTabletWidth(constraints.maxWidth)
                             ? 220
                             : 180,
                         tileProvider: widget.mapTileProvider,
@@ -241,7 +212,53 @@ class _EventDetailPageState extends State<EventDetailPage> {
                     ],
                   ),
                 ),
+              );
+              return ListView(
+                padding: eduResponsivePadding(
+                  constraints.maxWidth,
+                  top: 12,
+                  bottom: 32,
+                  maxWidth: isDesktop ? 1160 : kEduMaxReadingWidth,
+                ),
+                children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: EduStatusBadge(label: 'Agenda komunitas'),
               ),
+              const SizedBox(height: 14),
+              Text(
+                current.title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  height: 1.2,
+                  color: EduColors.text,
+                ),
+              ),
+              if (current.description.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Text(
+                  current.description,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: EduColors.muted,
+                    height: 1.55,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              if (isDesktop)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 5, child: infoCard),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 6, child: mapCard),
+                  ],
+                )
+              else ...[
+                infoCard,
+                const SizedBox(height: 16),
+                mapCard,
+              ],
               if (snapshot.connectionState != ConnectionState.done)
                 const Padding(
                   padding: EdgeInsets.only(top: 20),
@@ -264,8 +281,9 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   }),
                 ),
               ],
-              ],
-            ),
+                ],
+              );
+            },
           );
         },
       ),

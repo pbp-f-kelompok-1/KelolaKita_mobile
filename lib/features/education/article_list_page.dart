@@ -125,10 +125,76 @@ class _ArticleListPageState extends State<ArticleListPage> {
         onRefresh: _loadInitial,
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final isTablet = isEduTabletWidth(constraints.maxWidth);
+            final isDesktop = isEduDesktopWidth(constraints.maxWidth);
             final pad = eduResponsivePadding(
               constraints.maxWidth,
               top: 12,
               bottom: 28,
+            );
+            final searchField = TextField(
+              controller: _searchController,
+              maxLength: 100,
+              textInputAction: TextInputAction.search,
+              style: const TextStyle(color: EduColors.text),
+              onChanged: _onSearchChanged,
+              onSubmitted: (_) {
+                _debounce?.cancel();
+                _loadInitial();
+              },
+              decoration:
+                  eduInputDecoration(
+                    'Cari artikel',
+                    hint: 'Cari judul panduan...',
+                  ).copyWith(
+                    counterText: '',
+                    prefixIcon: const Icon(
+                      LucideIcons.search,
+                      color: EduColors.muted,
+                      size: 18,
+                    ),
+                    suffixIcon: _searchController.text.isNotEmpty
+                        ? IconButton(
+                            tooltip: 'Hapus pencarian',
+                            icon: const Icon(
+                              LucideIcons.x,
+                              color: EduColors.muted,
+                              size: 18,
+                            ),
+                            onPressed: () {
+                              _debounce?.cancel();
+                              _searchController.clear();
+                              _loadInitial();
+                            },
+                          )
+                        : null,
+                  ),
+            );
+            final chipsBar = SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _CategoryChip(
+                    label: 'Semua',
+                    selected: _selectedCategory.isEmpty,
+                    onSelected: () {
+                      setState(() => _selectedCategory = '');
+                      _loadInitial();
+                    },
+                  ),
+                  for (final item in kArticleCategories) ...[
+                    const SizedBox(width: 8),
+                    _CategoryChip(
+                      label: item.label,
+                      selected: _selectedCategory == item.value,
+                      onSelected: () {
+                        setState(() => _selectedCategory = item.value);
+                        _loadInitial();
+                      },
+                    ),
+                  ],
+                ],
+              ),
             );
             return CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -139,73 +205,23 @@ class _ArticleListPageState extends State<ArticleListPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        TextField(
-                          controller: _searchController,
-                          maxLength: 100,
-                          textInputAction: TextInputAction.search,
-                          style: const TextStyle(color: EduColors.text),
-                          onChanged: _onSearchChanged,
-                          onSubmitted: (_) {
-                            _debounce?.cancel();
-                            _loadInitial();
-                          },
-                          decoration:
-                              eduInputDecoration(
-                                'Cari artikel',
-                                hint: 'Cari judul panduan...',
-                              ).copyWith(
-                                counterText: '',
-                                prefixIcon: const Icon(
-                                  LucideIcons.search,
-                                  color: EduColors.muted,
-                                  size: 18,
-                                ),
-                                suffixIcon: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        tooltip: 'Hapus pencarian',
-                                        icon: const Icon(
-                                          LucideIcons.x,
-                                          color: EduColors.muted,
-                                          size: 18,
-                                        ),
-                                        onPressed: () {
-                                          _debounce?.cancel();
-                                          _searchController.clear();
-                                          _loadInitial();
-                                        },
-                                      )
-                                    : null,
-                              ),
-                        ),
-                        const SizedBox(height: 12),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
+                        if (isDesktop)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              _CategoryChip(
-                                label: 'Semua',
-                                selected: _selectedCategory.isEmpty,
-                                onSelected: () {
-                                  setState(() => _selectedCategory = '');
-                                  _loadInitial();
-                                },
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 420),
+                                child: searchField,
                               ),
-                              for (final item in kArticleCategories) ...[
-                                const SizedBox(width: 8),
-                                _CategoryChip(
-                                  label: item.label,
-                                  selected: _selectedCategory == item.value,
-                                  onSelected: () {
-                                    setState(
-                                      () => _selectedCategory = item.value,
-                                    );
-                                    _loadInitial();
-                                  },
-                                ),
-                              ],
+                              const SizedBox(width: 16),
+                              Expanded(child: chipsBar),
                             ],
-                          ),
-                        ),
+                          )
+                        else ...[
+                          searchField,
+                          const SizedBox(height: 12),
+                          chipsBar,
+                        ],
                         const SizedBox(height: 18),
                       ],
                     ),
@@ -277,6 +293,9 @@ class _ArticleListPageState extends State<ArticleListPage> {
                     sliver: buildEduResponsiveSliver<EducationArticle>(
                       items: _articles,
                       maxWidth: constraints.maxWidth - pad.horizontal,
+                      tabletColumns: 2,
+                      desktopColumns: 3,
+                      ultraWideColumns: 4,
                       itemBuilder: (article) => _ArticleCatalogCard(
                         article: article,
                         onTap: () {
@@ -305,19 +324,10 @@ class _ArticleListPageState extends State<ArticleListPage> {
                         pad.bottom,
                       ),
                       sliver: SliverToBoxAdapter(
-                        child: OutlinedButton(
-                          onPressed: _loadingMore ? null : _loadMore,
-                          style: eduSecondaryButtonStyle(),
-                          child: _loadingMore
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: EduColors.primaryButton,
-                                  ),
-                                )
-                              : const Text('Muat lebih banyak'),
+                        child: buildEduLoadMoreButton(
+                          loadingMore: _loadingMore,
+                          onPressed: _loadMore,
+                          wide: isTablet,
                         ),
                       ),
                     ),

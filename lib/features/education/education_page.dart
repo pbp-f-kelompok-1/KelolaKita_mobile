@@ -341,6 +341,7 @@ class _EducationPageState extends State<EducationPage> {
     final heroCard = data.articles.results.isNotEmpty
         ? _HeroArticleCard(
             article: data.articles.results.first,
+            wide: isWide,
             onRead: () => _openArticle(data.articles.results.first),
           )
         : const EduEmptyState(
@@ -430,6 +431,8 @@ class _EducationPageState extends State<EducationPage> {
         else
           EduResponsiveGrid(
             spacing: 10,
+            tabletColumns: 2,
+            ultraWideColumns: 4,
             children: [
               for (final article in data.articles.results.skip(1).take(4))
                 _ArticlePreviewTile(
@@ -454,6 +457,8 @@ class _EducationPageState extends State<EducationPage> {
         else
           EduResponsiveGrid(
             spacing: 10,
+            tabletColumns: 2,
+            desktopColumns: 3,
             children: [
               for (final event in data.events.results.take(3))
                 _EventPreviewTile(
@@ -478,6 +483,8 @@ class _EducationPageState extends State<EducationPage> {
         else
           EduResponsiveGrid(
             spacing: 10,
+            tabletColumns: 2,
+            desktopColumns: 3,
             children: [
               for (final entry in data.distributions.page.results.take(3))
                 _DistributionPreviewTile(entry: entry),
@@ -501,6 +508,8 @@ class _EducationPageState extends State<EducationPage> {
           else
             EduResponsiveGrid(
               spacing: 10,
+              tabletColumns: 2,
+              desktopColumns: 3,
               children: [
                 for (final partner in data.partners!.results.take(3))
                   _PartnerPreviewTile(
@@ -523,10 +532,15 @@ class _EducationPageState extends State<EducationPage> {
 }
 
 class _HeroArticleCard extends StatelessWidget {
-  const _HeroArticleCard({required this.article, required this.onRead});
+  const _HeroArticleCard({
+    required this.article,
+    required this.onRead,
+    this.wide = false,
+  });
 
   final EducationArticle article;
   final VoidCallback onRead;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -569,7 +583,7 @@ class _HeroArticleCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   EduStatusBadge(label: article.categoryLabel),
-                  const SizedBox(height: 52),
+                  SizedBox(height: wide ? 76 : 52),
                   Text(
                     article.title,
                     style: theme.textTheme.titleLarge?.copyWith(

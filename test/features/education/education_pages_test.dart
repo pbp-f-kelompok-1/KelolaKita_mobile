@@ -1346,4 +1346,114 @@ void main() {
     expect(m1.dy, closeTo(m2.dy, 24));
     expect((m2.dx - m1.dx).abs(), greaterThan(200));
   });
+
+  testWidgets('Education pages expand fluidly across desktop and fullscreen viewports (1280px & 1728px)', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final api = _createMockApi();
+    addTearDown(api.close);
+
+    final wideManageApi = EducationApi(
+      baseUrl: 'https://example.test',
+      publicClient: MockClient((_) async => http.Response('{}', 200)),
+      authClient: MockClient((request) async {
+        if (request.url.path == '/api/education/manage/articles/') {
+          return http.Response(
+            jsonEncode({
+              'count': 4,
+              'results': [
+                for (int i = 1; i <= 4; i++)
+                  {
+                    'id': i,
+                    'slug': 'artikel-$i',
+                    'title': 'Artikel Desktop $i',
+                    'summary': 'Ringkasan artikel $i',
+                    'body': 'Isi artikel $i',
+                    'category': 'panduan',
+                    'category_label': 'Panduan',
+                    'is_published': true,
+                  },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response(jsonEncode({'count': 0, 'results': []}), 200);
+      }),
+    );
+    addTearDown(wideManageApi.close);
+
+    // 1. Desktop (1280x800): ArticleListPage toolbar inline & EventDetailPage side-by-side
+    tester.view.physicalSize = const Size(1280, 800);
+
+    await tester.pumpWidget(_wrap(ArticleListPage(api: api)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getCenter(find.widgetWithText(ChoiceChip, 'Semua')).dy,
+      closeTo(tester.getCenter(find.byType(TextField)).dy, 12),
+    );
+
+    await tester.pumpWidget(
+      _wrap(
+        EventDetailPage(
+          api: api,
+          mapTileProvider: _MemoryTileProvider(),
+          event: EducationEvent(
+            id: 11,
+            title: 'Lokakarya Daur Ulang',
+            startAt: DateTime(2026, 12, 12, 9),
+            locationName: 'Komunitas Aksi Hijau',
+            locationLatitude: -6.3645,
+            locationLongitude: 106.8286,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text('Pratinjau Lokasi')).dx,
+      greaterThan(tester.getTopLeft(find.text('Waktu pelaksanaan')).dx + 200),
+    );
+
+    // 2. Fullscreen macOS/desktop (1728x1080): fluid width, compact toolbar CTA, 4-column manage row
+    tester.view.physicalSize = const Size(1728, 1080);
+
+    await tester.pumpWidget(_wrap(Scaffold(body: EducationPage(api: api))));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final kelolaRect = tester.getRect(
+      find.ancestor(
+        of: find.text('Kelola'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(kelolaRect.right, greaterThan(1500));
+
+    await tester.pumpWidget(_wrap(EducationManagePage(api: wideManageApi)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final addRect = tester.getRect(
+      find.ancestor(
+        of: find.text('Tulis artikel'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(addRect.width, lessThan(400));
+
+    final p1 = tester.getTopLeft(find.text('Artikel Desktop 1'));
+    final p2 = tester.getTopLeft(find.text('Artikel Desktop 2'));
+    final p3 = tester.getTopLeft(find.text('Artikel Desktop 3'));
+    final p4 = tester.getTopLeft(find.text('Artikel Desktop 4'));
+    expect(p1.dy, closeTo(p2.dy, 24));
+    expect(p1.dy, closeTo(p3.dy, 24));
+    expect(p1.dy, closeTo(p4.dy, 24));
+    expect(p2.dx, greaterThan(p1.dx + 200));
+    expect(p3.dx, greaterThan(p2.dx + 200));
+    expect(p4.dx, greaterThan(p3.dx + 200));
+  });
 }

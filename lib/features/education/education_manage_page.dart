@@ -487,10 +487,23 @@ class _ManageTabView<T> extends StatelessWidget {
       onRefresh: onRefresh,
       child: LayoutBuilder(
         builder: (context, constraints) {
+          final isWide = isEduTabletWidth(constraints.maxWidth);
           final pad = eduResponsivePadding(
             constraints.maxWidth,
             top: 16,
             bottom: 28,
+          );
+          final addButton = FilledButton.icon(
+            onPressed: onAdd,
+            style: isWide
+                ? eduPrimaryButtonStyle().copyWith(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 20),
+                    ),
+                  )
+                : eduPrimaryButtonStyle(),
+            icon: const Icon(LucideIcons.plus, size: 20),
+            label: Text(addLabel),
           );
           return CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -498,12 +511,24 @@ class _ManageTabView<T> extends StatelessWidget {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(pad.left, pad.top, pad.right, 16),
                 sliver: SliverToBoxAdapter(
-                  child: FilledButton.icon(
-                    onPressed: onAdd,
-                    style: eduPrimaryButtonStyle(),
-                    icon: const Icon(LucideIcons.plus, size: 20),
-                    label: Text(addLabel),
-                  ),
+                  child: isWide
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              state.loading
+                                  ? 'Memuat data...'
+                                  : '${state.items.length} item ditampilkan',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: EduColors.muted,
+                              ),
+                            ),
+                            addButton,
+                          ],
+                        )
+                      : addButton,
                 ),
               ),
               if (state.loading)
@@ -567,6 +592,9 @@ class _ManageTabView<T> extends StatelessWidget {
                   sliver: buildEduResponsiveSliver<T>(
                     items: state.items,
                     maxWidth: constraints.maxWidth - pad.horizontal,
+                    tabletColumns: 2,
+                    desktopColumns: 3,
+                    ultraWideColumns: 4,
                     itemBuilder: itemBuilder,
                   ),
                 ),
@@ -579,19 +607,10 @@ class _ManageTabView<T> extends StatelessWidget {
                       pad.bottom,
                     ),
                     sliver: SliverToBoxAdapter(
-                      child: OutlinedButton(
-                        onPressed: state.loadingMore ? null : onLoadMore,
-                        style: eduSecondaryButtonStyle(),
-                        child: state.loadingMore
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: EduColors.primaryButton,
-                                ),
-                              )
-                            : const Text('Muat lebih banyak'),
+                      child: buildEduLoadMoreButton(
+                        loadingMore: state.loadingMore,
+                        onPressed: onLoadMore,
+                        wide: isWide,
                       ),
                     ),
                   ),
