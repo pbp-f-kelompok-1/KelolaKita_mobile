@@ -15,6 +15,10 @@ class HomeImpactSection extends StatelessWidget {
     required this.onOpenPartners,
     required this.onOpenArticles,
     required this.onOpenEvents,
+    this.loading = false,
+    this.statsUnavailable = false,
+    this.noticeMessage,
+    this.onRetry,
   });
 
   final HomeImpactStats stats;
@@ -22,12 +26,18 @@ class HomeImpactSection extends StatelessWidget {
   final VoidCallback onOpenPartners;
   final VoidCallback onOpenArticles;
   final VoidCallback onOpenEvents;
+  final bool loading;
+  final bool statsUnavailable;
+  final String? noticeMessage;
+  final VoidCallback? onRetry;
+
+  String _formatMetric(int value) => statsUnavailable ? '—' : '$value';
 
   @override
   Widget build(BuildContext context) {
     final metrics = [
       (
-        value: '${stats.distributedItems}',
+        value: _formatMetric(stats.distributedItems),
         unit: 'barang',
         label: 'Barang tersalurkan',
         asset: HomeAssets.distributionIcon,
@@ -36,7 +46,7 @@ class HomeImpactSection extends StatelessWidget {
         onTap: onOpenDistributions,
       ),
       (
-        value: '${stats.activePartners}',
+        value: _formatMetric(stats.activePartners),
         unit: 'lokasi',
         label: 'Mitra aktif',
         asset: HomeAssets.partnerIcon,
@@ -45,7 +55,7 @@ class HomeImpactSection extends StatelessWidget {
         onTap: onOpenPartners,
       ),
       (
-        value: '${stats.publishedArticles}',
+        value: _formatMetric(stats.publishedArticles),
         unit: 'artikel',
         label: 'Panduan terbit',
         asset: HomeAssets.eduArticleIcon,
@@ -54,7 +64,7 @@ class HomeImpactSection extends StatelessWidget {
         onTap: onOpenArticles,
       ),
       (
-        value: '${stats.upcomingEvents}',
+        value: _formatMetric(stats.upcomingEvents),
         unit: 'agenda',
         label: 'Agenda mendatang',
         asset: HomeAssets.agendaIcon,
@@ -73,74 +83,91 @@ class HomeImpactSection extends StatelessWidget {
           onAction: onOpenDistributions,
         ),
         const SizedBox(height: 10),
-        EduResponsiveGrid(
-          breakpoint: 330,
-          tabletColumns: 2,
-          desktopColumns: 4,
-          children: [
-            for (final item in metrics)
-              HomeCard(
-                padding: const EdgeInsets.all(14),
-                onTap: item.onTap,
-                child: Row(
-                  children: [
-                    Edu3dIconBox(
-                      assetPath: item.asset,
-                      fallbackIcon: item.icon,
-                      size: 46,
-                      accent: item.accent,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  item.value,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                    color: EduColors.lime,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  item.unit,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    color: EduColors.muted,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            item.label,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: EduColors.muted,
-                              height: 1.25,
-                            ),
-                          ),
-                        ],
+        if (loading)
+          const EduResponsiveGrid(
+            breakpoint: 330,
+            tabletColumns: 2,
+            desktopColumns: 4,
+            children: [
+              HomeMetricPlaceholder(),
+              HomeMetricPlaceholder(),
+              HomeMetricPlaceholder(),
+              HomeMetricPlaceholder(),
+            ],
+          )
+        else
+          EduResponsiveGrid(
+            breakpoint: 330,
+            tabletColumns: 2,
+            desktopColumns: 4,
+            children: [
+              for (final item in metrics)
+                HomeCard(
+                  padding: const EdgeInsets.all(14),
+                  onTap: item.onTap,
+                  child: Row(
+                    children: [
+                      Edu3dIconBox(
+                        assetPath: item.asset,
+                        fallbackIcon: item.icon,
+                        size: 46,
+                        accent: item.accent,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    item.value,
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w800,
+                                      color: EduColors.lime,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    item.unit,
+                                    style: const TextStyle(
+                                      fontSize: 11.5,
+                                      color: EduColors.muted,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item.label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: EduColors.muted,
+                                height: 1.25,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
+        if (!loading && noticeMessage != null) ...[
+          const SizedBox(height: 10),
+          HomeInlineNotice(message: noticeMessage!, onRetry: onRetry),
+        ],
         const SizedBox(height: 8),
         const Text(
           'Angka dihitung langsung dari data publik KelolaKita.',
