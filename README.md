@@ -489,6 +489,15 @@ flutter analyze
 flutter test
 ```
 
+## Modul Beranda
+
+Modul **Beranda** (`lib/features/home/`) menjadi tab pembuka `AppShell` yang terhubung langsung ke tab aplikasi lain dan halaman detail Edukasi:
+
+- **Ikon 3D & aset visual:** memakai aset matte-clay 3D lokal di `assets/images/home/icons/` (`home_brand_leaf.png`, `home_submit.png`, `home_location.png`, `home_schedule.png`, `home_reuse.png`, `home_spark.png`), ilustrasi hero `assets/images/home/forest-hero.webp`, serta ikon 3D modul Edukasi (`assets/images/education/icons/`).
+- **Sumber data & status akun:** `HomeRepository` memuat ringkasan dampak dan sorotan terbaru secara paralel dari endpoint publik `/api/education/distributions/`, `/api/education/partners/`, `/api/education/articles/`, dan `/api/education/events/` lewat `EducationApi`, serta mendengarkan `AccountController` secara langsung untuk sapaan `HomeHeader` dan banner `HomeMemberBanner` (peran `Warga`, `Pengelola`, atau `Mitra` beserta poin).
+- **Desain responsif & fallback:** menyesuaikan tata letak dari `320×568` (skala teks `1.25x` dan `2.0x`), ponsel `390×844`, tablet `600×900` & `1024×768`, desktop `1280×800`, hingga fullscreen `1728×1080`, dengan indikator terstruktur ketika offline maupun saat `API_BASE_URL` belum dikonfigurasi.
+- **Pengujian:** mencakup unit test `test/features/home/home_repository_test.dart` dan widget/multi-viewport test `test/features/home/home_page_test.dart`.
+
 ## AI Disclosure
 
 Dalam pengembangan KelolaKita, kelompok menggunakan beberapa perangkat AI sebagai **alat bantu** untuk mendukung proses eksplorasi ide, implementasi, debugging, pengujian, dan dokumentasi. Seluruh keputusan akhir, integrasi kode, serta validasi hasil tetap dilakukan oleh anggota kelompok.
