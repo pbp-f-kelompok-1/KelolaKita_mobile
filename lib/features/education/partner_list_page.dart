@@ -13,7 +13,10 @@ void showPartnerDetailSheet(BuildContext context, EducationPartner partner) {
     context: context,
     backgroundColor: EduColors.surface,
     isScrollControlled: true,
-    constraints: const BoxConstraints(maxWidth: 560),
+    constraints: BoxConstraints(
+      maxWidth: 560,
+      maxHeight: MediaQuery.sizeOf(context).height * 0.88,
+    ),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(EduRadii.card)),
     ),
@@ -523,11 +526,15 @@ class _PartnerDirectoryCard extends StatelessWidget {
                                   color: EduColors.muted,
                                 ),
                                 const SizedBox(width: 4),
-                                Text(
-                                  partner.openHours,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: EduColors.muted,
+                                Flexible(
+                                  child: Text(
+                                    partner.openHours,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: EduColors.muted,
+                                    ),
                                   ),
                                 ),
                               ],

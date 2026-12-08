@@ -18,6 +18,7 @@ import 'package:kelolakita_mobile/features/education/education_manage_page.dart'
 import 'package:kelolakita_mobile/features/education/education_models.dart';
 import 'package:kelolakita_mobile/features/education/education_page.dart';
 import 'package:kelolakita_mobile/features/education/education_theme.dart';
+import 'package:kelolakita_mobile/features/education/event_detail_page.dart';
 import 'package:kelolakita_mobile/features/education/event_list_page.dart';
 import 'package:kelolakita_mobile/features/education/forms/article_form_page.dart';
 import 'package:kelolakita_mobile/features/education/forms/distribution_form_page.dart';
@@ -170,6 +171,8 @@ EducationApi _createMockApi({
               'end_at': '2026-12-12T11:00:00+07:00',
               'location_name': 'Komunitas Aksi Hijau',
               'location_city': 'Depok',
+              'location_latitude': -6.3645,
+              'location_longitude': 106.8286,
             },
           ],
         }),
@@ -188,6 +191,8 @@ EducationApi _createMockApi({
           'location_address': 'Jl. Margonda No. 12',
           'location_city': 'Depok',
           'location_category': 'Komunitas',
+          'location_latitude': -6.3645,
+          'location_longitude': 106.8286,
         }),
         200,
       );
@@ -482,13 +487,20 @@ void main() {
     expect(find.text('Setorkan ke bank sampah.'), findsOneWidget);
   });
 
-  testWidgets('EventListPage opens EventDetailPage with address metadata', (
+  testWidgets('EventListPage opens EventDetailPage with address metadata and map preview', (
     tester,
   ) async {
     final api = _createMockApi();
     addTearDown(api.close);
 
-    await tester.pumpWidget(_wrap(EventListPage(api: api)));
+    await tester.pumpWidget(
+      _wrap(
+        EventListPage(
+          api: api,
+          mapTileProvider: _MemoryTileProvider(),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Lokakarya Daur Ulang'), findsOneWidget);
@@ -497,6 +509,73 @@ void main() {
 
     expect(find.text('Jl. Margonda No. 12'), findsOneWidget);
     expect(find.text('Depok'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byTooltip('Pusatkan peta'),
+      250,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.ensureVisible(find.byTooltip('Pusatkan peta'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pratinjau Lokasi'), findsOneWidget);
+    expect(find.byType(FlutterMap), findsOneWidget);
+    expect(find.byType(MarkerLayer), findsOneWidget);
+    expect(find.byTooltip('Perbesar peta'), findsOneWidget);
+    expect(find.byTooltip('Perkecil peta'), findsOneWidget);
+    expect(find.byTooltip('Pusatkan peta'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Perbesar peta'));
+    await tester.tap(find.byTooltip('Perkecil peta'));
+    await tester.tap(find.byTooltip('Pusatkan peta'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('EventDetailPage shows fallback when location coordinates are absent', (
+    tester,
+  ) async {
+    final api = EducationApi(
+      baseUrl: 'https://example.test',
+      publicClient: MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'id': 99,
+            'title': 'Agenda Tanpa Koordinat',
+            'description': 'Deskripsi agenda',
+            'start_at': '2026-12-12T09:00:00+07:00',
+            'location_name': 'Balai Warga',
+            'location_address': 'Jl. Mawar No. 1',
+            'location_city': 'Bekasi',
+            'location_latitude': null,
+            'location_longitude': null,
+          }),
+          200,
+        );
+      }),
+      authClient: MockClient((_) async => http.Response('{}', 200)),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(
+      _wrap(
+        EventDetailPage(
+          api: api,
+          event: EducationEvent(
+            id: 99,
+            title: 'Agenda Tanpa Koordinat',
+            startAt: DateTime(2026, 12, 12, 9),
+            locationName: 'Balai Warga',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pratinjau Lokasi'), findsOneWidget);
+    expect(
+      find.text('Koordinat peta belum tersedia untuk lokasi ini.'),
+      findsOneWidget,
+    );
+    expect(find.byType(FlutterMap), findsNothing);
   });
 
   testWidgets('DistributionListPage renders 3 summary stats and ledger entries', (
@@ -551,6 +630,7 @@ void main() {
 
     expect(find.text('Draf Panduan Baru'), findsOneWidget);
     expect(find.text('Draf'), findsOneWidget);
+    expect(find.text('Ringkasan draf'), findsOneWidget);
 
     await tester.tap(find.text('Hapus'));
     await tester.pumpAndSettle();
@@ -562,10 +642,13 @@ void main() {
     await tester.tap(find.text('Agenda'));
     await tester.pumpAndSettle();
     expect(find.text('Agenda Bersih Taman'), findsOneWidget);
+    expect(find.text('Bawa sarung tangan'), findsOneWidget);
 
     await tester.tap(find.text('Penyaluran'));
     await tester.pumpAndSettle();
     expect(find.text('Tas Kain'), findsOneWidget);
+    expect(find.text('15 barang ke Panti Ananda'), findsOneWidget);
+    expect(find.text('Belum ada keterangan penyaluran.'), findsOneWidget);
   });
 
   testWidgets('ArticleFormPage validates required fields and submits payload', (
@@ -797,13 +880,11 @@ void main() {
     expect(find.textContaining('·'), findsNothing);
     expect(find.textContaining('•'), findsNothing);
     expect(find.textContaining('mnt'), findsNothing);
-    expect(
-      find.descendant(
-        of: find.byType(EduResponsiveGrid),
-        matching: find.byType(Wrap),
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(CustomScrollView), findsOneWidget);
+    final firstPos = tester.getTopLeft(find.text('Panduan Memilah Plastik'));
+    final secondPos = tester.getTopLeft(find.text('Merawat Pakaian Layak Pakai'));
+    expect(firstPos.dy, closeTo(secondPos.dy, 24));
+    expect((secondPos.dx - firstPos.dx).abs(), greaterThan(200));
   });
 
   testWidgets('EducationManagePage rolls back optimistic delete when API fails', (
@@ -1044,5 +1125,225 @@ void main() {
     await tester.tap(find.text('Unggah foto'));
     await tester.pumpAndSettle();
     expect(find.text('Foto baru'), findsOneWidget);
+  });
+
+  testWidgets('Education pages adapt cleanly across 320px scaled, 390px, 600px, and 1024px viewports', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final api = _createMockApi();
+    addTearDown(api.close);
+
+    final manageApi = EducationApi(
+      baseUrl: 'https://example.test',
+      publicClient: MockClient((request) async {
+        if (request.url.path == '/api/education/partners/') {
+          return http.Response(
+            jsonEncode({
+              'count': 1,
+              'results': [
+                {
+                  'id': 'loc-long',
+                  'name': 'Komunitas Peduli Sampah Nusantara',
+                  'category': 'komunitas',
+                  'category_label': 'Komunitas',
+                  'description': 'Pusat edukasi dan pilah warga.',
+                  'address': 'Jl. Pendidikan No. 100, Kelurahan Bakti Jaya',
+                  'city': 'Depok',
+                  'province': 'Jawa Barat',
+                  'open_hours':
+                      'Senin–Sabtu 08.00–17.00 WIB (tutup hari libur nasional)',
+                  'contact_person': '0813000222',
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+      authClient: MockClient((request) async {
+        if (request.url.path == '/api/education/manage/articles/') {
+          return http.Response(
+            jsonEncode({
+              'count': 2,
+              'results': [
+                {
+                  'id': 1,
+                  'slug': 'artikel-satu',
+                  'title': 'Artikel Kelola Satu',
+                  'summary': 'Ringkasan satu',
+                  'body': 'Isi satu',
+                  'category': 'panduan',
+                  'category_label': 'Panduan',
+                  'is_published': true,
+                },
+                {
+                  'id': 2,
+                  'slug': 'artikel-dua',
+                  'title': 'Artikel Kelola Dua',
+                  'summary': 'Ringkasan dua',
+                  'body': 'Isi dua',
+                  'category': 'reuse',
+                  'category_label': 'Guna ulang',
+                  'is_published': false,
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        return http.Response(jsonEncode({'count': 0, 'results': []}), 200);
+      }),
+    );
+    addTearDown(manageApi.close);
+
+    Widget wrapViewport(Widget child, {double textScale = 1.0}) => _wrap(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: child,
+        ),
+      ),
+    );
+
+    // 1. Compact phone (320x568) with 1.25x text scale: no overflow across pages
+    tester.view.physicalSize = const Size(320, 568);
+
+    await tester.pumpWidget(
+      wrapViewport(Scaffold(body: EducationPage(api: api)), textScale: 1.25),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('Penyaluran'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Penyaluran')).dy,
+      greaterThan(tester.getTopLeft(find.text('Artikel')).dy + 20),
+    );
+    await tester.scrollUntilVisible(
+      find.text('Produk guna ulang'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      wrapViewport(DistributionListPage(api: api), textScale: 1.25),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('Tujuan berbeda'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Tujuan berbeda')).dy,
+      greaterThan(tester.getTopLeft(find.text('Jumlah catatan')).dy + 20),
+    );
+
+    await tester.pumpWidget(
+      wrapViewport(PartnerListPage(api: manageApi), textScale: 1.25),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      wrapViewport(
+        EventDetailPage(
+          api: api,
+          mapTileProvider: _MemoryTileProvider(),
+          event: EducationEvent(
+            id: 11,
+            title: 'Lokakarya Daur Ulang',
+            startAt: DateTime(2026, 12, 12, 9),
+            locationName: 'Komunitas Aksi Hijau',
+            locationLatitude: -6.3645,
+            locationLongitude: 106.8286,
+          ),
+        ),
+        textScale: 1.25,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Pratinjau Lokasi'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      wrapViewport(EducationManagePage(api: manageApi), textScale: 1.25),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 2. Standard phone (390x844): quick-nav is 4-across & distribution stats 3-across
+    tester.view.physicalSize = const Size(390, 844);
+
+    await tester.pumpWidget(wrapViewport(Scaffold(body: EducationPage(api: api))));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(
+      find.text('Penyaluran'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Penyaluran')).dy,
+      closeTo(tester.getTopLeft(find.text('Artikel')).dy, 4),
+    );
+
+    await tester.pumpWidget(wrapViewport(DistributionListPage(api: api)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text('Tujuan berbeda')).dy,
+      closeTo(tester.getTopLeft(find.text('Jumlah catatan')).dy, 4),
+    );
+
+    // 3. Breakpoint edge (600x900): sliver cards stay 1-column inside padded width
+    tester.view.physicalSize = const Size(600, 900);
+
+    await tester.pumpWidget(wrapViewport(ArticleListPage(api: api)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text('Merawat Pakaian Layak Pakai')).dy,
+      greaterThan(tester.getTopLeft(find.text('Panduan Memilah Plastik')).dy + 40),
+    );
+
+    await tester.pumpWidget(wrapViewport(EducationManagePage(api: manageApi)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(find.text('Artikel Kelola Dua')).dy,
+      greaterThan(tester.getTopLeft(find.text('Artikel Kelola Satu')).dy + 40),
+    );
+
+    // 4. Tablet (1024x768): sliver cards arrange 2-across side-by-side
+    tester.view.physicalSize = const Size(1024, 768);
+
+    await tester.pumpWidget(wrapViewport(EducationManagePage(api: manageApi)));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    final m1 = tester.getTopLeft(find.text('Artikel Kelola Satu'));
+    final m2 = tester.getTopLeft(find.text('Artikel Kelola Dua'));
+    expect(m1.dy, closeTo(m2.dy, 24));
+    expect((m2.dx - m1.dx).abs(), greaterThan(200));
   });
 }

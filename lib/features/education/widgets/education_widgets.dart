@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 // Ikon modul Edukasi memakai Lucide (https://lucide.dev/icons/, lisensi ISC) dan aset 3D lokal.
@@ -48,7 +52,11 @@ EdgeInsets eduResponsivePadding(
   double bottom = 28,
   double maxWidth = kEduMaxWideWidth,
 }) {
-  final baseSide = isEduTabletWidth(viewportWidth) ? 28.0 : 20.0;
+  final baseSide = viewportWidth < 360
+      ? 16.0
+      : isEduTabletWidth(viewportWidth)
+      ? 28.0
+      : 20.0;
   final extra = (viewportWidth - maxWidth) / 2;
   final side = extra > baseSide ? extra : baseSide;
   return EdgeInsets.fromLTRB(side, top, side, bottom);
@@ -97,6 +105,47 @@ class EduResponsiveGrid extends StatelessWidget {
       },
     );
   }
+}
+
+Widget buildEduResponsiveSliver<T>({
+  required List<T> items,
+  required double maxWidth,
+  required Widget Function(T item) itemBuilder,
+  double spacing = 12,
+  int tabletColumns = 2,
+  double breakpoint = kEduTabletBreakpoint,
+}) {
+  if (items.isEmpty) {
+    return const SliverToBoxAdapter(child: SizedBox.shrink());
+  }
+  final cols = maxWidth < breakpoint || tabletColumns <= 1 ? 1 : tabletColumns;
+  if (cols == 1) {
+    return SliverList.separated(
+      itemCount: items.length,
+      separatorBuilder: (_, _) => SizedBox(height: spacing),
+      itemBuilder: (_, index) => itemBuilder(items[index]),
+    );
+  }
+  final rowCount = (items.length / cols).ceil();
+  return SliverList.separated(
+    itemCount: rowCount,
+    separatorBuilder: (_, _) => SizedBox(height: spacing),
+    itemBuilder: (_, rowIndex) {
+      final start = rowIndex * cols;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (int col = 0; col < cols; col++) ...[
+            if (col > 0) SizedBox(width: spacing),
+            if (start + col < items.length)
+              Expanded(child: itemBuilder(items[start + col]))
+            else
+              const Expanded(child: SizedBox.shrink()),
+          ],
+        ],
+      );
+    },
+  );
 }
 
 const List<String> _idMonths = [
@@ -319,11 +368,13 @@ class EduStatCard extends StatelessWidget {
     required this.value,
     required this.label,
     this.onTap,
+    this.compact = false,
   });
 
   final String value;
   final String label;
   final VoidCallback? onTap;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -338,15 +389,20 @@ class EduStatCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(compact ? 12 : 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: EduColors.lime,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: EduColors.lime,
+                  ),
                 ),
               ),
               const SizedBox(height: 6),
@@ -675,7 +731,7 @@ class EduErrorState extends StatelessWidget {
   }
 }
 
-class EduNetworkImage extends StatelessWidget {
+class EduNetworkImage extends StatefulWidget {
   const EduNetworkImage({
     super.key,
     required this.url,
@@ -684,6 +740,7 @@ class EduNetworkImage extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.fallbackIcon = LucideIcons.bookOpen,
     this.fallbackAsset,
+    this.maxRetries = 2,
   });
 
   final String url;
@@ -692,36 +749,77 @@ class EduNetworkImage extends StatelessWidget {
   final BoxFit fit;
   final IconData fallbackIcon;
   final String? fallbackAsset;
+  final int maxRetries;
+
+  @override
+  State<EduNetworkImage> createState() => _EduNetworkImageState();
+}
+
+class _EduNetworkImageState extends State<EduNetworkImage> {
+  int _attempt = 0;
+  Timer? _retryTimer;
+
+  @override
+  void didUpdateWidget(covariant EduNetworkImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) {
+      _retryTimer?.cancel();
+      _retryTimer = null;
+      _attempt = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _retryTimer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleRetry() {
+    if (_attempt >= widget.maxRetries || (_retryTimer?.isActive ?? false)) {
+      return;
+    }
+    final delay = Duration(milliseconds: _attempt == 0 ? 400 : 1200);
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      if (!mounted) return;
+      NetworkImage(widget.url).evict();
+      setState(() => _attempt++);
+    });
+  }
+
+  Widget _buildFallback() {
+    final iconFallback = Container(
+      width: widget.width,
+      height: widget.height,
+      color: EduColors.forest,
+      alignment: Alignment.center,
+      child: Icon(widget.fallbackIcon, color: EduColors.lime, size: 36),
+    );
+    if (widget.fallbackAsset == null) return iconFallback;
+    return Image.asset(
+      widget.fallbackAsset!,
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
+      errorBuilder: (_, _, _) => iconFallback,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    Widget iconFallback() => Container(
-      width: width,
-      height: height,
-      color: EduColors.forest,
-      alignment: Alignment.center,
-      child: Icon(fallbackIcon, color: EduColors.lime, size: 36),
-    );
-
-    Widget fallback() {
-      if (fallbackAsset == null) return iconFallback();
-      return Image.asset(
-        fallbackAsset!,
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, _, _) => iconFallback(),
-      );
-    }
-
-    if (url.trim().isEmpty) return fallback();
+    if (widget.url.trim().isEmpty) return _buildFallback();
     return Image.network(
-      url,
-      width: width,
-      height: height,
-      fit: fit,
+      widget.url,
+      key: ValueKey('${widget.url}#$_attempt'),
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
       webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-      errorBuilder: (_, _, _) => fallback(),
+      errorBuilder: (_, _, _) {
+        _scheduleRetry();
+        return _buildFallback();
+      },
     );
   }
 }
@@ -883,6 +981,234 @@ class EduImageUploadCard extends StatelessWidget {
                 ),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EduLocationMapPreview extends StatefulWidget {
+  const EduLocationMapPreview({
+    super.key,
+    required this.latitude,
+    required this.longitude,
+    this.height = 168,
+    this.initialZoom = 15,
+    this.tileProvider,
+  });
+
+  final double? latitude;
+  final double? longitude;
+  final double height;
+  final double initialZoom;
+  final TileProvider? tileProvider;
+
+  @override
+  State<EduLocationMapPreview> createState() => _EduLocationMapPreviewState();
+}
+
+class _EduLocationMapPreviewState extends State<EduLocationMapPreview> {
+  final MapController _mapController = MapController();
+  bool _mapReady = false;
+
+  LatLng? get _point =>
+      isValidEduCoordinates(widget.latitude, widget.longitude)
+      ? LatLng(widget.latitude!, widget.longitude!)
+      : null;
+
+  @override
+  void didUpdateWidget(covariant EduLocationMapPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final nextPoint = _point;
+    if (nextPoint == null) {
+      _mapReady = false;
+      return;
+    }
+    if ((oldWidget.latitude != widget.latitude ||
+            oldWidget.longitude != widget.longitude) &&
+        _mapReady) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_mapReady) return;
+        _mapController.move(nextPoint, widget.initialZoom);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  void _stepZoom(double delta) {
+    if (!_mapReady) return;
+    final cam = _mapController.camera;
+    final target = (cam.zoom + delta).clamp(3.0, 18.0);
+    _mapController.move(cam.center, target);
+  }
+
+  void _recenter() {
+    final point = _point;
+    if (!_mapReady || point == null) return;
+    _mapController.move(point, widget.initialZoom);
+  }
+
+  Widget _mapControlButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: Icon(icon, size: 17, color: EduColors.text),
+      style: IconButton.styleFrom(
+        backgroundColor: EduColors.page.withValues(alpha: 0.84),
+        foregroundColor: EduColors.text,
+        minimumSize: const Size(40, 40),
+        padding: EdgeInsets.zero,
+        side: const BorderSide(color: EduColors.line),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final point = _point;
+    if (point == null) {
+      return Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: EduColors.raised,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Row(
+          children: [
+            Icon(LucideIcons.mapPinOff, color: EduColors.muted, size: 18),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Koordinat peta belum tersedia untuk lokasi ini.',
+                style: TextStyle(fontSize: 12, color: EduColors.muted),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        height: widget.height,
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: point,
+                initialZoom: widget.initialZoom,
+                minZoom: 3,
+                maxZoom: 18,
+                onMapReady: () {
+                  _mapReady = true;
+                  final target = _point;
+                  if (target != null) {
+                    _mapController.move(target, widget.initialZoom);
+                  }
+                },
+                interactionOptions: const InteractionOptions(
+                  flags:
+                      InteractiveFlag.pinchZoom |
+                      InteractiveFlag.drag |
+                      InteractiveFlag.doubleTapZoom,
+                ),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.yourcompany.kelolakita',
+                  tileProvider: widget.tileProvider,
+                ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: point,
+                      width: 44,
+                      height: 44,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: EduColors.forest,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: EduColors.primaryButton,
+                            width: 2,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.4),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const Icon(
+                          Icons.location_on,
+                          color: EduColors.primaryButton,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            Positioned(
+              left: 8,
+              bottom: 8,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: EduColors.page.withValues(alpha: 0.78),
+                  borderRadius: BorderRadius.circular(EduRadii.pill),
+                  border: Border.all(
+                    color: EduColors.line.withValues(alpha: 0.7),
+                  ),
+                ),
+                child: const Text(
+                  '© OpenStreetMap',
+                  style: TextStyle(fontSize: 10, color: EduColors.muted),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _mapControlButton(
+                    icon: LucideIcons.minus,
+                    tooltip: 'Perkecil peta',
+                    onPressed: () => _stepZoom(-1),
+                  ),
+                  const SizedBox(width: 6),
+                  _mapControlButton(
+                    icon: LucideIcons.plus,
+                    tooltip: 'Perbesar peta',
+                    onPressed: () => _stepZoom(1),
+                  ),
+                  const SizedBox(width: 6),
+                  _mapControlButton(
+                    icon: LucideIcons.locateFixed,
+                    tooltip: 'Pusatkan peta',
+                    onPressed: _recenter,
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       ),

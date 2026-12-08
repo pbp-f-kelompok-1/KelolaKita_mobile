@@ -104,32 +104,56 @@ class _DistributionListPageState extends State<DistributionListPage> {
               ),
               const SizedBox(height: 16),
               if (stats != null) ...[
-                IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: EduStatCard(
-                          value: '${stats.totalRecords}',
-                          label: 'Jumlah catatan',
-                        ),
+                Builder(
+                  builder: (context) {
+                    final compact = constraints.maxWidth < 460;
+                    final c1 = EduStatCard(
+                      value: '${stats.totalRecords}',
+                      label: 'Jumlah catatan',
+                      compact: compact,
+                    );
+                    final c2 = EduStatCard(
+                      value: '${stats.totalQuantity}',
+                      label: 'Total kuantitas',
+                      compact: compact,
+                    );
+                    final c3 = EduStatCard(
+                      value: '${stats.totalDestinations}',
+                      label: 'Tujuan berbeda',
+                      compact: compact,
+                    );
+                    if (constraints.maxWidth < 380) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: c1),
+                                const SizedBox(width: 10),
+                                Expanded(child: c2),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          c3,
+                        ],
+                      );
+                    }
+                    return IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: c1),
+                          const SizedBox(width: 10),
+                          Expanded(child: c2),
+                          const SizedBox(width: 10),
+                          Expanded(child: c3),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: EduStatCard(
-                          value: '${stats.totalQuantity}',
-                          label: 'Total kuantitas',
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: EduStatCard(
-                          value: '${stats.totalDestinations}',
-                          label: 'Tujuan berbeda',
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 20),
               ],

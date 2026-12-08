@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../account/account_controller.dart';
@@ -30,10 +31,16 @@ class _HubSnapshot {
 }
 
 class EducationPage extends StatefulWidget {
-  const EducationPage({super.key, this.api, this.accountController});
+  const EducationPage({
+    super.key,
+    this.api,
+    this.accountController,
+    this.mapTileProvider,
+  });
 
   final EducationApi? api;
   final AccountController? accountController;
+  final TileProvider? mapTileProvider;
 
   @override
   State<EducationPage> createState() => _EducationPageState();
@@ -113,7 +120,10 @@ class _EducationPageState extends State<EducationPage> {
   void _openEventList() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EventListPage(api: _api),
+        builder: (_) => EventListPage(
+          api: _api,
+          mapTileProvider: widget.mapTileProvider,
+        ),
       ),
     );
   }
@@ -121,7 +131,11 @@ class _EducationPageState extends State<EducationPage> {
   void _openEventDetail(EducationEvent event) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EventDetailPage(event: event, api: _api),
+        builder: (_) => EventDetailPage(
+          event: event,
+          api: _api,
+          mapTileProvider: widget.mapTileProvider,
+        ),
       ),
     );
   }
@@ -206,7 +220,6 @@ class _EducationPageState extends State<EducationPage> {
       onRefresh: _refresh,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 720;
           return FutureBuilder<_HubSnapshot>(
             future: _hubFuture,
             builder: (context, snapshot) {
@@ -304,7 +317,10 @@ class _EducationPageState extends State<EducationPage> {
                               }),
                             ),
                           )
-                        : _buildLoadedHubContent(data, isWide: isWide),
+                        : _buildLoadedHubContent(
+                            data,
+                            viewportWidth: constraints.maxWidth,
+                          ),
                   ),
                 ],
               );
@@ -315,7 +331,13 @@ class _EducationPageState extends State<EducationPage> {
     );
   }
 
-  Widget _buildLoadedHubContent(_HubSnapshot data, {required bool isWide}) {
+  Widget _buildLoadedHubContent(
+    _HubSnapshot data, {
+    required double viewportWidth,
+  }) {
+    final isWide = viewportWidth >= 720;
+    final compactQuickNav =
+        viewportWidth < 380 || MediaQuery.textScalerOf(context).scale(12) > 13.5;
     final heroCard = data.articles.results.isNotEmpty
         ? _HeroArticleCard(
             article: data.articles.results.first,
@@ -327,24 +349,27 @@ class _EducationPageState extends State<EducationPage> {
             subtitle:
                 'Artikel edukasi akan tampil di sini setelah diterbitkan pengelola.',
           );
-    final statsRow = Row(
-      children: [
-        Expanded(
-          child: EduStatCard(
-            value: '${data.partners?.count ?? 0}',
-            label: 'Mitra penyaluran aktif',
-            onTap: _openPartnerList,
+    final statsRow = IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: EduStatCard(
+              value: '${data.partners?.count ?? 0}',
+              label: 'Mitra penyaluran aktif',
+              onTap: _openPartnerList,
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: EduStatCard(
-            value: '${data.events.count}',
-            label: 'Agenda mendatang',
-            onTap: _openEventList,
+          const SizedBox(width: 12),
+          Expanded(
+            child: EduStatCard(
+              value: '${data.events.count}',
+              label: 'Agenda mendatang',
+              onTap: _openEventList,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
 
     return Column(
@@ -382,6 +407,7 @@ class _EducationPageState extends State<EducationPage> {
           statsRow,
           const SizedBox(height: 16),
           _QuickNavGrid(
+            twoByTwo: compactQuickNav,
             onOpenArticles: _openArticleCatalog,
             onOpenEvents: _openEventList,
             onOpenDistributions: _openDistributionList,
@@ -517,7 +543,10 @@ class _HeroArticleCard extends StatelessWidget {
         child: Stack(
           children: [
             Positioned.fill(
-              child: EduNetworkImage(url: article.coverUrl),
+              child: EduNetworkImage(
+                url: article.coverUrl,
+                fallbackAsset: kArticleFallbackAsset,
+              ),
             ),
             Positioned.fill(
               child: DecoratedBox(
@@ -760,7 +789,10 @@ class _ArticlePreviewTile extends StatelessWidget {
                 child: SizedBox(
                   width: 68,
                   height: 68,
-                  child: EduNetworkImage(url: article.coverUrl),
+                  child: EduNetworkImage(
+                    url: article.coverUrl,
+                    fallbackAsset: kArticleFallbackAsset,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -1172,11 +1204,13 @@ class _ReusableProductsCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final cardHeight = 268.0 + ((textScale - 1.0).clamp(0.0, 1.0) * 90.0);
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth < kEduTabletBreakpoint) {
           return SizedBox(
-            height: 268,
+            height: cardHeight,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: kReusableProducts.length,

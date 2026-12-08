@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../education_api.dart';
@@ -28,7 +27,6 @@ class EventFormPage extends StatefulWidget {
 
 class _EventFormPageState extends State<EventFormPage> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final MapController _mapController = MapController();
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
 
@@ -37,7 +35,6 @@ class _EventFormPageState extends State<EventFormPage> {
   late bool _isPublished;
   String? _locationId;
   PickedEducationImage? _pickedImage;
-  bool _mapReady = false;
 
   List<EducationLocationOption> _locations = const [];
   bool _loadingLocations = true;
@@ -54,11 +51,6 @@ class _EventFormPageState extends State<EventFormPage> {
       if (loc.id == id) return loc;
     }
     return null;
-  }
-
-  void _syncMapCamera(EducationLocationOption? loc) {
-    if (!_mapReady || loc == null || !loc.hasCoordinates) return;
-    _mapController.move(LatLng(loc.latitude!, loc.longitude!), 15);
   }
 
   Future<void> _pickImage() async {
@@ -109,9 +101,6 @@ class _EventFormPageState extends State<EventFormPage> {
         }
         _loadingLocations = false;
       });
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _syncMapCamera(_selectedLocation),
-      );
     } on EducationApiException catch (error) {
       if (!mounted) return;
       setState(() {
@@ -275,9 +264,6 @@ class _EventFormPageState extends State<EventFormPage> {
                 ],
                 onChanged: (value) {
                   setState(() => _locationId = value);
-                  WidgetsBinding.instance.addPostFrameCallback(
-                    (_) => _syncMapCamera(_selectedLocation),
-                  );
                 },
               ),
             const SizedBox(height: 14),
@@ -296,12 +282,7 @@ class _EventFormPageState extends State<EventFormPage> {
               const SizedBox(height: 14),
               _LocationMapPreviewCard(
                 location: _selectedLocation!,
-                mapController: _mapController,
                 tileProvider: widget.mapTileProvider,
-                onMapReady: () {
-                  _mapReady = true;
-                  _syncMapCamera(_selectedLocation);
-                },
               ),
             ],
             const SizedBox(height: 14),
@@ -450,23 +431,14 @@ class _EventFormPageState extends State<EventFormPage> {
 class _LocationMapPreviewCard extends StatelessWidget {
   const _LocationMapPreviewCard({
     required this.location,
-    required this.mapController,
-    required this.onMapReady,
     this.tileProvider,
   });
 
   final EducationLocationOption location;
-  final MapController mapController;
-  final VoidCallback onMapReady;
   final TileProvider? tileProvider;
 
   @override
   Widget build(BuildContext context) {
-    final hasCoords = location.hasCoordinates;
-    final point = hasCoords
-        ? LatLng(location.latitude!, location.longitude!)
-        : null;
-
     return Card(
       color: EduColors.surface,
       shape: RoundedRectangleBorder(
@@ -495,66 +467,12 @@ class _LocationMapPreviewCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            if (point != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  height: 156,
-                  child: FlutterMap(
-                    mapController: mapController,
-                    options: MapOptions(
-                      initialCenter: point,
-                      initialZoom: 15,
-                      onMapReady: onMapReady,
-                      interactionOptions: const InteractionOptions(
-                        flags: InteractiveFlag.pinchZoom | InteractiveFlag.drag,
-                      ),
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                        userAgentPackageName: 'com.yourcompany.kelolakita',
-                        tileProvider: tileProvider,
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: point,
-                            width: 40,
-                            height: 40,
-                            child: const Icon(
-                              Icons.location_on,
-                              color: EduColors.primaryButton,
-                              size: 36,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: EduColors.raised,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(LucideIcons.mapPinOff, color: EduColors.muted, size: 18),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Koordinat peta belum tersedia untuk lokasi ini.',
-                        style: TextStyle(fontSize: 12, color: EduColors.muted),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            EduLocationMapPreview(
+              latitude: location.latitude,
+              longitude: location.longitude,
+              height: 164,
+              tileProvider: tileProvider,
+            ),
             const SizedBox(height: 10),
             Text(
               location.name,
