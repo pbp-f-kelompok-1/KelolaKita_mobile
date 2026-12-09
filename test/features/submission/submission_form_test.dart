@@ -1,0 +1,55 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kelolakita_mobile/features/submission/submission_form.dart';
+
+void main() {
+  Future<void> chooseOption(
+    WidgetTester tester,
+    int dropdownIndex,
+    String option,
+  ) async {
+    await tester.tap(
+      find.byType(DropdownButtonFormField<String>).at(dropdownIndex),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(option).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('rejects empty and whitespace-only required fields', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SubmissionForm()));
+
+    await tester.tap(find.text('Lanjutkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nama barang tidak boleh kosong.'), findsOneWidget);
+    expect(find.text('Pilih kategori barang.'), findsOneWidget);
+    expect(find.text('Pilih kondisi barang.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).first, '   \t\n');
+    await chooseOption(tester, 0, 'Elektronik');
+    await chooseOption(tester, 1, 'Rusak');
+    await tester.tap(find.text('Lanjutkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nama barang tidak boleh kosong.'), findsOneWidget);
+    expect(find.text('Tinjau pengajuan'), findsNothing);
+  });
+
+  testWidgets('allows blank optional notes when required fields are valid', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: SubmissionForm()));
+
+    await tester.enterText(find.byType(TextFormField).first, 'Meja belajar');
+    await chooseOption(tester, 0, 'Elektronik');
+    await chooseOption(tester, 1, 'Layak pakai');
+    await tester.tap(find.text('Lanjutkan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tinjau pengajuan'), findsOneWidget);
+    expect(find.text('Meja belajar'), findsOneWidget);
+  });
+}

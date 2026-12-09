@@ -170,7 +170,8 @@ class _SubmissionFormState extends State<SubmissionForm> {
                                   context,
                                   'Pilih kategori',
                                 ),
-                                validator: (value) => value == null
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
                                     ? 'Pilih kategori barang.'
                                     : null,
                                 items: _categories
@@ -210,7 +211,8 @@ class _SubmissionFormState extends State<SubmissionForm> {
                                   context,
                                   'Pilih kondisi',
                                 ),
-                                validator: (value) => value == null
+                                validator: (value) =>
+                                    value == null || value.trim().isEmpty
                                     ? 'Pilih kondisi barang.'
                                     : null,
                                 items: _conditions
@@ -314,7 +316,7 @@ class _SubmissionFormState extends State<SubmissionForm> {
                             itemName: _nameController.text.trim(),
                             category: _selectedCategory!,
                             condition: _selectedCondition!,
-                            description: _descriptionController.text,
+                            description: _descriptionController.text.trim(),
                           ),
                         ),
                       );
