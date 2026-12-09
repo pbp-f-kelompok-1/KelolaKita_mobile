@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KelolaKita Mobile | Demo</title>
 <meta name="description" content="Halaman demo KelolaKita Mobile, aplikasi pengelolaan barang dan sampah untuk kategori Recycle, Reduce, dan Reuse.">
+<link rel="icon" type="image/png" href="favicon.png">
 <style>
   :root {
     --page: #101713;
@@ -39,9 +40,12 @@
   .player {
     display: block;
     width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
     border: 1px solid var(--line);
     border-radius: 14px;
-    background: var(--surface);
+    background: var(--page);
   }
   nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 24px 0 40px; }
   nav a {
