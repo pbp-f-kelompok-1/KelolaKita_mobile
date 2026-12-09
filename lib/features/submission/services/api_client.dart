@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../../account/account_transport.dart';
+
 class ApiClient {
   ApiClient({
     String baseUrl = const String.fromEnvironment('API_BASE_URL'),
@@ -49,6 +51,17 @@ class ApiClient {
       body: jsonEncode(data),
     );
   }
+
+  Future<http.Response> postPenangananWithSession({
+    required AccountTransport transport,
+    required Map<String, dynamic> data,
+  }) => transport.request(
+    'POST',
+    _penangananPath,
+    jsonBody: data,
+    requiresSession: true,
+    unsafe: true,
+  );
 
   void close() {
     if (_ownsClient) _client.close();
