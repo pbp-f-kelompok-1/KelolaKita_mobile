@@ -15,7 +15,8 @@ HOP_HEADERS = {"connection", "keep-alive", "proxy-authenticate", "proxy-authoriz
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        # /media/ = foto unggahan (mis. foto barang) yang URL-nya memakai Host proxy.
+        # /media/: foto pengajuan dilayani Django hanya untuk sesi pemiliknya,
+        # jadi harus lewat proxy yang sama agar cookie sesi ikut terkirim.
         if self.path.startswith(("/accounts/", "/api/", "/media/")):
             self.proxy()
         else:

@@ -54,7 +54,8 @@ class _SubmissionEditState extends State<SubmissionEdit> {
   static const _conditions = [
     'Sangat baik',
     'Layak pakai',
-    'Perlu perbaikan ringan',
+    'Perlu perbaikan',
+    'Rusak',
   ];
 
   static const Color _fieldFillColor = Color(0xFF1A251F);

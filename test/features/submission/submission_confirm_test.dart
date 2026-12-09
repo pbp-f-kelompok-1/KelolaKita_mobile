@@ -34,7 +34,6 @@ Map<String, dynamic> _accountResponse() => {
     'is_active': true,
     'profile': {
       'role': 'user',
-      'points': 17,
       'phone_number': '',
       'address': 'Depok',
       'avatar_url': '',

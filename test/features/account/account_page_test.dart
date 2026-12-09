@@ -18,7 +18,6 @@ const user = AccountProfile(
   firstName: 'Rayna',
   lastName: 'Kayla',
   email: 'rayna@example.com',
-  points: 17,
 );
 
 class FakeAccountApi extends AccountApi {
@@ -150,7 +149,6 @@ void main() {
       await tester.tap(find.text('Masuk ke KelolaKita'));
       await tester.pumpAndSettle();
       expect(find.text('Rayna Kayla'), findsOneWidget);
-      expect(find.text('17 poin dampak'), findsOneWidget);
       expect(api.password, ' secret pass ');
       expect(api.rememberMe, isFalse);
       expect(find.byType(BackButton), findsOneWidget);
@@ -475,7 +473,10 @@ void main() {
       final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
       expect(bar.selectedIndex, index);
       expect(bar.destinations.length, 5);
-      expect(bar.destinations.cast<NavigationDestination>().map((d) => d.label), labels);
+      expect(
+        bar.destinations.cast<NavigationDestination>().map((d) => d.label),
+        labels,
+      );
       final bounds = tester.getRect(find.byType(NavigationBar));
       final buttons = find.byType(NavigationDestination);
       for (var i = 0; i < 5; i++) {
@@ -485,6 +486,7 @@ void main() {
       }
       expect(find.byTooltip('Profil'), findsOneWidget);
     }
+
     verifyBottomBar(0);
     Future<void> select(String label, Finder destination) async {
       await tester.tap(find.text(label));
@@ -492,7 +494,6 @@ void main() {
       expect(destination, findsOneWidget);
       verifyBottomBar(labels.indexOf(label));
     }
-
 
     await select('Beranda', find.text('KelolaKita'));
     await select('Peta', find.byType(LocationPage));

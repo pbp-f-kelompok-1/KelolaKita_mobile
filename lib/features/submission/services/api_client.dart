@@ -63,6 +63,47 @@ class ApiClient {
     required AccountTransport transport,
   }) => transport.request('GET', _penangananPath, requiresSession: true);
 
+  /// Foto pengajuan hanya dilayani Django untuk sesi yang berhak (pemilik atau
+  /// manager), sehingga `Image.network` tanpa cookie selalu mendapat 404.
+  /// Mengembalikan `null` bila foto tidak dapat diambil.
+  Future<Uint8List?> getPhotoWithSession({
+    required AccountTransport transport,
+    required String url,
+  }) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.path.isEmpty) return null;
+    final path = uri.hasQuery ? '${uri.path}?${uri.query}' : uri.path;
+    try {
+      final response = await transport.request('GET', path);
+      if (response.statusCode < 200 || response.statusCode >= 300) return null;
+      return response.bodyBytes;
+    } on AccountException {
+      return null;
+    }
+  }
+
+  Future<http.Response> patchPenangananWithSession({
+    required AccountTransport transport,
+    required String id,
+    required Map<String, dynamic> data,
+  }) => transport.request(
+    'PATCH',
+    '$_penangananPath${Uri.encodeComponent(id)}/',
+    jsonBody: data,
+    requiresSession: true,
+    unsafe: true,
+  );
+
+  Future<http.Response> deletePenangananWithSession({
+    required AccountTransport transport,
+    required String id,
+  }) => transport.request(
+    'DELETE',
+    '$_penangananPath${Uri.encodeComponent(id)}/',
+    requiresSession: true,
+    unsafe: true,
+  );
+
   Future<http.Response> postPenangananWithSession({
     required AccountTransport transport,
     required Map<String, dynamic> data,
@@ -85,8 +126,9 @@ class ApiClient {
           if (e.value != null) e.key: e.value.toString(),
       },
       imageBytes: imageBytes,
-      imageName:
-          (imageName == null || imageName.isEmpty) ? 'foto.jpg' : imageName,
+      imageName: (imageName == null || imageName.isEmpty)
+          ? 'foto.jpg'
+          : imageName,
     );
   }
 

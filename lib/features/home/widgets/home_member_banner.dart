@@ -18,6 +18,7 @@ class HomeMemberBanner extends StatelessWidget {
   final VoidCallback onOpenSchedule;
 
   static String roleLabel(String role) => switch (role) {
+    'superuser' => 'Superuser',
     'manager' => 'Pengelola',
     'partner' => 'Mitra',
     _ => 'Warga',
@@ -47,10 +48,6 @@ class HomeMemberBanner extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   EduStatusBadge(label: badgeText),
-                  EduStatusBadge(
-                    label: '${profile.points} poin',
-                    foreground: EduColors.warning,
-                  ),
                 ],
               ),
               const SizedBox(height: 8),
@@ -64,7 +61,7 @@ class HomeMemberBanner extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Pantau jadwal setor, ajukan barang, dan lihat progres poin akunmu.',
+                'Pantau jadwal setor, ajukan barang, dan kelola profil akunmu.',
                 style: textTheme.bodySmall?.copyWith(
                   color: EduColors.muted,
                   height: 1.4,

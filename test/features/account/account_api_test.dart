@@ -28,7 +28,6 @@ Map<String, dynamic> accountJson({String name = 'Rayna'}) => {
     'is_active': true,
     'profile': {
       'role': 'user',
-      'points': 17,
       'phone_number': '',
       'address': 'Depok',
       'avatar_url': '',
@@ -41,7 +40,6 @@ void main() {
   test('strict account envelope and safe partial patch', () {
     final account = AccountProfile.fromEnvelope(accountJson());
     expect(account.id, 42);
-    expect(account.points, 17);
     expect(account.role, 'user');
     expect(account.fullName, 'Rayna Kayla');
     expect(

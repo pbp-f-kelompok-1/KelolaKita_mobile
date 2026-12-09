@@ -447,7 +447,6 @@ void main() {
                 'is_active': true,
                 'profile': {
                   'role': 'manager',
-                  'points': 120,
                   'phone_number': '',
                   'address': '',
                   'avatar_url': '',
@@ -496,7 +495,6 @@ void main() {
     expect(find.byType(HomeMemberBanner), findsOneWidget);
     expect(find.text('Pengelola'), findsOneWidget);
     expect(find.text('Devan Pratama'), findsOneWidget);
-    expect(find.text('120 poin'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Cek jadwal'));
     await tester.tap(find.text('Cek jadwal'));
@@ -542,7 +540,6 @@ void main() {
                   'is_active': true,
                   'profile': {
                     'role': 'partner',
-                    'points': 340,
                     'phone_number': '',
                     'address': '',
                     'avatar_url': '',

@@ -9,7 +9,7 @@ void main() {
         'last_name': 'Kayla', 'email': 'rayna@example.com',
         'full_name': 'Rayna Kayla', 'is_active': true,
         'profile': {
-          'role': 'user', 'points': 0, 'phone_number': '',
+          'role': 'user', 'phone_number': '',
           'address': '', 'avatar_url': '',
           'updated_at': '2026-12-05T10:30:00+07:00',
         },
@@ -18,7 +18,6 @@ void main() {
     final account = AccountProfile.fromEnvelope(envelope);
     expect(account.id, 42);
     expect(account.role, 'user');
-    expect(account.points, 0);
     expect(account.phoneNumber, '');
     expect(() => AccountProfile.fromEnvelope({'account': {}}),
         throwsFormatException);

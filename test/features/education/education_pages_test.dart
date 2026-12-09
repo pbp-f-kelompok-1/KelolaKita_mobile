@@ -939,7 +939,6 @@ void main() {
                 'is_active': true,
                 'profile': {
                   'role': 'user',
-                  'points': 0,
                   'phone_number': '',
                   'address': '',
                   'avatar_url': '',
