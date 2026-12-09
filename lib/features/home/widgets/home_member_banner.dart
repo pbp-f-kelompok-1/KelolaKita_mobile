@@ -18,6 +18,7 @@ class HomeMemberBanner extends StatelessWidget {
   final VoidCallback onOpenSchedule;
 
   static String roleLabel(String role) => switch (role) {
+    'superuser' => 'Superuser',
     'manager' => 'Pengelola',
     'partner' => 'Mitra',
     _ => 'Warga',

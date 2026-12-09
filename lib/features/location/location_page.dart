@@ -8,13 +8,15 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../account/account_controller.dart';
 import 'location_form_page.dart';
 import 'location_detail_page.dart';
 
 class LocationPage extends StatefulWidget {
-  const LocationPage({super.key, this.onOpenProfile});
+  const LocationPage({super.key, this.onOpenProfile, this.accountController});
 
   final VoidCallback? onOpenProfile;
+  final AccountController? accountController;
 
   @override
   State<LocationPage> createState() => _LocationPageState();
@@ -85,6 +87,9 @@ class _LocationPageState extends State<LocationPage> {
   DropPointType? _typeFilter;
 
   final List<_DropPoint> _nearbyPoints = [];
+
+  bool get _canManageLocations =>
+      widget.accountController?.profile?.role == 'superuser';
 
   List<int> get _visibleIndexes {
     final q = _query.trim().toLowerCase();
@@ -191,6 +196,8 @@ class _LocationPageState extends State<LocationPage> {
   }
 
   Future<void> _openAddForm() async {
+    if (!_canManageLocations) return;
+
     final result = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(builder: (_) => const LocationFormPage()),
     );
@@ -229,6 +236,8 @@ class _LocationPageState extends State<LocationPage> {
   }
 
   Future<void> _openEditForm(int index) async {
+    if (!_canManageLocations) return;
+
     final point = _nearbyPoints[index];
 
     final result = await Navigator.of(context).push<Map<String, dynamic>>(
@@ -312,6 +321,8 @@ class _LocationPageState extends State<LocationPage> {
   }
 
   Future<void> _confirmDelete(int index) async {
+    if (!_canManageLocations) return;
+
     final point = _nearbyPoints[index];
 
     final confirmed = await showDialog<bool>(
@@ -356,6 +367,15 @@ class _LocationPageState extends State<LocationPage> {
 
   @override
   Widget build(BuildContext context) {
+    final accountController = widget.accountController;
+    if (accountController == null) return _buildPage(context);
+    return ListenableBuilder(
+      listenable: accountController,
+      builder: (context, _) => _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final theme = Theme.of(context);
     final center = _currentPosition ?? const LatLng(-6.2088, 106.8456);
 
@@ -366,11 +386,6 @@ class _LocationPageState extends State<LocationPage> {
           AccountHeaderButton(onPressed: widget.onOpenProfile),
           const SizedBox(width: 20),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openAddForm,
-        icon: const Icon(Icons.add_location_alt_outlined),
-        label: const Text('Tambah lokasi'),
       ),
       body: SafeArea(
         child: Stack(
@@ -427,31 +442,53 @@ class _LocationPageState extends State<LocationPage> {
             ),
           ),
         ),
-        SizedBox(
-          height: 36,
-          child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: const Text('Semua'),
-                  selected: _typeFilter == null,
-                  onSelected: (_) => setState(() => _typeFilter = null),
-                ),
-              ),
-              for (final type in DropPointType.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    avatar: Icon(type.icon, size: 16),
-                    label: Text(type.label),
-                    selected: _typeFilter == type,
-                    onSelected: (_) => setState(() => _typeFilter = type),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: SizedBox(
+            height: 40,
+            child: Row(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: const Text('Semua'),
+                          selected: _typeFilter == null,
+                          onSelected: (_) => setState(() => _typeFilter = null),
+                        ),
+                      ),
+                      for (final type in DropPointType.values)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            avatar: Icon(type.icon, size: 16),
+                            label: Text(type.label),
+                            selected: _typeFilter == type,
+                            onSelected: (_) =>
+                                setState(() => _typeFilter = type),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-            ],
+                if (_canManageLocations) ...[
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: _openAddForm,
+                    icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                    label: const Text('Tambah lokasi'),
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 12),
@@ -685,14 +722,15 @@ class _LocationPageState extends State<LocationPage> {
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(
-                child: _buildDetailAction(
-                  theme: theme,
-                  icon: Icons.edit_outlined,
-                  label: 'Edit',
-                  onTap: () => _openEditForm(index),
+              if (_canManageLocations)
+                Expanded(
+                  child: _buildDetailAction(
+                    theme: theme,
+                    icon: Icons.edit_outlined,
+                    label: 'Edit',
+                    onTap: () => _openEditForm(index),
+                  ),
                 ),
-              ),
               Expanded(
                 child: _buildDetailAction(
                   theme: theme,
@@ -751,7 +789,7 @@ class _LocationPageState extends State<LocationPage> {
       child: InkWell(
         borderRadius: BorderRadius.circular(24),
         onTap: () => _goToPoint(index),
-        onLongPress: () => _openEditForm(index),
+        onLongPress: _canManageLocations ? () => _openEditForm(index) : null,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -823,12 +861,13 @@ class _LocationPageState extends State<LocationPage> {
                   ],
                 ),
               ),
-              IconButton(
-                onPressed: () => _confirmDelete(index),
-                icon: const Icon(Icons.delete_outline),
-                color: theme.colorScheme.error,
-                tooltip: 'Hapus',
-              ),
+              if (_canManageLocations)
+                IconButton(
+                  onPressed: () => _confirmDelete(index),
+                  icon: const Icon(Icons.delete_outline),
+                  color: theme.colorScheme.error,
+                  tooltip: 'Hapus',
+                ),
             ],
           ),
         ),

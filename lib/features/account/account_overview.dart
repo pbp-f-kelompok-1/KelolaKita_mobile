@@ -25,6 +25,7 @@ class AccountOverview extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final role = switch (profile.role) {
+      'superuser' => 'Superuser',
       'manager' => 'Pengelola',
       'partner' => 'Mitra',
       _ => 'Pengguna',
