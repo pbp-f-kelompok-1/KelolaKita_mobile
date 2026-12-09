@@ -2,7 +2,7 @@
 
 # KelolaKita Mobile
 
-**Satu KelolaKita, dua layar.**
+**Kelola barang, kurangi sampah.**
 
 <p>
   <img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
 </p>
 
-<img src="docs/demo/preview-dua-layar.jpg" alt="Pratinjau KelolaKita Mobile di HP dan di laptop" width="920" />
+https://github.com/user-attachments/assets/856104c5-52f6-4c89-90e6-ec17002424c7
 
 <p>
   <a href="https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/">Website KelolaKita</a>
@@ -19,6 +19,8 @@
   <a href="https://github.com/pbp-f-kelompok-1/KelolaKita_mobile/releases/latest">Unduh APK</a>
   &nbsp;|&nbsp;
   <a href="https://www.figma.com/design/E6eEv496fcyYML29RvCyhH/KelolaKita_ProyekAkhirSemester_PBP">Desain Figma</a>
+  &nbsp;|&nbsp;
+  <a href="https://drive.google.com/drive/folders/1NmDfesFAcFmhnZSRc0bOoGTuniO3V893?usp=sharing">Video Promosi</a>
 </p>
 
 <p>
@@ -38,6 +40,8 @@ Pada kategori **Reuse**, barang yang masih memiliki nilai guna akan diarahkan un
 Sementara itu, kategori **Reduce** berfokus pada upaya mengurangi timbulan sampah yang tidak dapat didaur ulang sejak dari sumbernya. KelolaKita mendukung upaya tersebut melalui edukasi, kegiatan komunitas, dan promosi penggunaan produk yang dapat digunakan kembali, seperti tote bag, stainless steel bottle, reusable straw, dan produk ramah lingkungan lainnya.
 
 KelolaKita hadir untuk membantu masyarakat mengelola barang dan sampah dengan lebih terarah. Melalui proses pemeriksaan dan penentuan kategori penanganan, setiap barang dapat diarahkan sesuai dengan kondisi dan potensi pemanfaatannya.
+
+<img src="docs/demo/preview-dua-layar.jpg" alt="Pratinjau KelolaKita Mobile di HP dan di laptop" width="920" />
 
 ---
 
