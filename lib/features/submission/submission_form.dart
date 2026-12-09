@@ -76,265 +76,234 @@ class _SubmissionFormState extends State<SubmissionForm> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    Widget categoryField() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _FieldLabel(text: 'Kategori'),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _selectedCategory,
+          isExpanded: true,
+          dropdownColor: _fieldFillColor,
+          icon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: colors.onSurface,
+          ),
+          style: TextStyle(color: colors.onSurface, fontSize: 14),
+          decoration: _inputDecoration(context, 'Pilih kategori'),
+          validator: (value) => value == null || value.trim().isEmpty
+              ? 'Pilih kategori barang.'
+              : null,
+          items: _categories
+              .map(
+                (category) =>
+                    DropdownMenuItem(value: category, child: Text(category)),
+              )
+              .toList(),
+          onChanged: (value) => setState(() => _selectedCategory = value),
+        ),
+      ],
+    );
+
+    Widget conditionField() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _FieldLabel(text: 'Kondisi'),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _selectedCondition,
+          isExpanded: true,
+          dropdownColor: _fieldFillColor,
+          icon: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            color: colors.onSurface,
+          ),
+          style: TextStyle(color: colors.onSurface, fontSize: 14),
+          decoration: _inputDecoration(context, 'Pilih kondisi'),
+          validator: (value) => value == null || value.trim().isEmpty
+              ? 'Pilih kondisi barang.'
+              : null,
+          items: _conditions
+              .map(
+                (condition) =>
+                    DropdownMenuItem(value: condition, child: Text(condition)),
+              )
+              .toList(),
+          onChanged: (value) => setState(() => _selectedCondition = value),
+        ),
+      ],
+    );
+
     return Scaffold(
+      resizeToAvoidBottomInset: true,
+      appBar: AppBar(
+        title: const Text('Ajukan barang'),
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+      ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Form(
-                key: _formKey,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                  children: [
-                    Row(
-                      children: [
-                        InkWell(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: colors.secondaryContainer,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.arrow_back,
-                              color: colors.onSurface,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Ajukan barang',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Detail barang · Langkah 1 dari 2',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+        child: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Detail barang · Langkah 1 dari 2',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
-                    const SizedBox(height: 28),
-                    const _FieldLabel(text: 'Nama barang'),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _nameController,
-                      maxLength: 255,
-                      style: TextStyle(color: colors.onSurface, fontSize: 14),
-                      decoration: _inputDecoration(
-                        context,
-                        'Contoh: meja belajar kayu',
-                      ).copyWith(counterText: ''),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Nama barang tidak boleh kosong.'
-                          : null,
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const _FieldLabel(text: 'Kategori'),
-                              const SizedBox(height: 8),
-                              DropdownButtonFormField<String>(
-                                initialValue: _selectedCategory,
-                                isExpanded: true,
-                                dropdownColor: _fieldFillColor,
-                                icon: Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: colors.onSurface,
-                                ),
-                                style: TextStyle(
-                                  color: colors.onSurface,
-                                  fontSize: 14,
-                                ),
-                                decoration: _inputDecoration(
-                                  context,
-                                  'Pilih kategori',
-                                ),
-                                validator: (value) =>
-                                    value == null || value.trim().isEmpty
-                                    ? 'Pilih kategori barang.'
-                                    : null,
-                                items: _categories
-                                    .map(
-                                      (c) => DropdownMenuItem(
-                                        value: c,
-                                        child: Text(c),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (val) =>
-                                    setState(() => _selectedCategory = val),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const _FieldLabel(text: 'Kondisi'),
-                              const SizedBox(height: 8),
-                              DropdownButtonFormField<String>(
-                                initialValue: _selectedCondition,
-                                isExpanded: true,
-                                dropdownColor: _fieldFillColor,
-                                icon: Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: colors.onSurface,
-                                ),
-                                style: TextStyle(
-                                  color: colors.onSurface,
-                                  fontSize: 14,
-                                ),
-                                decoration: _inputDecoration(
-                                  context,
-                                  'Pilih kondisi',
-                                ),
-                                validator: (value) =>
-                                    value == null || value.trim().isEmpty
-                                    ? 'Pilih kondisi barang.'
-                                    : null,
-                                items: _conditions
-                                    .map(
-                                      (c) => DropdownMenuItem(
-                                        value: c,
-                                        child: Text(c),
-                                      ),
-                                    )
-                                    .toList(),
-                                onChanged: (val) =>
-                                    setState(() => _selectedCondition = val),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  ),
+                  const SizedBox(height: 24),
+                  const _FieldLabel(text: 'Nama barang'),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _nameController,
+                    maxLength: 255,
+                    style: TextStyle(color: colors.onSurface, fontSize: 14),
+                    decoration: _inputDecoration(
+                      context,
+                      'Contoh: meja belajar kayu',
+                    ).copyWith(counterText: ''),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? 'Nama barang tidak boleh kosong.'
+                        : null,
+                  ),
+                  const SizedBox(height: 20),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final category = categoryField();
+                      final condition = conditionField();
+                      if (constraints.maxWidth < 380) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Icon(
-                              Icons.file_upload_outlined,
-                              color: colors.onSurface,
-                              size: 26,
-                            ),
+                            category,
                             const SizedBox(height: 16),
-                            Text(
-                              'Perlihatkan kondisi barang',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: colors.onSurface,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Foto yang jelas membantu petugas memeriksa barang.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            SizedBox(
-                              width: double.infinity,
-                              height: 50,
-                              child: OutlinedButton(
-                                onPressed: () {},
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor: colors.secondaryContainer,
-                                  foregroundColor: colors.onSurface,
-                                  side: const BorderSide(
-                                    color: _fieldBorderColor,
-                                    width: 1,
-                                  ),
-                                  shape: const StadiumBorder(),
-                                ),
-                                child: const Text(
-                                  'Pilih foto barang',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            ),
+                            condition,
                           ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    const _FieldLabel(text: 'Catatan tambahan'),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _descriptionController,
-                      maxLines: 4,
-                      style: TextStyle(color: colors.onSurface, fontSize: 14),
-                      decoration: _inputDecoration(
-                        context,
-                        'Kondisi, kelengkapan, atau catatan penting.',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: FilledButton(
-                  onPressed: () {
-                    if (_formKey.currentState?.validate() ?? false) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SubmissionConfirm(
-                            itemName: _nameController.text.trim(),
-                            category: _selectedCategory!,
-                            condition: _selectedCondition!,
-                            description: _descriptionController.text.trim(),
-                          ),
-                        ),
+                        );
+                      }
+                      return Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(child: category),
+                          const SizedBox(width: 14),
+                          Expanded(child: condition),
+                        ],
                       );
-                    }
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    shape: const StadiumBorder(),
+                    },
                   ),
-                  child: const Text(
-                    'Lanjutkan',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                  const SizedBox(height: 24),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.file_upload_outlined,
+                            color: colors.onSurface,
+                            size: 26,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'Perlihatkan kondisi barang',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Foto yang jelas membantu petugas memeriksa barang.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: OutlinedButton(
+                              onPressed: () {},
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: colors.secondaryContainer,
+                                foregroundColor: colors.onSurface,
+                                side: const BorderSide(
+                                  color: _fieldBorderColor,
+                                  width: 1,
+                                ),
+                                shape: const StadiumBorder(),
+                              ),
+                              child: const Text(
+                                'Pilih foto barang',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 24),
+                  const _FieldLabel(text: 'Catatan tambahan'),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _descriptionController,
+                    maxLines: 4,
+                    style: TextStyle(color: colors.onSurface, fontSize: 14),
+                    decoration: _inputDecoration(
+                      context,
+                      'Kondisi, kelengkapan, atau catatan penting.',
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: FilledButton(
+                      onPressed: () {
+                        if (_formKey.currentState?.validate() ?? false) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => SubmissionConfirm(
+                                itemName: _nameController.text.trim(),
+                                category: _selectedCategory!,
+                                condition: _selectedCondition!,
+                                description: _descriptionController.text.trim(),
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: colors.primary,
+                        foregroundColor: colors.onPrimary,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: const Text(
+                        'Lanjutkan',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
