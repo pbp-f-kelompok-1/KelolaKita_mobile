@@ -88,9 +88,8 @@ class _EducationManagePageState extends State<EducationManagePage> {
     } on EducationApiException catch (error) {
       if (!mounted) return;
       setState(() => state.loadingMore = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -120,7 +119,10 @@ class _EducationManagePageState extends State<EducationManagePage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Batal', style: TextStyle(color: EduColors.muted)),
+            child: const Text(
+              'Batal',
+              style: TextStyle(color: EduColors.muted),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -143,22 +145,19 @@ class _EducationManagePageState extends State<EducationManagePage> {
     try {
       await onDelete();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('"$label" berhasil dihapus.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('"$label" berhasil dihapus.')));
       onReload();
     } on EducationApiException catch (error) {
       if (!mounted) return;
       _restoreDeletedItem(state, item, originalIndex);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       if (!mounted) return;
       _restoreDeletedItem(state, item, originalIndex);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Gagal menghapus data.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Gagal menghapus data.')));
     }
   }
 
@@ -745,10 +744,7 @@ class _ManageItemCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Divider(
-              height: 1,
-              color: EduColors.line.withValues(alpha: 0.55),
-            ),
+            Divider(height: 1, color: EduColors.line.withValues(alpha: 0.55)),
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerRight,

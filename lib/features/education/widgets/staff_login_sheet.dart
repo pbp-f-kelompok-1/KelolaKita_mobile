@@ -199,9 +199,7 @@ class _StaffLoginSheetState extends State<_StaffLoginSheet> {
                           ? 'Tampilkan kata sandi'
                           : 'Sembunyikan kata sandi',
                       icon: Icon(
-                        _obscurePassword
-                            ? LucideIcons.eye
-                            : LucideIcons.eyeOff,
+                        _obscurePassword ? LucideIcons.eye : LucideIcons.eyeOff,
                         color: EduColors.muted,
                         size: 18,
                       ),

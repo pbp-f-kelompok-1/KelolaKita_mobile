@@ -273,247 +273,261 @@ void main() {
     },
   );
 
-  testWidgets('HomePage displays inline retry notice on failure and recovers cleanly', (
-    tester,
-  ) async {
-    var fail = true;
-    final api = _createHomeApi(shouldFailAll: () => fail);
-    addTearDown(api.close);
+  testWidgets(
+    'HomePage displays inline retry notice on failure and recovers cleanly',
+    (tester) async {
+      var fail = true;
+      final api = _createHomeApi(shouldFailAll: () => fail);
+      addTearDown(api.close);
 
-    await tester.pumpWidget(_wrap(HomePage(api: api)));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(HomeInlineNotice), findsOneWidget);
-    expect(find.text('—'), findsNWidgets(4));
-
-    fail = false;
-    final retryButton = find.descendant(
-      of: find.byType(HomeInlineNotice),
-      matching: find.text('Muat ulang'),
-    );
-    await tester.ensureVisible(retryButton);
-    await tester.tap(retryButton);
-    await tester.pumpAndSettle();
-
-    expect(find.byType(HomeInlineNotice), findsNothing);
-    expect(find.text('1223'), findsOneWidget);
-    expect(find.text('52'), findsOneWidget);
-    expect(find.text('51'), findsOneWidget);
-    expect(find.text('49'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('HomePage triggers cross-tab navigation callbacks for quick actions and CTAs', (
-    tester,
-  ) async {
-    final api = _createHomeApi();
-    addTearDown(api.close);
-    final tappedTabs = <int>[];
-
-    await tester.pumpWidget(
-      _wrap(HomePage(api: api, onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil), onSelectTab: tappedTabs.add)),
-    );
-    await tester.pumpAndSettle();
-
-    Future<void> tapAndCheck(Finder finder, int expectedTab) async {
-      await tester.ensureVisible(finder);
-      await tester.tap(finder);
+      await tester.pumpWidget(_wrap(HomePage(api: api)));
       await tester.pumpAndSettle();
-      expect(tappedTabs.last, expectedTab);
-    }
 
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeQuickActions),
-        matching: find.text('Ajukan barang'),
-      ),
-      HomeTabIndex.ajukan,
-    );
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeQuickActions),
-        matching: find.text('Titik setoran'),
-      ),
-      HomeTabIndex.lokasi,
-    );
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeQuickActions),
-        matching: find.text('Jadwal setor'),
-      ),
-      HomeTabIndex.jadwal,
-    );
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeQuickActions),
-        matching: find.text('Edukasi 3R'),
-      ),
-      HomeTabIndex.edukasi,
-    );
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeHeader),
-        matching: find.byTooltip('Profil'),
-      ),
-      HomeTabIndex.profil,
-    );
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeHeroCard),
-        matching: find.text('Mulai pengajuan'),
-      ),
-      HomeTabIndex.ajukan,
-    );
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeHeroCard),
-        matching: find.text('Lihat titik setoran'),
-      ),
-      HomeTabIndex.lokasi,
-    );
-    await tapAndCheck(
-      find.descendant(
-        of: find.byType(HomeClosingCta),
-        matching: find.text('Atur jadwal setor'),
-      ),
-      HomeTabIndex.jadwal,
-    );
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.byType(HomeInlineNotice), findsOneWidget);
+      expect(find.text('—'), findsNWidgets(4));
 
-  testWidgets('HomePage opens Education detail and list routes from highlights and stats', (
-    tester,
-  ) async {
-    final api = _createHomeApi();
-    addTearDown(api.close);
-
-    await tester.pumpWidget(
-      _wrap(HomePage(api: api, mapTileProvider: _MemoryTileProvider())),
-    );
-    await tester.pumpAndSettle();
-
-    Future<void> openAndReturn(Finder trigger, Type expectedPage) async {
-      await tester.ensureVisible(trigger);
-      await tester.tap(trigger);
+      fail = false;
+      final retryButton = find.descendant(
+        of: find.byType(HomeInlineNotice),
+        matching: find.text('Muat ulang'),
+      );
+      await tester.ensureVisible(retryButton);
+      await tester.tap(retryButton);
       await tester.pumpAndSettle();
-      expect(find.byType(expectedPage), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-    }
 
-    await openAndReturn(
-      find.descendant(
-        of: find.byType(HomeHighlightsSection),
-        matching: find.text('Panduan Memilah Plastik'),
-      ),
-      ArticleDetailPage,
-    );
-    await openAndReturn(
-      find.descendant(
-        of: find.byType(HomeHighlightsSection),
-        matching: find.text('Workshop Memilah Sampah'),
-      ),
-      EventDetailPage,
-    );
-    await openAndReturn(find.text('Barang tersalurkan'), DistributionListPage);
-    await openAndReturn(find.text('Mitra aktif'), PartnerListPage);
-    await openAndReturn(find.text('Panduan terbit'), ArticleListPage);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.byType(HomeInlineNotice), findsNothing);
+      expect(find.text('1223'), findsOneWidget);
+      expect(find.text('52'), findsOneWidget);
+      expect(find.text('51'), findsOneWidget);
+      expect(find.text('49'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('HomePage updates header greeting and member banner across AccountController lifecycle', (
-    tester,
-  ) async {
-    const origin = 'https://example.test';
-    final store = _MemorySessionStore();
-    final transport = AccountTransport(
-      baseUrl: origin,
-      store: store,
-      client: MockClient((request) async {
-        final path = request.url.path;
-        if (path == '/api/v1/accounts/csrf/') {
-          return http.Response(jsonEncode({'csrf_token': 'tok-1'}), 200);
-        }
-        if (path == '/api/v1/accounts/login/') {
-          return http.Response(
-            jsonEncode({
-              'account': {
-                'id': 9,
-                'username': 'devan',
-                'first_name': 'Devan',
-                'last_name': 'Pratama',
-                'email': 'devan@example.com',
-                'full_name': 'Devan Pratama',
-                'is_active': true,
-                'profile': {
-                  'role': 'manager',
-                  'phone_number': '',
-                  'address': '',
-                  'avatar_url': '',
-                  'updated_at': '2026-12-08T10:00:00+07:00',
-                },
-              },
-              'csrf_token': 'tok-2',
-            }),
-            200,
-          );
-        }
-        if (path == '/api/v1/accounts/logout/') {
-          return http.Response('', 204);
-        }
-        return http.Response('{}', 200);
-      }),
-    );
+  testWidgets(
+    'HomePage triggers cross-tab navigation callbacks for quick actions and CTAs',
+    (tester) async {
+      final api = _createHomeApi();
+      addTearDown(api.close);
+      final tappedTabs = <int>[];
 
-    final account = AccountController(AccountApi(transport: transport));
-    addTearDown(account.dispose);
-
-    final api = _createHomeApi();
-    addTearDown(api.close);
-
-    final tappedTabs = <int>[];
-    await tester.pumpWidget(
-      _wrap(
-        HomePage(
-          api: api,
-          accountController: account,
-          onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil), onSelectTab: tappedTabs.add,
+      await tester.pumpWidget(
+        _wrap(
+          HomePage(
+            api: api,
+            onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil),
+            onSelectTab: tappedTabs.add,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Profil'), findsOneWidget);
-    expect(find.byType(HomeMemberBanner), findsNothing);
+      Future<void> tapAndCheck(Finder finder, int expectedTab) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+        expect(tappedTabs.last, expectedTab);
+      }
 
-    final loggedIn = await account.login('devan', 'pass12345');
-    expect(loggedIn, isTrue);
-    await tester.pumpAndSettle();
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeQuickActions),
+          matching: find.text('Ajukan barang'),
+        ),
+        HomeTabIndex.ajukan,
+      );
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeQuickActions),
+          matching: find.text('Titik setoran'),
+        ),
+        HomeTabIndex.lokasi,
+      );
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeQuickActions),
+          matching: find.text('Jadwal setor'),
+        ),
+        HomeTabIndex.jadwal,
+      );
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeQuickActions),
+          matching: find.text('Edukasi 3R'),
+        ),
+        HomeTabIndex.edukasi,
+      );
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeHeader),
+          matching: find.byTooltip('Profil'),
+        ),
+        HomeTabIndex.profil,
+      );
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeHeroCard),
+          matching: find.text('Mulai pengajuan'),
+        ),
+        HomeTabIndex.ajukan,
+      );
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeHeroCard),
+          matching: find.text('Lihat titik setoran'),
+        ),
+        HomeTabIndex.lokasi,
+      );
+      await tapAndCheck(
+        find.descendant(
+          of: find.byType(HomeClosingCta),
+          matching: find.text('Atur jadwal setor'),
+        ),
+        HomeTabIndex.jadwal,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    expect(find.text('Masuk akun'), findsNothing);
-    expect(find.text('Halo, Devan'), findsOneWidget);
-    expect(find.byType(HomeMemberBanner), findsOneWidget);
-    expect(find.text('Pengelola'), findsOneWidget);
-    expect(find.text('Devan Pratama'), findsOneWidget);
+  testWidgets(
+    'HomePage opens Education detail and list routes from highlights and stats',
+    (tester) async {
+      final api = _createHomeApi();
+      addTearDown(api.close);
 
-    await tester.ensureVisible(find.text('Cek jadwal'));
-    await tester.tap(find.text('Cek jadwal'));
-    await tester.pumpAndSettle();
-    expect(tappedTabs.last, HomeTabIndex.jadwal);
+      await tester.pumpWidget(
+        _wrap(HomePage(api: api, mapTileProvider: _MemoryTileProvider())),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Akun saya'), findsNothing);
-    await tester.ensureVisible(find.byTooltip('Profil'));
-    await tester.tap(find.byTooltip('Profil'));
-    await tester.pumpAndSettle();
-    expect(tappedTabs.last, HomeTabIndex.profil);
+      Future<void> openAndReturn(Finder trigger, Type expectedPage) async {
+        await tester.ensureVisible(trigger);
+        await tester.tap(trigger);
+        await tester.pumpAndSettle();
+        expect(find.byType(expectedPage), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
 
-    await account.logout();
-    await tester.pumpAndSettle();
+      await openAndReturn(
+        find.descendant(
+          of: find.byType(HomeHighlightsSection),
+          matching: find.text('Panduan Memilah Plastik'),
+        ),
+        ArticleDetailPage,
+      );
+      await openAndReturn(
+        find.descendant(
+          of: find.byType(HomeHighlightsSection),
+          matching: find.text('Workshop Memilah Sampah'),
+        ),
+        EventDetailPage,
+      );
+      await openAndReturn(
+        find.text('Barang tersalurkan'),
+        DistributionListPage,
+      );
+      await openAndReturn(find.text('Mitra aktif'), PartnerListPage);
+      await openAndReturn(find.text('Panduan terbit'), ArticleListPage);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-    expect(find.byTooltip('Profil'), findsOneWidget);
-    expect(find.byType(HomeMemberBanner), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'HomePage updates header greeting and member banner across AccountController lifecycle',
+    (tester) async {
+      const origin = 'https://example.test';
+      final store = _MemorySessionStore();
+      final transport = AccountTransport(
+        baseUrl: origin,
+        store: store,
+        client: MockClient((request) async {
+          final path = request.url.path;
+          if (path == '/api/v1/accounts/csrf/') {
+            return http.Response(jsonEncode({'csrf_token': 'tok-1'}), 200);
+          }
+          if (path == '/api/v1/accounts/login/') {
+            return http.Response(
+              jsonEncode({
+                'account': {
+                  'id': 9,
+                  'username': 'devan',
+                  'first_name': 'Devan',
+                  'last_name': 'Pratama',
+                  'email': 'devan@example.com',
+                  'full_name': 'Devan Pratama',
+                  'is_active': true,
+                  'profile': {
+                    'role': 'manager',
+                    'phone_number': '',
+                    'address': '',
+                    'avatar_url': '',
+                    'updated_at': '2026-12-08T10:00:00+07:00',
+                  },
+                },
+                'csrf_token': 'tok-2',
+              }),
+              200,
+            );
+          }
+          if (path == '/api/v1/accounts/logout/') {
+            return http.Response('', 204);
+          }
+          return http.Response('{}', 200);
+        }),
+      );
+
+      final account = AccountController(AccountApi(transport: transport));
+      addTearDown(account.dispose);
+
+      final api = _createHomeApi();
+      addTearDown(api.close);
+
+      final tappedTabs = <int>[];
+      await tester.pumpWidget(
+        _wrap(
+          HomePage(
+            api: api,
+            accountController: account,
+            onOpenProfile: () => tappedTabs.add(HomeTabIndex.profil),
+            onSelectTab: tappedTabs.add,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Profil'), findsOneWidget);
+      expect(find.byType(HomeMemberBanner), findsNothing);
+
+      final loggedIn = await account.login('devan', 'pass12345');
+      expect(loggedIn, isTrue);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Masuk akun'), findsNothing);
+      expect(find.text('Halo, Devan'), findsOneWidget);
+      expect(find.byType(HomeMemberBanner), findsOneWidget);
+      expect(find.text('Pengelola'), findsOneWidget);
+      expect(find.text('Devan Pratama'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Cek jadwal'));
+      await tester.tap(find.text('Cek jadwal'));
+      await tester.pumpAndSettle();
+      expect(tappedTabs.last, HomeTabIndex.jadwal);
+
+      expect(find.text('Akun saya'), findsNothing);
+      await tester.ensureVisible(find.byTooltip('Profil'));
+      await tester.tap(find.byTooltip('Profil'));
+      await tester.pumpAndSettle();
+      expect(tappedTabs.last, HomeTabIndex.profil);
+
+      await account.logout();
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Profil'), findsOneWidget);
+      expect(find.byType(HomeMemberBanner), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'Beranda adapts cleanly across 320px scaled, mobile, tablet, desktop, and 1728px fullscreen',
@@ -581,11 +595,12 @@ void main() {
           _wrap(
             Builder(
               builder: (context) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  textScaler: TextScaler.linear(vp.scale),
-                ),
+                data: MediaQuery.of(context)
+                    .copyWith(textScaler: TextScaler.linear(vp.scale)),
                 child: HomePage(
-                  key: ValueKey('${vp.size.width}x${vp.size.height}_${vp.scale}'),
+                  key: ValueKey(
+                    '${vp.size.width}x${vp.size.height}_${vp.scale}',
+                  ),
                   api: api,
                   accountController: account,
                   mapTileProvider: _MemoryTileProvider(),

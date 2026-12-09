@@ -72,14 +72,14 @@ class _SubmissionEditState extends State<SubmissionEdit> {
     _selectedCategory = _categories.contains(widget.initialCategory)
         ? widget.initialCategory
         : (widget.initialCategory.trim().isNotEmpty
-            ? widget.initialCategory.trim()
-            : _categories.first);
+              ? widget.initialCategory.trim()
+              : _categories.first);
 
     _selectedCondition = _conditions.contains(widget.initialCondition)
         ? widget.initialCondition
         : (widget.initialCondition.trim().isNotEmpty
-            ? widget.initialCondition.trim()
-            : _conditions[1]);
+              ? widget.initialCondition.trim()
+              : _conditions[1]);
   }
 
   @override
@@ -139,10 +139,7 @@ class _SubmissionEditState extends State<SubmissionEdit> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    final categoryItems = <String>{
-      ..._categories,
-      _selectedCategory,
-    }.toList();
+    final categoryItems = <String>{..._categories, _selectedCategory}.toList();
 
     final conditionItems = <String>{
       ..._conditions,
@@ -241,10 +238,7 @@ class _SubmissionEditState extends State<SubmissionEdit> {
                       decoration: _inputDecoration(context, 'Pilih kategori'),
                       items: categoryItems
                           .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(c),
-                            ),
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
                           )
                           .toList(),
                       onChanged: (val) {
@@ -271,10 +265,7 @@ class _SubmissionEditState extends State<SubmissionEdit> {
                       decoration: _inputDecoration(context, 'Pilih kondisi'),
                       items: conditionItems
                           .map(
-                            (c) => DropdownMenuItem(
-                              value: c,
-                              child: Text(c),
-                            ),
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
                           )
                           .toList(),
                       onChanged: (val) {
@@ -341,10 +332,7 @@ class _SubmissionEditState extends State<SubmissionEdit> {
                   ),
                   child: const Text(
                     'Simpan perubahan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                 ),
               ),
@@ -366,9 +354,9 @@ class _EditFieldLabel extends StatelessWidget {
     return Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
+        fontWeight: FontWeight.w600,
+        color: Theme.of(context).colorScheme.onSurface,
+      ),
     );
   }
 }

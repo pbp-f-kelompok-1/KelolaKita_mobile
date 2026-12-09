@@ -28,9 +28,7 @@ class DeleteSubmissionDialog extends StatelessWidget {
       backgroundColor: _dialogSurfaceColor,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
         child: Column(
@@ -64,10 +62,7 @@ class DeleteSubmissionDialog extends StatelessWidget {
                 ),
                 child: const Text(
                   'Hapus pengajuan',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                 ),
               ),
             ),
@@ -79,18 +74,12 @@ class DeleteSubmissionDialog extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   backgroundColor: _cancelButtonBg,
                   foregroundColor: colors.onSurface,
-                  side: const BorderSide(
-                    color: _cancelButtonBorder,
-                    width: 1,
-                  ),
+                  side: const BorderSide(color: _cancelButtonBorder, width: 1),
                   shape: const StadiumBorder(),
                 ),
                 child: const Text(
                   'Kembali',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                 ),
               ),
             ),

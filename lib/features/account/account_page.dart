@@ -109,9 +109,7 @@ class AccountPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Masuk untuk mengelola profil akunmu.',
-                  ),
+                  const Text('Masuk untuk mengelola profil akunmu.'),
                 ],
               ),
             ),

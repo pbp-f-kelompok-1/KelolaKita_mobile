@@ -117,11 +117,7 @@ class SubmissionSuccess extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.check,
-                          color: colors.onSurface,
-                          size: 26,
-                        ),
+                        Icon(Icons.check, color: colors.onSurface, size: 26),
                         const SizedBox(height: 20),
                         Text(
                           'Satu barang.\nKesempatan baru.',
@@ -214,10 +210,7 @@ class SubmissionSuccess extends StatelessWidget {
                   ),
                   child: const Text(
                     'Lihat pengajuan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                 ),
               ),
@@ -251,9 +244,7 @@ class _StatusStepRow extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: isCompleted
-                ? colors.secondaryContainer
-                : Colors.transparent,
+            color: isCompleted ? colors.secondaryContainer : Colors.transparent,
             shape: BoxShape.circle,
             border: isCompleted
                 ? null
@@ -263,11 +254,7 @@ class _StatusStepRow extends StatelessWidget {
                   ),
           ),
           child: isCompleted
-              ? Icon(
-                  Icons.check,
-                  size: 18,
-                  color: colors.onSurface,
-                )
+              ? Icon(Icons.check, size: 18, color: colors.onSurface)
               : null,
         ),
         const SizedBox(width: 16),

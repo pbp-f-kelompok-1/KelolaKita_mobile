@@ -46,9 +46,7 @@ class HomeMemberBanner extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  EduStatusBadge(label: badgeText),
-                ],
+                children: [EduStatusBadge(label: badgeText)],
               ),
               const SizedBox(height: 8),
               Text(
@@ -83,7 +81,6 @@ class HomeMemberBanner extends StatelessWidget {
           icon: const Icon(LucideIcons.calendarClock, size: 16),
           label: const Text('Cek jadwal'),
         ),
-
       ],
     );
 

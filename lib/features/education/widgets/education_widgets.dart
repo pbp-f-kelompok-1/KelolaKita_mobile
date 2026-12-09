@@ -19,12 +19,10 @@ const String kDistributionFallbackAsset =
 
 const String kEduNavArtikelIcon =
     'assets/images/education/icons/nav_artikel.png';
-const String kEduNavAgendaIcon =
-    'assets/images/education/icons/nav_agenda.png';
+const String kEduNavAgendaIcon = 'assets/images/education/icons/nav_agenda.png';
 const String kEduNavPenyaluranIcon =
     'assets/images/education/icons/nav_penyaluran.png';
-const String kEduNavMitraIcon =
-    'assets/images/education/icons/nav_mitra.png';
+const String kEduNavMitraIcon = 'assets/images/education/icons/nav_mitra.png';
 
 Future<PickedEducationImage?> pickEducationImage() async {
   final picker = ImagePicker();
@@ -128,13 +126,13 @@ class EduResponsiveGrid extends StatelessWidget {
             ],
           );
         }
-        final itemWidth =
-            (constraints.maxWidth - spacing * (cols - 1)) / cols;
+        final itemWidth = (constraints.maxWidth - spacing * (cols - 1)) / cols;
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
           children: [
-            for (final child in children) SizedBox(width: itemWidth, child: child),
+            for (final child in children)
+              SizedBox(width: itemWidth, child: child),
           ],
         );
       },
@@ -374,9 +372,7 @@ class EduSectionHeader extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             subtitle!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: EduColors.muted,
-            ),
+            style: theme.textTheme.bodySmall?.copyWith(color: EduColors.muted),
           ),
         ],
       ],
@@ -394,9 +390,7 @@ class EduSectionHeader extends StatelessWidget {
           style: TextButton.styleFrom(
             foregroundColor: EduColors.lime,
             minimumSize: const Size(48, 48),
-            padding: EdgeInsets.symmetric(
-              horizontal: stackVertically ? 4 : 12,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: stackVertically ? 4 : 12),
           ),
           child: Text(
             actionLabel!,
@@ -409,11 +403,7 @@ class EduSectionHeader extends StatelessWidget {
         if (stackVertically) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              titleColumn,
-              const SizedBox(height: 4),
-              actionButton,
-            ],
+            children: [titleColumn, const SizedBox(height: 4), actionButton],
           );
         }
 
@@ -456,10 +446,8 @@ class EduStatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: foreground, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -667,10 +655,7 @@ class Edu3dIconBox extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(background, EduColors.forest, 0.45)!,
-            background,
-          ],
+          colors: [Color.lerp(background, EduColors.forest, 0.45)!, background],
         ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: accent.withValues(alpha: 0.24)),
@@ -710,10 +695,7 @@ class EduIconBox extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color.lerp(background, EduColors.forest, 0.45)!,
-            background,
-          ],
+          colors: [Color.lerp(background, EduColors.forest, 0.45)!, background],
         ),
         borderRadius: BorderRadius.circular(EduRadii.inner),
         border: Border.all(color: color.withValues(alpha: 0.24)),
@@ -817,9 +799,8 @@ class EduErrorState extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: EduColors.text),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: EduColors.text),
             ),
             const SizedBox(height: 14),
             FilledButton(
@@ -1044,10 +1025,8 @@ class EduImageUploadCard extends StatelessWidget {
                         ? Image.memory(
                             pickedImage!.bytes,
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Image.asset(
-                              fallbackAsset,
-                              fit: BoxFit.cover,
-                            ),
+                            errorBuilder: (_, _, _) =>
+                                Image.asset(fallbackAsset, fit: BoxFit.cover),
                           )
                         : EduNetworkImage(
                             url: existingImageUrl,
@@ -1115,8 +1094,7 @@ class _EduLocationMapPreviewState extends State<EduLocationMapPreview> {
   final MapController _mapController = MapController();
   bool _mapReady = false;
 
-  LatLng? get _point =>
-      isValidEduCoordinates(widget.latitude, widget.longitude)
+  LatLng? get _point => isValidEduCoordinates(widget.latitude, widget.longitude)
       ? LatLng(widget.latitude!, widget.longitude!)
       : null;
 

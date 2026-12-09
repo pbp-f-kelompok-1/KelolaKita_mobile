@@ -48,102 +48,102 @@ class _ArticleDetailPageState extends State<ArticleDetailPage> {
                 maxWidth: kEduMaxReadingWidth,
               ),
               children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(EduRadii.card),
-                child: AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: EduNetworkImage(
-                    url: current.coverUrl,
-                    fallbackAsset: kArticleFallbackAsset,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(EduRadii.card),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: EduNetworkImage(
+                      url: current.coverUrl,
+                      fallbackAsset: kArticleFallbackAsset,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  EduStatusBadge(label: current.categoryLabel),
-                  if (current.publishedAt != null)
-                    Text(
-                      formatEduDate(current.publishedAt!),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: EduColors.muted,
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    EduStatusBadge(label: current.categoryLabel),
+                    if (current.publishedAt != null)
+                      Text(
+                        formatEduDate(current.publishedAt!),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: EduColors.muted,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  current.title,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    height: 1.2,
+                    color: EduColors.text,
+                  ),
+                ),
+                if (current.summary.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: EduColors.surface,
+                      borderRadius: BorderRadius.circular(EduRadii.inner),
+                      border: const Border(
+                        left: BorderSide(color: EduColors.lime, width: 3),
                       ),
                     ),
+                    child: Text(
+                      current.summary,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: EduColors.text,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
                 ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                current.title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
-                  color: EduColors.text,
-                ),
-              ),
-              if (current.summary.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: EduColors.surface,
-                    borderRadius: BorderRadius.circular(EduRadii.inner),
-                    border: const Border(
-                      left: BorderSide(color: EduColors.lime, width: 3),
+                const SizedBox(height: 20),
+                if (snapshot.connectionState != ConnectionState.done)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: EduColors.primaryButton,
+                        semanticsLabel: 'Memuat artikel',
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    current.summary,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: EduColors.text,
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              if (snapshot.connectionState != ConnectionState.done)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: EduColors.primaryButton,
-                      semanticsLabel: 'Memuat artikel',
-                    ),
-                  ),
-                )
-              else if (snapshot.hasError)
-                EduErrorState(
-                  message: snapshot.error is EducationApiException
-                      ? (snapshot.error as EducationApiException).message
-                      : 'Isi artikel belum bisa dimuat.',
-                  onRetry: () => setState(() {
-                    _detailFuture = widget.api.fetchArticleDetail(
-                      widget.article.slug,
-                    );
-                  }),
-                )
-              else if (paragraphs.isEmpty)
-                Text(
-                  current.body,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: EduColors.text,
-                    height: 1.65,
-                  ),
-                )
-              else
-                for (int i = 0; i < paragraphs.length; i++) ...[
+                  )
+                else if (snapshot.hasError)
+                  EduErrorState(
+                    message: snapshot.error is EducationApiException
+                        ? (snapshot.error as EducationApiException).message
+                        : 'Isi artikel belum bisa dimuat.',
+                    onRetry: () => setState(() {
+                      _detailFuture = widget.api.fetchArticleDetail(
+                        widget.article.slug,
+                      );
+                    }),
+                  )
+                else if (paragraphs.isEmpty)
                   Text(
-                    paragraphs[i],
+                    current.body,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: EduColors.text,
-                      height: 1.68,
+                      height: 1.65,
                     ),
-                  ),
-                  if (i < paragraphs.length - 1) const SizedBox(height: 14),
-                ],
+                  )
+                else
+                  for (int i = 0; i < paragraphs.length; i++) ...[
+                    Text(
+                      paragraphs[i],
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: EduColors.text,
+                        height: 1.68,
+                      ),
+                    ),
+                    if (i < paragraphs.length - 1) const SizedBox(height: 14),
+                  ],
               ],
             ),
           );
