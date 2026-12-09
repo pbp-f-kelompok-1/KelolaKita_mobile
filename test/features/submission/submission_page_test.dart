@@ -47,6 +47,30 @@ void main() {
       expect(find.text('Belum ada pengajuan.'), findsOneWidget);
     });
 
+    testWidgets('person icon opens the profile callback', (tester) async {
+      var profileOpened = false;
+      final apiClient = ApiClient(
+        baseUrl: 'https://example.test',
+        client: MockClient((_) async => http.Response('[]', 200)),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SubmissionPage(
+              apiClient: apiClient,
+              onOpenProfile: () => profileOpened = true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.person_outline));
+
+      expect(profileOpened, isTrue);
+    });
+
     testWidgets('retries after an error and displays loaded submissions', (
       tester,
     ) async {

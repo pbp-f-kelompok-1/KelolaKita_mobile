@@ -31,10 +31,16 @@ String _formatSubmissionDate(DateTime? date) {
 }
 
 class SubmissionPage extends StatefulWidget {
-  const SubmissionPage({super.key, this.apiClient, this.accountController});
+  const SubmissionPage({
+    super.key,
+    this.apiClient,
+    this.accountController,
+    this.onOpenProfile,
+  });
 
   final ApiClient? apiClient;
   final AccountController? accountController;
+  final VoidCallback? onOpenProfile;
 
   @override
   State<SubmissionPage> createState() => _SubmissionPageState();
@@ -256,14 +262,21 @@ class _SubmissionPageState extends State<SubmissionPage> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: colors.secondaryContainer,
-                      shape: BoxShape.circle,
+                  InkWell(
+                    onTap: widget.onOpenProfile,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: colors.secondaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.person_outline,
+                        color: colors.onSurface,
+                      ),
                     ),
-                    child: Icon(Icons.person_outline, color: colors.onSurface),
                   ),
                 ],
               ),
