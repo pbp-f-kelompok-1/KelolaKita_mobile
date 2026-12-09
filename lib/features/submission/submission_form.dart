@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../account/account_controller.dart';
 import 'submission_confirm.dart';
 
 class SubmissionForm extends StatefulWidget {
-  const SubmissionForm({super.key});
+  const SubmissionForm({super.key, this.accountController});
+
+  final AccountController? accountController;
 
   @override
   State<SubmissionForm> createState() => _SubmissionFormState();
@@ -281,6 +284,7 @@ class _SubmissionFormState extends State<SubmissionForm> {
                                 category: _selectedCategory!,
                                 condition: _selectedCondition!,
                                 description: _descriptionController.text.trim(),
+                                accountController: widget.accountController,
                               ),
                             ),
                           );

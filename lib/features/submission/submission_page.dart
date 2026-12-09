@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../account/account_controller.dart';
 import 'submission_detail.dart';
 import 'submission_form.dart';
 import 'models/pemeriksaan.dart';
@@ -29,9 +30,10 @@ String _formatSubmissionDate(DateTime? date) {
 }
 
 class SubmissionPage extends StatefulWidget {
-  const SubmissionPage({super.key, this.apiClient});
+  const SubmissionPage({super.key, this.apiClient, this.accountController});
 
   final ApiClient? apiClient;
+  final AccountController? accountController;
 
   @override
   State<SubmissionPage> createState() => _SubmissionPageState();
@@ -256,7 +258,9 @@ class _SubmissionPageState extends State<SubmissionPage> {
                   onPressed: () => Navigator.push<void>(
                     context,
                     MaterialPageRoute<void>(
-                      builder: (_) => const SubmissionForm(),
+                      builder: (_) => SubmissionForm(
+                        accountController: widget.accountController,
+                      ),
                     ),
                   ),
                   style: FilledButton.styleFrom(

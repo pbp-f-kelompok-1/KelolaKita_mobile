@@ -92,7 +92,7 @@ class _AppShellState extends State<_AppShell> {
           onSelectTab: (index) => setState(() => selected = index),
         ),
         1 => const LocationPage(),
-        2 => const SubmissionPage(),
+        2 => SubmissionPage(accountController: _account),
         3 => const SchedulePage(),
         4 => EducationPage(accountController: _account),
         _ => AccountPage(controller: _account),

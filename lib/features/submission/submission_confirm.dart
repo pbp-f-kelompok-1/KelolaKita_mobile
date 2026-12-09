@@ -1,6 +1,8 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
+import '../account/account_controller.dart';
 import 'submission_success.dart';
 
 class SubmissionConfirm extends StatelessWidget {
@@ -12,6 +14,7 @@ class SubmissionConfirm extends StatelessWidget {
     required this.description,
     this.imageBytes,
     this.imageUrl,
+    this.accountController,
   });
 
   final String itemName;
@@ -20,6 +23,7 @@ class SubmissionConfirm extends StatelessWidget {
   final String description;
   final Uint8List? imageBytes;
   final String? imageUrl;
+  final AccountController? accountController;
 
   // Warna pill status "Siap dikirim" sesuai desain
   static const Color _badgeBgColor = Color(0xFF283A2C);
@@ -225,9 +229,8 @@ class SubmissionConfirm extends StatelessWidget {
                     // TODO: Kirim data pengajuan (POST ke API Django)
                     Navigator.of(context).pushReplacement(
                       MaterialPageRoute<void>(
-                        builder: (_) => SubmissionSuccess(
-                          itemName: displayTitle,
-                        ),
+                        builder: (_) =>
+                            SubmissionSuccess(itemName: displayTitle),
                       ),
                     );
                   },
@@ -238,10 +241,7 @@ class SubmissionConfirm extends StatelessWidget {
                   ),
                   child: const Text(
                     'Kirim pengajuan',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                 ),
               ),
@@ -272,10 +272,7 @@ class SubmissionConfirm extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF1D2C22),
-            Color(0xFF131D17),
-          ],
+          colors: [Color(0xFF1D2C22), Color(0xFF131D17)],
         ),
       ),
       child: Center(
@@ -290,10 +287,7 @@ class SubmissionConfirm extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Pratinjau foto barang',
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
             ),
           ],
         ),
