@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'submission_edit.dart';
+import 'widgets/delete_submission_dialog.dart';
 
 class SubmissionDetail extends StatelessWidget {
   const SubmissionDetail({
@@ -222,7 +223,16 @@ class SubmissionDetail extends StatelessWidget {
               width: double.infinity,
               height: 52,
               child: FilledButton(
-                onPressed: onDelete ?? () => _showDeleteDialog(context),
+                onPressed: () async {
+                  final confirmed = await showDeleteSubmissionDialog(context);
+                  if (confirmed != true || !context.mounted) return;
+
+                  if (onDelete != null) {
+                    onDelete!();
+                  } else {
+                    Navigator.of(context).maybePop();
+                  }
+                },
                 style: FilledButton.styleFrom(
                   backgroundColor: _deleteButtonBg,
                   foregroundColor: _deleteButtonText,
@@ -335,44 +345,6 @@ class SubmissionDetail extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _showDeleteDialog(BuildContext context) async {
-    final colors = Theme.of(context).colorScheme;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1A251F),
-        title: Text(
-          'Hapus pengajuan?',
-          style: TextStyle(color: colors.onSurface),
-        ),
-        content: Text(
-          'Pengajuan "$itemName" akan dihapus secara permanen.',
-          style: TextStyle(color: colors.onSurfaceVariant),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'Batal',
-              style: TextStyle(color: colors.onSurfaceVariant),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text(
-              'Hapus',
-              style: TextStyle(color: _deleteButtonText),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && context.mounted) {
-      Navigator.of(context).maybePop();
-    }
   }
 }
 
