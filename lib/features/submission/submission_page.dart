@@ -248,11 +248,15 @@ class _SubmissionPageState extends State<SubmissionPage> {
         ? await loader(photoUrl)
         : null;
     if (!mounted) return;
-    await Navigator.push<void>(
+    final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<void>(
+      MaterialPageRoute<bool>(
         builder: (_) => SubmissionDetail(
           code: submission.id ?? 'Pengajuan',
+          submissionId: submission.id,
+          apiClient: _apiClient,
+          accountController: widget.accountController,
+          onUpdated: _refresh,
           dateText: dateText,
           itemName: submission.namaBarang,
           category: submission.kategoriBarang,
@@ -267,6 +271,7 @@ class _SubmissionPageState extends State<SubmissionPage> {
         ),
       ),
     );
+    if (changed == true && mounted) await _refresh();
   }
 
   Future<void> _openAccount() async {

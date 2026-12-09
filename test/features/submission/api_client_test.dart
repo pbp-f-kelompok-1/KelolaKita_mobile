@@ -37,7 +37,7 @@ void main() {
       expect(capturedRequest?.method, 'GET');
       expect(
         capturedRequest?.url,
-        Uri.parse('https://example.test/api/v1/penanganan/'),
+        Uri.parse('https://example.test/api/v1/pengajuan/'),
       );
       expect(capturedRequest?.headers.containsKey('authorization'), isFalse);
     });
@@ -58,7 +58,7 @@ void main() {
       expect(capturedRequest?.method, 'POST');
       expect(
         capturedRequest?.url,
-        Uri.parse('https://example.test/api/v1/penanganan/'),
+        Uri.parse('https://example.test/api/v1/pengajuan/'),
       );
       expect(capturedRequest?.headers['authorization'], 'Token secret-key');
       expect(jsonDecode(capturedRequest!.body), payload);
@@ -96,7 +96,7 @@ void main() {
       expect(submissionRequest?.method, 'POST');
       expect(
         submissionRequest?.url,
-        Uri.parse('https://example.test/api/v1/penanganan/'),
+        Uri.parse('https://example.test/api/v1/pengajuan/'),
       );
       expect(submissionRequest?.headers['x-csrftoken'], 'masked-csrf');
       expect(
@@ -105,6 +105,61 @@ void main() {
       );
       expect(submissionRequest?.headers.containsKey('authorization'), isFalse);
       expect(jsonDecode(submissionRequest!.body), {'nama_barang': 'Buku'});
+    });
+
+    test('session PATCH and DELETE address the selected submission', () async {
+      final submissionRequests = <http.Request>[];
+      final transport = AccountTransport(
+        baseUrl: 'https://example.test',
+        store: _MemorySessionStore(),
+        client: MockClient((request) async {
+          if (request.url.path == '/api/v1/accounts/csrf/') {
+            return http.Response(
+              jsonEncode({'csrf_token': 'masked-csrf'}),
+              200,
+              headers: {
+                'set-cookie': 'csrftoken=csrf-cookie; Path=/, sessionid=session-cookie; Max-Age=3600; HttpOnly; Path=/',
+              },
+            );
+          }
+          submissionRequests.add(request);
+          return request.method == 'PATCH'
+              ? http.Response('{}', 200)
+              : http.Response('', 204);
+        }),
+      );
+      final client = ApiClient(baseUrl: 'https://example.test');
+      addTearDown(transport.close);
+      addTearDown(client.close);
+
+      final patchResponse = await client.patchPenangananWithSession(
+        transport: transport,
+        id: '36a6c132-7bee-42a4-97a3-84783e4f3f11',
+        data: {'nama_barang': 'Meja baru'},
+      );
+      final deleteResponse = await client.deletePenangananWithSession(
+        transport: transport,
+        id: '36a6c132-7bee-42a4-97a3-84783e4f3f11',
+      );
+
+      expect(patchResponse.statusCode, 200);
+      expect(deleteResponse.statusCode, 204);
+      expect(submissionRequests.map((request) => request.method), [
+        'PATCH',
+        'DELETE',
+      ]);
+      expect(
+        submissionRequests.first.url.path,
+        '/api/v1/pengajuan/36a6c132-7bee-42a4-97a3-84783e4f3f11/',
+      );
+      expect(submissionRequests.first.headers['x-csrftoken'], 'masked-csrf');
+      expect(
+        submissionRequests.first.headers['cookie'],
+        contains('sessionid='),
+      );
+      expect(jsonDecode(submissionRequests.first.body), {
+        'nama_barang': 'Meja baru',
+      });
     });
   });
 }

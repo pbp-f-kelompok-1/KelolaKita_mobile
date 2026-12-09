@@ -1,13 +1,21 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
+import '../account/account_controller.dart';
+import '../account/account_profile.dart';
+import 'services/api_client.dart';
+import 'services/submission_account_service.dart';
 import 'submission_edit.dart';
 import 'widgets/delete_submission_dialog.dart';
 
-class SubmissionDetail extends StatelessWidget {
+class SubmissionDetail extends StatefulWidget {
   const SubmissionDetail({
     super.key,
     required this.code,
+    this.submissionId,
+    this.apiClient,
+    this.accountController,
     required this.dateText,
     required this.itemName,
     required this.category,
@@ -20,9 +28,13 @@ class SubmissionDetail extends StatelessWidget {
     this.imageUrl,
     this.onDelete,
     this.onEdit,
+    this.onUpdated,
   });
 
   final String code;
+  final String? submissionId;
+  final ApiClient? apiClient;
+  final AccountController? accountController;
   final String dateText;
   final String itemName;
   final String category;
@@ -35,6 +47,39 @@ class SubmissionDetail extends StatelessWidget {
   final String? imageUrl;
   final VoidCallback? onDelete;
   final VoidCallback? onEdit;
+  final VoidCallback? onUpdated;
+
+  @override
+  State<SubmissionDetail> createState() => _SubmissionDetailState();
+}
+
+class _SubmissionDetailState extends State<SubmissionDetail> {
+  late String itemName;
+  late String category;
+  late String conditionSummary;
+  late String description;
+  bool _isDeleting = false;
+  bool _isSaving = false;
+
+  String get code => widget.code;
+  String get dateText => widget.dateText;
+  String get statusLabel => widget.statusLabel;
+  bool get isPending => widget.isPending;
+  String get submittedAtText => widget.submittedAtText;
+  Uint8List? get imageBytes => widget.imageBytes;
+  String? get imageUrl => widget.imageUrl;
+  VoidCallback? get onDelete => widget.onDelete;
+  VoidCallback? get onEdit => widget.onEdit;
+  VoidCallback? get onUpdated => widget.onUpdated;
+
+  @override
+  void initState() {
+    super.initState();
+    itemName = widget.itemName;
+    category = widget.category;
+    conditionSummary = widget.conditionSummary;
+    description = widget.description;
+  }
 
   // Warna semantik badge status & tombol destruktif sesuai desain
   static const Color _pendingBadgeBg = Color(0xFF2B311E);
@@ -69,10 +114,7 @@ class SubmissionDetail extends StatelessWidget {
                       color: colors.secondaryContainer,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.arrow_back,
-                      color: colors.onSurface,
-                    ),
+                    child: Icon(Icons.arrow_back, color: colors.onSurface),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -223,28 +265,27 @@ class SubmissionDetail extends StatelessWidget {
               width: double.infinity,
               height: 52,
               child: FilledButton(
-                onPressed: () async {
-                  final confirmed = await showDeleteSubmissionDialog(context);
-                  if (confirmed != true || !context.mounted) return;
-
-                  if (onDelete != null) {
-                    onDelete!();
-                  } else {
-                    Navigator.of(context).maybePop();
-                  }
-                },
+                onPressed: isPending && !_isDeleting && !_isSaving
+                    ? _deleteSubmission
+                    : null,
                 style: FilledButton.styleFrom(
                   backgroundColor: _deleteButtonBg,
                   foregroundColor: _deleteButtonText,
                   shape: const StadiumBorder(),
                 ),
-                child: const Text(
-                  'Hapus pengajuan',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
+                child: _isDeleting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text(
+                        'Hapus pengajuan',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
               ),
             ),
 
@@ -255,47 +296,166 @@ class SubmissionDetail extends StatelessWidget {
               width: double.infinity,
               height: 52,
               child: OutlinedButton(
-                onPressed: onEdit ??
-                  () async {
-                    final updated = await Navigator.of(context).push<SubmissionEditResult>(
-                      MaterialPageRoute<SubmissionEditResult>(
-                        builder: (_) => SubmissionEdit(
-                          initialName: itemName,
-                          initialCategory: category,
-                          initialCondition: conditionSummary,
-                          initialDescription: description,
-                        ),
-                      ),
-                    );
-
-                    if (updated != null && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Perubahan pengajuan disimpan.')),
-                      );
-                    }
-                  },
+                onPressed: isPending && !_isDeleting && !_isSaving
+                    ? _editSubmission
+                    : null,
                 style: OutlinedButton.styleFrom(
                   backgroundColor: colors.secondaryContainer,
                   foregroundColor: colors.onSurface,
-                  side: const BorderSide(
-                    color: _outlineBorderColor,
-                    width: 1,
-                  ),
+                  side: const BorderSide(color: _outlineBorderColor, width: 1),
                   shape: const StadiumBorder(),
                 ),
-                child: const Text(
-                  'Edit pengajuan',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text(
+                        'Edit pengajuan',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<bool> _ensureSession() async {
+    final result = await SubmissionAccountService.ensureVerified(
+      context: context,
+      controller: widget.accountController,
+    );
+    if (!mounted) return false;
+    if (result == SubmissionSessionStatus.verified) return true;
+    if (result != SubmissionSessionStatus.cancelled) {
+      _showMessage(
+        result == SubmissionSessionStatus.busy
+            ? 'Akun sedang memproses permintaan lain.'
+            : result == SubmissionSessionStatus.unavailable
+            ? 'Sesi akun belum dapat diverifikasi. Coba lagi.'
+            : 'Masuk ke akun terlebih dahulu untuk melanjutkan.',
+      );
+    }
+    return false;
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  String _httpFailureMessage(int statusCode, String action) {
+    if (statusCode == 400) {
+      return 'Data pengajuan tidak valid. Periksa kembali isian.';
+    }
+    if (statusCode == 403) {
+      return 'Tidak memiliki izin untuk $action. Pengajuan mungkin sudah diproses.';
+    }
+    if (statusCode == 404) return 'Pengajuan tidak ditemukan.';
+    return 'Gagal $action (HTTP $statusCode).';
+  }
+
+  Future<void> _deleteSubmission() async {
+    final confirmed = await showDeleteSubmissionDialog(context);
+    if (confirmed != true || !mounted) return;
+
+    if (onDelete != null) {
+      onDelete!();
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    final client = widget.apiClient;
+    final id = widget.submissionId;
+    final controller = widget.accountController;
+    if (client == null || id == null || controller == null) {
+      _showMessage('Fitur hapus belum terhubung ke layanan pengajuan.');
+      return;
+    }
+
+    setState(() => _isDeleting = true);
+    try {
+      if (!await _ensureSession()) return;
+      final response = await client.deletePenangananWithSession(
+        transport: controller.api.transport,
+        id: id,
+      );
+      if (response.statusCode != 204) {
+        _showMessage(_httpFailureMessage(response.statusCode, 'menghapus'));
+        return;
+      }
+      if (mounted) Navigator.of(context).pop(true);
+    } on AccountException catch (error) {
+      if (mounted) _showMessage('Gagal menghapus pengajuan: $error');
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
+  }
+
+  Future<void> _editSubmission() async {
+    if (onEdit != null) {
+      onEdit!();
+      return;
+    }
+
+    final updated = await Navigator.of(context).push<SubmissionEditResult>(
+      MaterialPageRoute<SubmissionEditResult>(
+        builder: (_) => SubmissionEdit(
+          initialName: itemName,
+          initialCategory: category,
+          initialCondition: conditionSummary,
+          initialDescription: description,
+        ),
+      ),
+    );
+    if (updated == null || !mounted) return;
+
+    final client = widget.apiClient;
+    final id = widget.submissionId;
+    final controller = widget.accountController;
+    if (client == null || id == null || controller == null) {
+      _showMessage('Fitur edit belum terhubung ke layanan pengajuan.');
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      if (!await _ensureSession()) return;
+      final response = await client.patchPenangananWithSession(
+        transport: controller.api.transport,
+        id: id,
+        data: {
+          'nama_barang': updated.itemName,
+          'kategori_barang': updated.category,
+          'kondisi_barang': updated.condition,
+          'catatan_tambahan': updated.description,
+        },
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        _showMessage(_httpFailureMessage(response.statusCode, 'menyimpan'));
+        return;
+      }
+
+      setState(() {
+        itemName = updated.itemName;
+        category = updated.category;
+        conditionSummary = updated.condition;
+        description = updated.description;
+      });
+      onUpdated?.call();
+      _showMessage('Perubahan pengajuan berhasil disimpan.');
+    } on AccountException catch (error) {
+      if (mounted) _showMessage('Gagal menyimpan perubahan: $error');
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   Widget _buildPhotoPreview(ColorScheme colors) {
@@ -318,10 +478,7 @@ class SubmissionDetail extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF1D2C22),
-            Color(0xFF131D17),
-          ],
+          colors: [Color(0xFF1D2C22), Color(0xFF131D17)],
         ),
       ),
       child: Center(
@@ -336,10 +493,7 @@ class SubmissionDetail extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'Foto barang pengajuan',
-              style: TextStyle(
-                color: colors.onSurfaceVariant,
-                fontSize: 13,
-              ),
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
             ),
           ],
         ),
@@ -370,23 +524,17 @@ class _DetailStepRow extends StatelessWidget {
           width: 40,
           height: 40,
           decoration: BoxDecoration(
-            color: isCompleted
-                ? colors.secondaryContainer
-                : Colors.transparent,
+            color: isCompleted ? colors.secondaryContainer : Colors.transparent,
             shape: BoxShape.circle,
             border: isCompleted
                 ? null
                 : Border.all(
-                    color: SubmissionDetail._outlineBorderColor,
+                    color: _SubmissionDetailState._outlineBorderColor,
                     width: 1.5,
                   ),
           ),
           child: isCompleted
-              ? Icon(
-                  Icons.check,
-                  size: 18,
-                  color: colors.onSurface,
-                )
+              ? Icon(Icons.check, size: 18, color: colors.onSurface)
               : null,
         ),
         const SizedBox(width: 16),
