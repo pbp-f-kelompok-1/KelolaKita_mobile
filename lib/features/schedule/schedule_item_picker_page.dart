@@ -211,6 +211,7 @@ class _ScheduleItemPickerPageState extends State<ScheduleItemPickerPage> {
       for (final item in options.items)
         ScheduleListRow(
           icon: ScheduleIcons.book,
+          imageUrl: item.imageUrl,
           title: item.name,
           subtitle: '${item.category} · ${item.condition}',
           status: _selected.contains(item.id)

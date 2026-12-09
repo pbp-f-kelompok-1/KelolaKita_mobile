@@ -13,6 +13,14 @@ const _bookJson = {
   'kategori_penanganan': 'Reuse',
 };
 
+const _boxJson = {
+  'id': '44444444-4444-4444-4444-444444444444',
+  'nama_barang': 'Kardus bekas',
+  'kategori_barang': 'Kertas',
+  'kondisi_barang': 'Layak pakai',
+  'kategori_penanganan': 'Recycle',
+};
+
 Future<void> _pumpPage(WidgetTester tester, FakeScheduleRepository repo) async {
   tester.view.physicalSize = const Size(390, 1800);
   tester.view.devicePixelRatio = 1;
@@ -42,10 +50,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pilih barang'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Langkah 1 dari 2: Barang'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Langkah 1 dari 2: Barang'), findsOneWidget);
     expect(find.text('Buat jadwal'), findsNothing);
 
     // Lebih dari satu barang: belum ada yang dipilih otomatis.
@@ -64,12 +69,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Buat jadwal'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Langkah 2 dari 2: Jadwal'),
-      findsOneWidget,
-    );
-    expect(find.text('Barang yang disetor (1)'), findsOneWidget);
+    expect(find.bySemanticsLabel('Langkah 2 dari 2: Jadwal'), findsOneWidget);
+    expect(find.text('1 barang akan disetor'), findsOneWidget);
     expect(find.text('Buku pelajaran'), findsOneWidget);
+    expect(find.text('1 Reuse'), findsOneWidget);
     expect(find.text('Botol plastik'), findsNothing);
 
     // Kembali ke langkah 1 tanpa kehilangan pilihan.
@@ -92,6 +95,36 @@ void main() {
     expect(find.text('Jadwal setoran'), findsOneWidget);
     expect(find.text('Pilih barang'), findsNothing);
     expect(find.text('Jadwal setoran berhasil dikonfirmasi.'), findsOneWidget);
+  });
+
+  testWidgets('form hanya meringkas barang, bukan menampilkan semuanya', (
+    tester,
+  ) async {
+    final repo = FakeScheduleRepository(
+      options: ScheduleOptions.fromJson(
+        optionsJson(barang: const [itemJson, _bookJson, _boxJson]),
+      ),
+    );
+    await _pumpPage(tester, repo);
+
+    await tester.tap(find.text('Buat jadwal setoran'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Botol plastik'));
+    await tester.tap(find.text('Buku pelajaran'));
+    await tester.tap(find.text('Kardus bekas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lanjut isi jadwal (3 barang)'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('3 barang akan disetor'), findsOneWidget);
+    expect(
+      find.text('Botol plastik, Buku pelajaran +1 lainnya'),
+      findsOneWidget,
+    );
+    expect(find.text('2 Recycle · 1 Reuse'), findsOneWidget);
+    // Tidak ada baris per barang.
+    expect(find.text('Kardus bekas'), findsNothing);
+    expect(find.text('Plastik · Layak pakai'), findsNothing);
   });
 
   testWidgets('tanpa barang siap disetor tombol lanjut nonaktif', (

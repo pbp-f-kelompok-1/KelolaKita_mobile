@@ -174,6 +174,7 @@ class _ScheduleDetailPageState extends State<ScheduleDetailPage> {
                           for (final item in schedule.items)
                             ScheduleListRow(
                               icon: ScheduleIcons.book,
+                              imageUrl: item.imageUrl,
                               title: item.name,
                               subtitle: '${item.category} · ${item.condition}',
                               status: item.handling,
