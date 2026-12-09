@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -9,11 +9,7 @@ import 'event_detail_page.dart';
 import 'widgets/education_widgets.dart';
 
 class EventListPage extends StatefulWidget {
-  const EventListPage({
-    super.key,
-    required this.api,
-    this.mapTileProvider,
-  });
+  const EventListPage({super.key, required this.api, this.mapTileProvider});
 
   final EducationApi api;
   final TileProvider? mapTileProvider;
@@ -78,9 +74,8 @@ class _EventListPageState extends State<EventListPage> {
     } on EducationApiException catch (error) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -139,8 +134,7 @@ class _EventListPageState extends State<EventListPage> {
                         key: ValueKey('empty'),
                         icon: LucideIcons.calendarDays,
                         title: 'Belum ada agenda mendatang',
-                        subtitle:
-                            'Agenda baru akan tampil di sini setelah dijadwalkan pengelola.',
+                        subtitle: 'Agenda baru akan tampil di sini setelah dijadwalkan pengelola.',
                       )
                     : Column(
                         key: const ValueKey('content'),

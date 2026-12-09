@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'article_detail_page.dart';
@@ -10,11 +10,7 @@ import 'education_theme.dart';
 import 'widgets/education_widgets.dart';
 
 class ArticleListPage extends StatefulWidget {
-  const ArticleListPage({
-    super.key,
-    required this.api,
-    this.onSelectArticle,
-  });
+  const ArticleListPage({super.key, required this.api, this.onSelectArticle});
 
   final EducationApi api;
   final ValueChanged<EducationArticle>? onSelectArticle;
@@ -93,9 +89,8 @@ class _ArticleListPageState extends State<ArticleListPage> {
     } on EducationApiException catch (error) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -115,7 +110,8 @@ class _ArticleListPageState extends State<ArticleListPage> {
   @override
   Widget build(BuildContext context) {
     final hasFilter =
-        _searchController.text.trim().isNotEmpty || _selectedCategory.isNotEmpty;
+        _searchController.text.trim().isNotEmpty ||
+        _selectedCategory.isNotEmpty;
 
     return Scaffold(
       appBar: eduAppBar('Artikel Edukasi'),
@@ -210,7 +206,9 @@ class _ArticleListPageState extends State<ArticleListPage> {
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 420),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 420,
+                                ),
                                 child: searchField,
                               ),
                               const SizedBox(width: 16),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -211,176 +211,179 @@ class _EventFormPageState extends State<EventFormPage> {
               children: [
                 TextFormField(
                   controller: _titleController,
-              maxLength: 200,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Nama agenda').copyWith(
-                counterText: '',
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Nama agenda wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _descriptionController,
-              maxLines: 3,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Deskripsi (opsional)'),
-            ),
-            const SizedBox(height: 14),
-            if (_loadingLocations)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: LinearProgressIndicator(color: EduColors.primaryButton),
-              )
-            else if (_locationsError != null)
-              EduErrorState(
-                message: _locationsError!,
-                onRetry: _loadLocations,
-              )
-            else if (_locations.isEmpty)
-              const EduEmptyState(
-                icon: LucideIcons.mapPinOff,
-                title: 'Belum ada lokasi aktif',
-                subtitle: 'Tambahkan lokasi aktif sebelum membuat agenda.',
-              )
-            else
-              DropdownButtonFormField<String>(
-                key: ValueKey(_locationId),
-                initialValue: _locationId,
-                isExpanded: true,
-                dropdownColor: EduColors.surface,
-                style: const TextStyle(color: EduColors.text),
-                decoration: eduInputDecoration('Lokasi'),
-                items: [
-                  for (final loc in _locations)
-                    DropdownMenuItem(
-                      value: loc.id,
-                      child: Text(
-                        '${loc.name} (${loc.categoryLabel})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                  maxLength: 200,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Nama agenda')
+                      .copyWith(counterText: ''),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama agenda wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _descriptionController,
+                  maxLines: 3,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Deskripsi (opsional)'),
+                ),
+                const SizedBox(height: 14),
+                if (_loadingLocations)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: LinearProgressIndicator(
+                      color: EduColors.primaryButton,
                     ),
-                ],
-                onChanged: (value) {
-                  setState(() => _locationId = value);
-                },
-              ),
-            const SizedBox(height: 14),
-            EduImageUploadCard(
-              title: 'Unggah Foto Agenda',
-              helperText:
-                  'Opsional. Format JPG/PNG/WebP maks. 5 MB. Foto kegiatan bawaan dipakai bila kosong.',
-              fallbackAsset: kAgendaFallbackAsset,
-              existingImageUrl: widget.event?.coverUrl ?? '',
-              pickedImage: _pickedImage,
-              enabled: !_submitting,
-              onPick: _pickImage,
-              onClear: () => setState(() => _pickedImage = null),
-            ),
-            if (_selectedLocation != null) ...[
-              const SizedBox(height: 14),
-              _LocationMapPreviewCard(
-                location: _selectedLocation!,
-                tileProvider: widget.mapTileProvider,
-              ),
-            ],
-            const SizedBox(height: 14),
-            Card(
-              color: EduColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(EduRadii.inner),
-                side: const BorderSide(color: EduColors.line),
-              ),
-              child: Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(
-                      LucideIcons.calendarCheck,
-                      color: EduColors.lime,
-                      size: 20,
-                    ),
-                    title: const Text(
-                      'Mulai',
-                      style: TextStyle(color: EduColors.text, fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      formatEduDateTime(_startAt),
-                      style: const TextStyle(
-                        color: EduColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: const Icon(
-                      LucideIcons.calendarClock,
-                      color: EduColors.muted,
-                      size: 20,
-                    ),
-                    onTap: () async {
-                      final picked = await _pickDateTime(_startAt);
-                      if (picked != null && mounted) {
-                        setState(() => _startAt = picked);
-                      }
-                    },
-                  ),
-                  const Divider(color: EduColors.line, height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      LucideIcons.calendarX,
-                      color: EduColors.lime,
-                      size: 20,
-                    ),
-                    title: const Text(
-                      'Selesai (opsional)',
-                      style: TextStyle(color: EduColors.text, fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      _endAt == null
-                          ? 'Belum ditentukan'
-                          : formatEduDateTime(_endAt!),
-                      style: const TextStyle(
-                        color: EduColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                    trailing: _endAt != null
-                        ? IconButton(
-                            tooltip: 'Hapus waktu selesai',
-                            icon: const Icon(
-                              LucideIcons.x,
-                              color: EduColors.muted,
-                              size: 18,
-                            ),
-                            onPressed: () => setState(() => _endAt = null),
-                          )
-                        : const Icon(
-                            LucideIcons.calendarClock,
-                            color: EduColors.muted,
-                            size: 20,
+                  )
+                else if (_locationsError != null)
+                  EduErrorState(
+                    message: _locationsError!,
+                    onRetry: _loadLocations,
+                  )
+                else if (_locations.isEmpty)
+                  const EduEmptyState(
+                    icon: LucideIcons.mapPinOff,
+                    title: 'Belum ada lokasi aktif',
+                    subtitle: 'Tambahkan lokasi aktif sebelum membuat agenda.',
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(_locationId),
+                    initialValue: _locationId,
+                    isExpanded: true,
+                    dropdownColor: EduColors.surface,
+                    style: const TextStyle(color: EduColors.text),
+                    decoration: eduInputDecoration('Lokasi'),
+                    items: [
+                      for (final loc in _locations)
+                        DropdownMenuItem(
+                          value: loc.id,
+                          child: Text(
+                            '${loc.name} (${loc.categoryLabel})',
+                            overflow: TextOverflow.ellipsis,
                           ),
-                    onTap: () async {
-                      final picked = await _pickDateTime(_endAt ?? _startAt);
-                      if (picked != null && mounted) {
-                        setState(() => _endAt = picked);
-                      }
+                        ),
+                    ],
+                    onChanged: (value) {
+                      setState(() => _locationId = value);
                     },
                   ),
-                  const Divider(color: EduColors.line, height: 1),
-                  SwitchListTile(
-                    value: _isPublished,
-                    activeThumbColor: EduColors.primaryButton,
-                    title: const Text(
-                      'Terbitkan agenda',
-                      style: TextStyle(
-                        color: EduColors.text,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    onChanged: (value) => setState(() => _isPublished = value),
+                const SizedBox(height: 14),
+                EduImageUploadCard(
+                  title: 'Unggah Foto Agenda',
+                  helperText: 'Opsional. Format JPG/PNG/WebP maks. 5 MB. Foto kegiatan bawaan dipakai bila kosong.',
+                  fallbackAsset: kAgendaFallbackAsset,
+                  existingImageUrl: widget.event?.coverUrl ?? '',
+                  pickedImage: _pickedImage,
+                  enabled: !_submitting,
+                  onPick: _pickImage,
+                  onClear: () => setState(() => _pickedImage = null),
+                ),
+                if (_selectedLocation != null) ...[
+                  const SizedBox(height: 14),
+                  _LocationMapPreviewCard(
+                    location: _selectedLocation!,
+                    tileProvider: widget.mapTileProvider,
                   ),
                 ],
-              ),
-            ),
+                const SizedBox(height: 14),
+                Card(
+                  color: EduColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(EduRadii.inner),
+                    side: const BorderSide(color: EduColors.line),
+                  ),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(
+                          LucideIcons.calendarCheck,
+                          color: EduColors.lime,
+                          size: 20,
+                        ),
+                        title: const Text(
+                          'Mulai',
+                          style: TextStyle(color: EduColors.text, fontSize: 14),
+                        ),
+                        subtitle: Text(
+                          formatEduDateTime(_startAt),
+                          style: const TextStyle(
+                            color: EduColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          LucideIcons.calendarClock,
+                          color: EduColors.muted,
+                          size: 20,
+                        ),
+                        onTap: () async {
+                          final picked = await _pickDateTime(_startAt);
+                          if (picked != null && mounted) {
+                            setState(() => _startAt = picked);
+                          }
+                        },
+                      ),
+                      const Divider(color: EduColors.line, height: 1),
+                      ListTile(
+                        leading: const Icon(
+                          LucideIcons.calendarX,
+                          color: EduColors.lime,
+                          size: 20,
+                        ),
+                        title: const Text(
+                          'Selesai (opsional)',
+                          style: TextStyle(color: EduColors.text, fontSize: 14),
+                        ),
+                        subtitle: Text(
+                          _endAt == null
+                              ? 'Belum ditentukan'
+                              : formatEduDateTime(_endAt!),
+                          style: const TextStyle(
+                            color: EduColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: _endAt != null
+                            ? IconButton(
+                                tooltip: 'Hapus waktu selesai',
+                                icon: const Icon(
+                                  LucideIcons.x,
+                                  color: EduColors.muted,
+                                  size: 18,
+                                ),
+                                onPressed: () => setState(() => _endAt = null),
+                              )
+                            : const Icon(
+                                LucideIcons.calendarClock,
+                                color: EduColors.muted,
+                                size: 20,
+                              ),
+                        onTap: () async {
+                          final picked = await _pickDateTime(
+                            _endAt ?? _startAt,
+                          );
+                          if (picked != null && mounted) {
+                            setState(() => _endAt = picked);
+                          }
+                        },
+                      ),
+                      const Divider(color: EduColors.line, height: 1),
+                      SwitchListTile(
+                        value: _isPublished,
+                        activeThumbColor: EduColors.primaryButton,
+                        title: const Text(
+                          'Terbitkan agenda',
+                          style: TextStyle(
+                            color: EduColors.text,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        onChanged: (value) =>
+                            setState(() => _isPublished = value),
+                      ),
+                    ],
+                  ),
+                ),
                 const SizedBox(height: 20),
                 if (_serverError != null) ...[
                   Container(
@@ -429,10 +432,7 @@ class _EventFormPageState extends State<EventFormPage> {
 }
 
 class _LocationMapPreviewCard extends StatelessWidget {
-  const _LocationMapPreviewCard({
-    required this.location,
-    this.tileProvider,
-  });
+  const _LocationMapPreviewCard({required this.location, this.tileProvider});
 
   final EducationLocationOption location;
   final TileProvider? tileProvider;

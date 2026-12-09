@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../education_api.dart';
@@ -150,122 +150,126 @@ class _ArticleFormPageState extends State<ArticleFormPage> {
               children: [
                 TextFormField(
                   controller: _titleController,
-              maxLength: 200,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Judul artikel').copyWith(
-                counterText: '',
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Judul artikel wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _summaryController,
-              maxLength: 300,
-              maxLines: 2,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Ringkasan').copyWith(
-                counterText: '',
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Ringkasan wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              key: ValueKey(_category),
-              initialValue: _category,
-              isExpanded: true,
-              dropdownColor: EduColors.surface,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Kategori'),
-              items: [
-                for (final item in kArticleCategories)
-                  DropdownMenuItem(
-                    value: item.value,
-                    child: Text(item.label, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _bodyController,
-              maxLines: 6,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Isi artikel'),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Isi artikel wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 14),
-            EduImageUploadCard(
-              title: 'Gambar Pendukung Artikel',
-              helperText:
-                  'Opsional. Format JPG/PNG/WebP maks. 5 MB (min. 800×450 px). Gambar bawaan dipakai bila kosong.',
-              fallbackAsset: kArticleFallbackAsset,
-              existingImageUrl: widget.article?.coverUrl ?? '',
-              pickedImage: _pickedImage,
-              enabled: !_submitting,
-              onPick: _pickImage,
-              onClear: () => setState(() => _pickedImage = null),
-            ),
-            const SizedBox(height: 14),
-            Card(
-              color: EduColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(EduRadii.inner),
-                side: const BorderSide(color: EduColors.line),
-              ),
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    value: _isPublished,
-                    activeThumbColor: EduColors.primaryButton,
-                    title: const Text(
-                      'Terbitkan artikel',
-                      style: TextStyle(
-                        color: EduColors.text,
-                        fontWeight: FontWeight.w600,
+                  maxLength: 200,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Judul artikel')
+                      .copyWith(counterText: ''),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Judul artikel wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _summaryController,
+                  maxLength: 300,
+                  maxLines: 2,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Ringkasan')
+                      .copyWith(counterText: ''),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Ringkasan wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  key: ValueKey(_category),
+                  initialValue: _category,
+                  isExpanded: true,
+                  dropdownColor: EduColors.surface,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Kategori'),
+                  items: [
+                    for (final item in kArticleCategories)
+                      DropdownMenuItem(
+                        value: item.value,
+                        child: Text(
+                          item.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                    ),
-                    subtitle: const Text(
-                      'Matikan untuk menyimpan sebagai draf.',
-                      style: TextStyle(color: EduColors.muted, fontSize: 12),
-                    ),
-                    onChanged: (value) => setState(() => _isPublished = value),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _category = value);
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _bodyController,
+                  maxLines: 6,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Isi artikel'),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Isi artikel wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                EduImageUploadCard(
+                  title: 'Gambar Pendukung Artikel',
+                  helperText: 'Opsional. Format JPG/PNG/WebP maks. 5 MB (min. 800×450 px). Gambar bawaan dipakai bila kosong.',
+                  fallbackAsset: kArticleFallbackAsset,
+                  existingImageUrl: widget.article?.coverUrl ?? '',
+                  pickedImage: _pickedImage,
+                  enabled: !_submitting,
+                  onPick: _pickImage,
+                  onClear: () => setState(() => _pickedImage = null),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: EduColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(EduRadii.inner),
+                    side: const BorderSide(color: EduColors.line),
                   ),
-                  const Divider(color: EduColors.line, height: 1),
-                  ListTile(
-                    leading: const Icon(
-                      LucideIcons.clock,
-                      color: EduColors.lime,
-                      size: 20,
-                    ),
-                    title: const Text(
-                      'Tanggal terbit',
-                      style: TextStyle(color: EduColors.text, fontSize: 14),
-                    ),
-                    subtitle: Text(
-                      formatEduDateTime(_publishedAt),
-                      style: const TextStyle(
-                        color: EduColors.muted,
-                        fontSize: 12,
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        value: _isPublished,
+                        activeThumbColor: EduColors.primaryButton,
+                        title: const Text(
+                          'Terbitkan artikel',
+                          style: TextStyle(
+                            color: EduColors.text,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        subtitle: const Text(
+                          'Matikan untuk menyimpan sebagai draf.',
+                          style: TextStyle(
+                            color: EduColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        onChanged: (value) =>
+                            setState(() => _isPublished = value),
                       ),
-                    ),
-                    trailing: const Icon(
-                      LucideIcons.calendarClock,
-                      color: EduColors.muted,
-                      size: 20,
-                    ),
-                    onTap: _pickPublishedAt,
+                      const Divider(color: EduColors.line, height: 1),
+                      ListTile(
+                        leading: const Icon(
+                          LucideIcons.clock,
+                          color: EduColors.lime,
+                          size: 20,
+                        ),
+                        title: const Text(
+                          'Tanggal terbit',
+                          style: TextStyle(color: EduColors.text, fontSize: 14),
+                        ),
+                        subtitle: Text(
+                          formatEduDateTime(_publishedAt),
+                          style: const TextStyle(
+                            color: EduColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        trailing: const Icon(
+                          LucideIcons.calendarClock,
+                          color: EduColors.muted,
+                          size: 20,
+                        ),
+                        onTap: _pickPublishedAt,
+                      ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
                 const SizedBox(height: 20),
                 if (_serverError != null) ...[
                   Container(

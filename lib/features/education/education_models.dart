@@ -297,7 +297,8 @@ class EducationPartner {
   final String openHours;
   final String contactPerson;
 
-  String get cityLabel => [city, province].where((s) => s.isNotEmpty).join(', ');
+  String get cityLabel =>
+      [city, province].where((s) => s.isNotEmpty).join(', ');
 
   factory EducationPartner.fromJson(Map<String, dynamic> json) {
     return EducationPartner(
@@ -339,7 +340,8 @@ const List<ReusableProduct> kReusableProducts = [
   ReusableProduct(
     title: 'Botol minum baja tahan karat',
     summary: 'Botol isi ulang untuk minuman sehari-hari.',
-    impactNote: 'Membantu mengurangi penggunaan botol air kemasan sekali pakai.',
+    impactNote:
+        'Membantu mengurangi penggunaan botol air kemasan sekali pakai.',
     imagePath: 'images/education/products/botol-stainless.jpg',
   ),
   ReusableProduct(
@@ -401,7 +403,8 @@ class EducationLocationOption {
   final double? latitude;
   final double? longitude;
 
-  String get cityLabel => [city, province].where((s) => s.isNotEmpty).join(', ');
+  String get cityLabel =>
+      [city, province].where((s) => s.isNotEmpty).join(', ');
   bool get hasCoordinates => isValidEduCoordinates(latitude, longitude);
 
   factory EducationLocationOption.fromJson(Map<String, dynamic> json) {

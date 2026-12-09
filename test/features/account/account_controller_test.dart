@@ -62,21 +62,24 @@ void main() {
     },
   );
 
-  test('network failure hides unverified profile, expiry clears session', () async {
-    final api = ControlledApi();
-    final controller = AccountController(api);
-    await controller.initialize();
-    api.failure = const AccountException('Offline');
-    expect(await controller.refresh(), isFalse);
-    expect(controller.profile, isNull);
-    expect(controller.authStatus, AuthStatus.unavailable);
-    expect(api.cleared, 0);
-    api.failure = const AccountException('Sesi berakhir', expired: true);
-    expect(await controller.refresh(), isFalse);
-    expect(controller.profile, isNull);
-    expect(api.cleared, 1);
-    controller.dispose();
-  });
+  test(
+    'network failure hides unverified profile, expiry clears session',
+    () async {
+      final api = ControlledApi();
+      final controller = AccountController(api);
+      await controller.initialize();
+      api.failure = const AccountException('Offline');
+      expect(await controller.refresh(), isFalse);
+      expect(controller.profile, isNull);
+      expect(controller.authStatus, AuthStatus.unavailable);
+      expect(api.cleared, 0);
+      api.failure = const AccountException('Sesi berakhir', expired: true);
+      expect(await controller.refresh(), isFalse);
+      expect(controller.profile, isNull);
+      expect(api.cleared, 1);
+      controller.dispose();
+    },
+  );
 
   test('failed server logout remains unverified and can be retried', () async {
     final api = ControlledApi();

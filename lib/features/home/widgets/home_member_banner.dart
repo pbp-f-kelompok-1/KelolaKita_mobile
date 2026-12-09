@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../account/account_profile.dart';
@@ -46,9 +46,7 @@ class HomeMemberBanner extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  EduStatusBadge(label: badgeText),
-                ],
+                children: [EduStatusBadge(label: badgeText)],
               ),
               const SizedBox(height: 8),
               Text(
@@ -83,7 +81,6 @@ class HomeMemberBanner extends StatelessWidget {
           icon: const Icon(LucideIcons.calendarClock, size: 16),
           label: const Text('Cek jadwal'),
         ),
-
       ],
     );
 

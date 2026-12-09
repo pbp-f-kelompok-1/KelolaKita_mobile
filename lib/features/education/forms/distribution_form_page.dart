@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -50,9 +50,7 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
     _descriptionController = TextEditingController(
       text: item?.description ?? '',
     );
-    _quantityController = TextEditingController(
-      text: '${item?.quantity ?? 1}',
-    );
+    _quantityController = TextEditingController(text: '${item?.quantity ?? 1}');
     final validStatus = kDistributionStatuses.any(
       (s) => s.value == item?.status,
     );
@@ -207,149 +205,159 @@ class _DistributionFormPageState extends State<DistributionFormPage> {
               children: [
                 TextFormField(
                   controller: _itemNameController,
-              maxLength: 200,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Nama barang').copyWith(
-                counterText: '',
-              ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Nama barang wajib diisi.'
-                  : null,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _descriptionController,
-              maxLines: 3,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Keterangan (opsional)'),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _quantityController,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Jumlah'),
-              validator: (v) {
-                final parsed = int.tryParse(v?.trim() ?? '');
-                if (parsed == null || parsed < 1) {
-                  return 'Jumlah minimal 1.';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 14),
-            if (_loadingDestinations)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: LinearProgressIndicator(color: EduColors.primaryButton),
-              )
-            else if (_destinationsError != null)
-              EduErrorState(
-                message: _destinationsError!,
-                onRetry: _loadDestinations,
-              )
-            else if (_destinations.isEmpty)
-              const EduEmptyState(
-                icon: LucideIcons.usersRound,
-                title: 'Belum ada tujuan mitra',
-                subtitle:
-                    'Tambahkan lokasi Panti Asuhan atau Komunitas aktif terlebih dahulu.',
-              )
-            else
-              DropdownButtonFormField<String>(
-                key: ValueKey(_destinationId),
-                initialValue: _destinationId,
-                isExpanded: true,
-                dropdownColor: EduColors.surface,
-                style: const TextStyle(color: EduColors.text),
-                decoration: eduInputDecoration('Tujuan penyaluran'),
-                items: [
-                  for (final loc in _destinations)
-                    DropdownMenuItem(
-                      value: loc.id,
-                      child: Text(
-                        '${loc.name} (${loc.categoryLabel})',
-                        overflow: TextOverflow.ellipsis,
+                  maxLength: 200,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Nama barang')
+                      .copyWith(counterText: ''),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Nama barang wajib diisi.'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _descriptionController,
+                  maxLines: 3,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Keterangan (opsional)'),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _quantityController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Jumlah'),
+                  validator: (v) {
+                    final parsed = int.tryParse(v?.trim() ?? '');
+                    if (parsed == null || parsed < 1) {
+                      return 'Jumlah minimal 1.';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                if (_loadingDestinations)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: LinearProgressIndicator(
+                      color: EduColors.primaryButton,
+                    ),
+                  )
+                else if (_destinationsError != null)
+                  EduErrorState(
+                    message: _destinationsError!,
+                    onRetry: _loadDestinations,
+                  )
+                else if (_destinations.isEmpty)
+                  const EduEmptyState(
+                    icon: LucideIcons.usersRound,
+                    title: 'Belum ada tujuan mitra',
+                    subtitle: 'Tambahkan lokasi Panti Asuhan atau Komunitas aktif terlebih dahulu.',
+                  )
+                else
+                  DropdownButtonFormField<String>(
+                    key: ValueKey(_destinationId),
+                    initialValue: _destinationId,
+                    isExpanded: true,
+                    dropdownColor: EduColors.surface,
+                    style: const TextStyle(color: EduColors.text),
+                    decoration: eduInputDecoration('Tujuan penyaluran'),
+                    items: [
+                      for (final loc in _destinations)
+                        DropdownMenuItem(
+                          value: loc.id,
+                          child: Text(
+                            '${loc.name} (${loc.categoryLabel})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _destinationId = value),
+                  ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  key: ValueKey(_status),
+                  initialValue: _status,
+                  isExpanded: true,
+                  dropdownColor: EduColors.surface,
+                  style: const TextStyle(color: EduColors.text),
+                  decoration: eduInputDecoration('Status'),
+                  items: [
+                    for (final item in kDistributionStatuses)
+                      DropdownMenuItem(
+                        value: item.value,
+                        child: Text(
+                          item.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _status = value);
+                  },
+                ),
+                const SizedBox(height: 14),
+                EduImageUploadCard(
+                  title: 'Gambar Pendukung Barang',
+                  helperText: 'Opsional. Format JPG/PNG/WebP maks. 5 MB. Gambar bawaan barang dipakai bila kosong.',
+                  fallbackAsset: kDistributionFallbackAsset,
+                  existingImageUrl: widget.entry?.coverUrl ?? '',
+                  pickedImage: _pickedImage,
+                  enabled: !_submitting,
+                  onPick: _pickImage,
+                  onClear: () => setState(() => _pickedImage = null),
+                ),
+                const SizedBox(height: 14),
+                Card(
+                  color: EduColors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(EduRadii.inner),
+                    side: const BorderSide(color: EduColors.line),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(
+                      LucideIcons.calendar,
+                      color: EduColors.lime,
+                      size: 20,
+                    ),
+                    title: Text(
+                      _status == 'delivered'
+                          ? 'Tanggal penyaluran (wajib)'
+                          : 'Tanggal penyaluran (opsional)',
+                      style: const TextStyle(
+                        color: EduColors.text,
+                        fontSize: 14,
                       ),
                     ),
-                ],
-                onChanged: (value) => setState(() => _destinationId = value),
-              ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              key: ValueKey(_status),
-              initialValue: _status,
-              isExpanded: true,
-              dropdownColor: EduColors.surface,
-              style: const TextStyle(color: EduColors.text),
-              decoration: eduInputDecoration('Status'),
-              items: [
-                for (final item in kDistributionStatuses)
-                  DropdownMenuItem(
-                    value: item.value,
-                    child: Text(item.label, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (value) {
-                if (value != null) setState(() => _status = value);
-              },
-            ),
-            const SizedBox(height: 14),
-            EduImageUploadCard(
-              title: 'Gambar Pendukung Barang',
-              helperText:
-                  'Opsional. Format JPG/PNG/WebP maks. 5 MB. Gambar bawaan barang dipakai bila kosong.',
-              fallbackAsset: kDistributionFallbackAsset,
-              existingImageUrl: widget.entry?.coverUrl ?? '',
-              pickedImage: _pickedImage,
-              enabled: !_submitting,
-              onPick: _pickImage,
-              onClear: () => setState(() => _pickedImage = null),
-            ),
-            const SizedBox(height: 14),
-            Card(
-              color: EduColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(EduRadii.inner),
-                side: const BorderSide(color: EduColors.line),
-              ),
-              child: ListTile(
-                leading: const Icon(
-                  LucideIcons.calendar,
-                  color: EduColors.lime,
-                  size: 20,
-                ),
-                title: Text(
-                  _status == 'delivered'
-                      ? 'Tanggal penyaluran (wajib)'
-                      : 'Tanggal penyaluran (opsional)',
-                  style: const TextStyle(color: EduColors.text, fontSize: 14),
-                ),
-                subtitle: Text(
-                  _distributedAt == null
-                      ? 'Belum dipilih'
-                      : formatEduDate(_distributedAt!),
-                  style: const TextStyle(color: EduColors.muted, fontSize: 12),
-                ),
-                trailing: _distributedAt != null
-                    ? IconButton(
-                        tooltip: 'Hapus tanggal',
-                        icon: const Icon(
-                          LucideIcons.x,
-                          color: EduColors.muted,
-                          size: 18,
-                        ),
-                        onPressed: () => setState(() => _distributedAt = null),
-                      )
-                    : const Icon(
-                        LucideIcons.calendarClock,
+                    subtitle: Text(
+                      _distributedAt == null
+                          ? 'Belum dipilih'
+                          : formatEduDate(_distributedAt!),
+                      style: const TextStyle(
                         color: EduColors.muted,
-                        size: 20,
+                        fontSize: 12,
                       ),
-                onTap: _pickDate,
-              ),
-            ),
+                    ),
+                    trailing: _distributedAt != null
+                        ? IconButton(
+                            tooltip: 'Hapus tanggal',
+                            icon: const Icon(
+                              LucideIcons.x,
+                              color: EduColors.muted,
+                              size: 18,
+                            ),
+                            onPressed: () =>
+                                setState(() => _distributedAt = null),
+                          )
+                        : const Icon(
+                            LucideIcons.calendarClock,
+                            color: EduColors.muted,
+                            size: 20,
+                          ),
+                    onTap: _pickDate,
+                  ),
+                ),
                 const SizedBox(height: 20),
                 if (_serverError != null) ...[
                   Container(

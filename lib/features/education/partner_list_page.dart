@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'education_api.dart';
@@ -217,9 +217,8 @@ class _PartnerListPageState extends State<PartnerListPage> {
     } on EducationApiException catch (error) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
     }
   }
 
@@ -346,71 +345,73 @@ class _PartnerListPageState extends State<PartnerListPage> {
                   chipsBar,
                 ],
                 const SizedBox(height: 18),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: _loading
-                    ? const Padding(
-                        key: ValueKey('loading'),
-                        padding: EdgeInsets.symmetric(vertical: 48),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: EduColors.primaryButton,
-                            semanticsLabel: 'Memuat daftar mitra',
-                          ),
-                        ),
-                      )
-                    : _errorMessage != null
-                    ? KeyedSubtree(
-                        key: const ValueKey('error'),
-                        child: EduErrorState(
-                          message: _errorMessage!,
-                          onRetry: _loadInitial,
-                        ),
-                      )
-                    : _partners.isEmpty
-                    ? KeyedSubtree(
-                        key: const ValueKey('empty'),
-                        child: EduEmptyState(
-                          icon: LucideIcons.usersRound,
-                          title: 'Mitra tidak ditemukan',
-                          subtitle: hasFilter
-                              ? 'Coba kata kunci atau kategori mitra lain.'
-                              : 'Belum ada mitra penyaluran aktif.',
-                          actionLabel: hasFilter ? 'Reset filter' : null,
-                          onAction: hasFilter ? _resetFilters : null,
-                        ),
-                      )
-                    : Column(
-                        key: const ValueKey('content'),
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          EduResponsiveGrid(
-                            tabletColumns: 2,
-                            desktopColumns: 3,
-                            children: [
-                              for (final partner in _partners)
-                                _PartnerDirectoryCard(
-                                  partner: partner,
-                                  onTap: () =>
-                                      showPartnerDetailSheet(context, partner),
-                                ),
-                            ],
-                          ),
-                          if (_nextUrl != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 16),
-                              child: buildEduLoadMoreButton(
-                                loadingMore: _loadingMore,
-                                onPressed: _loadMore,
-                                wide: isTablet,
-                              ),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: _loading
+                      ? const Padding(
+                          key: ValueKey('loading'),
+                          padding: EdgeInsets.symmetric(vertical: 48),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: EduColors.primaryButton,
+                              semanticsLabel: 'Memuat daftar mitra',
                             ),
-                        ],
-                      ),
-              ),
-            ],
-          );
-        },
+                          ),
+                        )
+                      : _errorMessage != null
+                      ? KeyedSubtree(
+                          key: const ValueKey('error'),
+                          child: EduErrorState(
+                            message: _errorMessage!,
+                            onRetry: _loadInitial,
+                          ),
+                        )
+                      : _partners.isEmpty
+                      ? KeyedSubtree(
+                          key: const ValueKey('empty'),
+                          child: EduEmptyState(
+                            icon: LucideIcons.usersRound,
+                            title: 'Mitra tidak ditemukan',
+                            subtitle: hasFilter
+                                ? 'Coba kata kunci atau kategori mitra lain.'
+                                : 'Belum ada mitra penyaluran aktif.',
+                            actionLabel: hasFilter ? 'Reset filter' : null,
+                            onAction: hasFilter ? _resetFilters : null,
+                          ),
+                        )
+                      : Column(
+                          key: const ValueKey('content'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            EduResponsiveGrid(
+                              tabletColumns: 2,
+                              desktopColumns: 3,
+                              children: [
+                                for (final partner in _partners)
+                                  _PartnerDirectoryCard(
+                                    partner: partner,
+                                    onTap: () => showPartnerDetailSheet(
+                                      context,
+                                      partner,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (_nextUrl != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 16),
+                                child: buildEduLoadMoreButton(
+                                  loadingMore: _loadingMore,
+                                  onPressed: _loadMore,
+                                  wide: isTablet,
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

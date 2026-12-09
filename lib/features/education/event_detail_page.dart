@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -221,66 +221,66 @@ class _EventDetailPageState extends State<EventDetailPage> {
                   maxWidth: isDesktop ? 1160 : kEduMaxReadingWidth,
                 ),
                 children: [
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: EduStatusBadge(label: 'Agenda komunitas'),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                current.title,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  height: 1.2,
-                  color: EduColors.text,
-                ),
-              ),
-              if (current.description.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                Text(
-                  current.description,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: EduColors.muted,
-                    height: 1.55,
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: EduStatusBadge(label: 'Agenda komunitas'),
                   ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              if (isDesktop)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 5, child: infoCard),
-                    const SizedBox(width: 16),
-                    Expanded(flex: 6, child: mapCard),
-                  ],
-                )
-              else ...[
-                infoCard,
-                const SizedBox(height: 16),
-                mapCard,
-              ],
-              if (snapshot.connectionState != ConnectionState.done)
-                const Padding(
-                  padding: EdgeInsets.only(top: 20),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: EduColors.primaryButton,
+                  const SizedBox(height: 14),
+                  Text(
+                    current.title,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      height: 1.2,
+                      color: EduColors.text,
                     ),
                   ),
-                )
-              else if (snapshot.hasError && !isUnsupported404) ...[
-                const SizedBox(height: 16),
-                EduErrorState(
-                  message: error is EducationApiException
-                      ? error.message
-                      : 'Detail agenda belum bisa dimuat.',
-                  onRetry: () => setState(() {
-                    _detailFuture = widget.api.fetchEventDetail(
-                      widget.event.id,
-                    );
-                  }),
-                ),
-              ],
+                  if (current.description.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      current.description,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: EduColors.muted,
+                        height: 1.55,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  if (isDesktop)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 5, child: infoCard),
+                        const SizedBox(width: 16),
+                        Expanded(flex: 6, child: mapCard),
+                      ],
+                    )
+                  else ...[
+                    infoCard,
+                    const SizedBox(height: 16),
+                    mapCard,
+                  ],
+                  if (snapshot.connectionState != ConnectionState.done)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 20),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: EduColors.primaryButton,
+                        ),
+                      ),
+                    )
+                  else if (snapshot.hasError && !isUnsupported404) ...[
+                    const SizedBox(height: 16),
+                    EduErrorState(
+                      message: error is EducationApiException
+                          ? error.message
+                          : 'Detail agenda belum bisa dimuat.',
+                      onRetry: () => setState(() {
+                        _detailFuture = widget.api.fetchEventDetail(
+                          widget.event.id,
+                        );
+                      }),
+                    ),
+                  ],
                 ],
               );
             },

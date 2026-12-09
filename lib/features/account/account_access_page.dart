@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'account_controller.dart';
@@ -194,7 +194,9 @@ class _AccountAccessPageState extends State<AccountAccessPage> {
                         _login
                             ? 'Selamat datang kembali'
                             : 'Mulai perjalananmu',
-                        subtitle: _login ? 'Masuk untuk membuka profilmu.' : 'Buat akun untuk menyimpan profilmu.',
+                        subtitle: _login
+                            ? 'Masuk untuk membuka profilmu.'
+                            : 'Buat akun untuk menyimpan profilmu.',
                       ),
                     ],
                   ),

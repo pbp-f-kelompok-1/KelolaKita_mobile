@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -113,20 +113,16 @@ class _EducationPageState extends State<EducationPage> {
   }
 
   void _openArticleCatalog() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ArticleListPage(api: _api),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => ArticleListPage(api: _api)));
   }
 
   void _openEventList() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => EventListPage(
-          api: _api,
-          mapTileProvider: widget.mapTileProvider,
-        ),
+        builder: (_) =>
+            EventListPage(api: _api, mapTileProvider: widget.mapTileProvider),
       ),
     );
   }
@@ -145,18 +141,14 @@ class _EducationPageState extends State<EducationPage> {
 
   void _openDistributionList() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DistributionListPage(api: _api),
-      ),
+      MaterialPageRoute<void>(builder: (_) => DistributionListPage(api: _api)),
     );
   }
 
   void _openPartnerList() {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => PartnerListPage(api: _api),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => PartnerListPage(api: _api)));
   }
 
   Future<void> _openManageFlow() async {
@@ -172,9 +164,8 @@ class _EducationPageState extends State<EducationPage> {
     } on EducationApiException catch (error) {
       if (!mounted) return;
       setState(() => _checkingStaff = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
       return;
     } catch (_) {
       status = null;
@@ -342,7 +333,8 @@ class _EducationPageState extends State<EducationPage> {
   }) {
     final isWide = viewportWidth >= 720;
     final compactQuickNav =
-        viewportWidth < 380 || MediaQuery.textScalerOf(context).scale(12) > 13.5;
+        viewportWidth < 380 ||
+        MediaQuery.textScalerOf(context).scale(12) > 13.5;
     final heroCard = data.articles.results.isNotEmpty
         ? _HeroArticleCard(
             article: data.articles.results.first,
@@ -352,8 +344,7 @@ class _EducationPageState extends State<EducationPage> {
         : const EduEmptyState(
             icon: LucideIcons.bookOpen,
             title: 'Belum ada panduan terbit',
-            subtitle:
-                'Artikel edukasi akan tampil di sini setelah diterbitkan pengelola.',
+            subtitle: 'Artikel edukasi akan tampil di sini setelah diterbitkan pengelola.',
           );
     final statsRow = IntrinsicHeight(
       child: Row(
@@ -507,8 +498,7 @@ class _EducationPageState extends State<EducationPage> {
             const EduEmptyState(
               icon: LucideIcons.usersRound,
               title: 'Belum ada mitra aktif',
-              subtitle:
-                  'Mitra panti asuhan dan komunitas akan tampil di sini.',
+              subtitle: 'Mitra panti asuhan dan komunitas akan tampil di sini.',
             )
           else
             EduResponsiveGrid(
