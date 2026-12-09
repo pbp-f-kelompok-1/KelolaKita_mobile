@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'location_form_page.dart';
+import 'location_detail_page.dart';
 
 class LocationPage extends StatefulWidget {
   const LocationPage({super.key, this.onOpenProfile});
@@ -286,6 +287,22 @@ class _LocationPageState extends State<LocationPage> {
       return '${meters.round()} m';
     }
     return '${(meters / 1000).toStringAsFixed(1)} km';
+  }
+
+  void _openDetailPage(int index) {
+    final point = _nearbyPoints[index];
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LocationDetailPage(
+          name: point.name,
+          type: point.type,
+          address: point.address.isNotEmpty ? point.address : point.area,
+          openUntil: point.openUntil,
+          distance: point.distance,
+          description: point.description,
+        ),
+      ),
+    );
   }
 
   void _goToPoint(int index) {
@@ -665,21 +682,9 @@ class _LocationPageState extends State<LocationPage> {
               Text(point.distance),
             ],
           ),
-          if (point.description.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text(point.description, style: theme.textTheme.bodyMedium),
-          ],
           const SizedBox(height: 16),
           Row(
             children: [
-              Expanded(
-                child: _buildDetailAction(
-                  theme: theme,
-                  icon: Icons.center_focus_strong_outlined,
-                  label: 'Fokuskan',
-                  onTap: () => _mapController.move(point.location, 16),
-                ),
-              ),
               Expanded(
                 child: _buildDetailAction(
                   theme: theme,
@@ -691,10 +696,9 @@ class _LocationPageState extends State<LocationPage> {
               Expanded(
                 child: _buildDetailAction(
                   theme: theme,
-                  icon: Icons.delete_outline,
-                  label: 'Hapus',
-                  color: theme.colorScheme.error,
-                  onTap: () => _confirmDelete(index),
+                  icon: Icons.info_outline,
+                  label: 'Lihat detail',
+                  onTap: () => _openDetailPage(index),
                 ),
               ),
             ],
@@ -809,17 +813,6 @@ class _LocationPageState extends State<LocationPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    if (point.description.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        point.description,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
                     const SizedBox(height: 2),
                     Text(
                       'Buka sampai ${point.openUntil}',
