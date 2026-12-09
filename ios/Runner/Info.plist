@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+
+	<key>NSPhotoLibraryUsageDescription</key>
+    <string>Aplikasi membutuhkan akses galeri untuk memilih foto barang.</string>
+
+    <key>NSCameraUsageDescription</key>
+    <string>Aplikasi membutuhkan kamera untuk memotret barang.</string>
 </dict>
 </plist>

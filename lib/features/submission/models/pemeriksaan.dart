@@ -14,6 +14,7 @@ class Pemeriksaan {
     this.kategoriPenanganan = 'Menunggu',
     this.rekomendasiPenanganan,
     this.mitraRekomendasi,
+    this.fotoBarang = const [],
     this.createdAt,
     this.updatedAt,
   });
@@ -35,6 +36,9 @@ class Pemeriksaan {
   final String? rekomendasiPenanganan;
   final String? mitraRekomendasi;
 
+  @JsonKey(includeToJson: false, defaultValue: <FotoBarang>[])
+  final List<FotoBarang> fotoBarang;
+
   @JsonKey(includeToJson: false)
   final DateTime? createdAt;
 
@@ -45,4 +49,15 @@ class Pemeriksaan {
       _$PemeriksaanFromJson(json);
 
   Map<String, dynamic> toJson() => _$PemeriksaanToJson(this);
+}
+
+@JsonSerializable(fieldRename: FieldRename.snake)
+class FotoBarang {
+  const FotoBarang({required this.id, required this.gambar});
+  final int id;
+  final String gambar; // URL lengkap
+
+  factory FotoBarang.fromJson(Map<String, dynamic> json) =>
+      _$FotoBarangFromJson(json);
+  Map<String, dynamic> toJson() => _$FotoBarangToJson(this);
 }

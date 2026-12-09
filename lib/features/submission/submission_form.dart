@@ -1,4 +1,6 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../account/account_controller.dart';
 import 'submission_confirm.dart';
@@ -20,6 +22,8 @@ class _SubmissionFormState extends State<SubmissionForm> {
 
   String? _selectedCategory;
   String? _selectedCondition;
+  Uint8List? _imageBytes;
+  String? _imageName;
 
   static const _categories = [
     'Furnitur rumah',
@@ -42,6 +46,21 @@ class _SubmissionFormState extends State<SubmissionForm> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _guardInitialSession();
+    });
+  }
+
+  Future<void> _pickPhoto() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 1600,
+    );
+    if (picked == null) return;
+    final bytes = await picked.readAsBytes();
+    if (!mounted) return;
+    setState(() {
+      _imageBytes = bytes;
+      _imageName = picked.name;
     });
   }
 
@@ -317,11 +336,23 @@ class _SubmissionFormState extends State<SubmissionForm> {
                             ),
                           ),
                           const SizedBox(height: 20),
+                          if (_imageBytes != null) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Image.memory(
+                                _imageBytes!,
+                                height: 160,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                           SizedBox(
                             width: double.infinity,
                             height: 50,
                             child: OutlinedButton(
-                              onPressed: () {},
+                              onPressed: _pickPhoto,
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: colors.secondaryContainer,
                                 foregroundColor: colors.onSurface,
@@ -373,6 +404,8 @@ class _SubmissionFormState extends State<SubmissionForm> {
                                 category: _selectedCategory!,
                                 condition: _selectedCondition!,
                                 description: _descriptionController.text.trim(),
+                                imageBytes: _imageBytes,
+                                imageName: _imageName,
                                 accountController: widget.accountController,
                               ),
                             ),
