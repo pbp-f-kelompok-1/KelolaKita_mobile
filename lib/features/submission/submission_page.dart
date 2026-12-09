@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../account/account_access_page.dart';
 import '../account/account_controller.dart';
+import '../account/account_page.dart';
 import 'submission_detail.dart';
 import 'submission_form.dart';
 import 'models/pemeriksaan.dart';
@@ -202,6 +204,41 @@ class _SubmissionPageState extends State<SubmissionPage> {
     );
   }
 
+  Future<void> _openAccount() async {
+    final controller = widget.accountController;
+    if (controller == null) {
+      widget.onOpenProfile?.call();
+      return;
+    }
+
+    if (controller.hasVerifiedSession) {
+      final onOpenProfile = widget.onOpenProfile;
+      if (onOpenProfile != null) {
+        onOpenProfile();
+      } else {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => AccountPage(controller: controller),
+          ),
+        );
+      }
+      return;
+    }
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => AccountAccessPage(
+          controller: controller,
+          mode: AccountAccess.login,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (controller.hasVerifiedSession) await _refresh();
+  }
+
   Future<void> _refresh() {
     final refreshedFuture = _fetchSubmissions();
     setState(() {
@@ -263,7 +300,7 @@ class _SubmissionPageState extends State<SubmissionPage> {
                   ),
                   const SizedBox(width: 16),
                   InkWell(
-                    onTap: widget.onOpenProfile,
+                    onTap: _openAccount,
                     borderRadius: BorderRadius.circular(24),
                     child: Container(
                       width: 48,

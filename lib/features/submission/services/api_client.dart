@@ -12,7 +12,7 @@ class ApiClient {
        _client = client ?? http.Client(),
        _ownsClient = client == null;
 
-  static const _penangananPath = '/api/v1/penanganan/';
+  static const _penangananPath = '/api/v1/pengajuan/';
 
   final Uri? _base;
   final http.Client _client;
