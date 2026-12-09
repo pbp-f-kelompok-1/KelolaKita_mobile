@@ -7,6 +7,7 @@ import 'submission_detail.dart';
 import 'submission_form.dart';
 import 'models/pemeriksaan.dart';
 import 'services/api_client.dart';
+import 'services/submission_account_service.dart';
 
 String _formatSubmissionDate(DateTime? date) {
   if (date == null) return 'Tanggal tidak tersedia';
@@ -92,6 +93,86 @@ class _SubmissionPageState extends State<SubmissionPage> {
     setState(() {
       _submissionsFuture = retryFuture;
     });
+  }
+
+  Future<void> _retrySessionAndOpenForm() async {
+    final controller = widget.accountController;
+    if (controller == null || controller.busy) return;
+
+    final verified = await SubmissionAccountService.retrySession(
+      context: context,
+      controller: controller,
+    );
+    if (!mounted) return;
+
+    if (verified) {
+      await _openSubmissionForm();
+      return;
+    }
+
+    _showSessionNotice(
+      controller.authStatus == AuthStatus.unavailable
+          ? 'Sesi akun belum dapat diverifikasi. Coba periksa kembali.'
+          : 'Anda perlu masuk untuk mengajukan barang.',
+    );
+  }
+
+  Future<void> _openSubmissionForm() async {
+    final controller = widget.accountController;
+    final sessionStatus = await SubmissionAccountService.ensureVerified(
+      context: context,
+      controller: controller,
+    );
+    if (!mounted) return;
+
+    if (sessionStatus == SubmissionSessionStatus.busy) {
+      _showSessionNotice(
+        'Sedang memeriksa atau memproses sesi akun.',
+        offerRetry: false,
+      );
+      return;
+    }
+
+    if (sessionStatus == SubmissionSessionStatus.unavailable) {
+      _showSessionNotice(
+        'Sesi akun belum dapat diverifikasi.',
+        offerRetry: true,
+      );
+      return;
+    }
+
+    if (sessionStatus != SubmissionSessionStatus.verified) {
+      if (sessionStatus == SubmissionSessionStatus.notVerified) {
+        _showSessionNotice('Anda belum masuk. Pengajuan dibatalkan.');
+      }
+      return;
+    }
+
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => SubmissionForm(accountController: controller),
+      ),
+    );
+  }
+
+  void _showSessionNotice(String message, {bool offerRetry = false}) {
+    final controller = widget.accountController;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: offerRetry
+            ? SnackBarAction(
+                label: 'Periksa sesi',
+                onPressed: () {
+                  if (controller != null) {
+                    _retrySessionAndOpenForm();
+                  }
+                },
+              )
+            : null,
+      ),
+    );
   }
 
   void _openDetail(Pemeriksaan submission) {
@@ -255,14 +336,7 @@ class _SubmissionPageState extends State<SubmissionPage> {
                 width: double.infinity,
                 height: 56,
                 child: FilledButton(
-                  onPressed: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute<void>(
-                      builder: (_) => SubmissionForm(
-                        accountController: widget.accountController,
-                      ),
-                    ),
-                  ),
+                  onPressed: _openSubmissionForm,
                   style: FilledButton.styleFrom(
                     backgroundColor: colors.secondaryContainer,
                     foregroundColor: colors.onSurface,

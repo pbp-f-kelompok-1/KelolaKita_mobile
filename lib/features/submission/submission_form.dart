@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../account/account_controller.dart';
 import 'submission_confirm.dart';
+import 'services/submission_account_service.dart';
 
 class SubmissionForm extends StatefulWidget {
   const SubmissionForm({super.key, this.accountController});
@@ -35,6 +36,91 @@ class _SubmissionFormState extends State<SubmissionForm> {
 
   static const Color _fieldFillColor = Color(0xFF1A251F);
   static const Color _fieldBorderColor = Color(0xFF3E4E43);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _guardInitialSession();
+    });
+  }
+
+  Future<void> _guardInitialSession() async {
+    final controller = widget.accountController;
+    if (SubmissionAccountService.isVerified(controller)) return;
+
+    final status = await SubmissionAccountService.ensureVerified(
+      context: context,
+      controller: controller,
+    );
+    if (!mounted) return;
+    if (status == SubmissionSessionStatus.notVerified ||
+        status == SubmissionSessionStatus.unavailable ||
+        status == SubmissionSessionStatus.cancelled) {
+      Navigator.of(context).maybePop();
+    }
+  }
+
+  Future<void> _retrySessionAndContinue() async {
+    final controller = widget.accountController;
+    if (controller == null || controller.busy) return;
+
+    final verified = await SubmissionAccountService.retrySession(
+      context: context,
+      controller: controller,
+    );
+    if (!mounted) return;
+
+    if (verified) {
+      _showSessionNotice('Sesi akun berhasil diperiksa.');
+      return;
+    }
+
+    await _ensureVerifiedSession();
+  }
+
+  Future<bool> _ensureVerifiedSession() async {
+    final status = await SubmissionAccountService.ensureVerified(
+      context: context,
+      controller: widget.accountController,
+    );
+    if (!mounted) return false;
+
+    if (status == SubmissionSessionStatus.busy) {
+      _showSessionNotice(
+        'Sedang memeriksa atau memproses sesi akun.',
+        offerRetry: false,
+      );
+    } else if (status == SubmissionSessionStatus.unavailable) {
+      _showSessionNotice(
+        'Sesi akun belum dapat diverifikasi.',
+        offerRetry: true,
+      );
+    } else if (status == SubmissionSessionStatus.notVerified) {
+      _showSessionNotice('Anda perlu masuk untuk mengajukan barang.');
+    }
+
+    return status == SubmissionSessionStatus.verified;
+  }
+
+  void _showSessionNotice(String message, {bool offerRetry = false}) {
+    final controller = widget.accountController;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: offerRetry
+            ? SnackBarAction(
+                label: 'Periksa sesi',
+                onPressed: () {
+                  if (controller != null) {
+                    _retrySessionAndContinue();
+                  }
+                },
+              )
+            : null,
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -275,9 +361,12 @@ class _SubmissionFormState extends State<SubmissionForm> {
                     width: double.infinity,
                     height: 56,
                     child: FilledButton(
-                      onPressed: () {
+                      onPressed: () async {
                         if (_formKey.currentState?.validate() ?? false) {
-                          Navigator.of(context).push(
+                          final navigator = Navigator.of(context);
+                          final verified = await _ensureVerifiedSession();
+                          if (!mounted || !verified) return;
+                          navigator.push(
                             MaterialPageRoute<void>(
                               builder: (_) => SubmissionConfirm(
                                 itemName: _nameController.text.trim(),
