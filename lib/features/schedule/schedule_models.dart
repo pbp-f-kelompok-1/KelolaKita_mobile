@@ -105,6 +105,40 @@ enum ScheduleStatus {
   );
 }
 
+/// Menyiapkan URL foto dari server untuk `Image.network`.
+///
+/// Path relatif (`/media/...`) dilengkapi dengan origin [apiBase], dan URL
+/// `http://` ke host yang sama dinaikkan ke HTTPS bila [apiBase] HTTPS (server
+/// di balik proxy kerap menulis ulang skema). Kosong/tidak valid → `null`.
+String? normalizeScheduleImageUrl(
+  String? raw, {
+  String apiBase = const String.fromEnvironment('API_BASE_URL'),
+}) {
+  final trimmed = raw?.trim() ?? '';
+  if (trimmed.isEmpty) return null;
+  final parsed = Uri.tryParse(trimmed);
+  if (parsed == null) return null;
+  final base = Uri.tryParse(apiBase.trim());
+  final hasBase =
+      base != null &&
+      base.hasAuthority &&
+      const {'http', 'https'}.contains(base.scheme);
+  if (!parsed.hasScheme) {
+    return hasBase && trimmed.startsWith('/')
+        ? base.resolve(trimmed).toString()
+        : null;
+  }
+  if (hasBase &&
+      parsed.scheme == 'http' &&
+      base.scheme == 'https' &&
+      parsed.host == base.host) {
+    return parsed
+        .replace(scheme: 'https', port: base.hasPort ? base.port : null)
+        .toString();
+  }
+  return trimmed;
+}
+
 class ScheduleItem {
   const ScheduleItem({
     required this.id,
@@ -112,15 +146,30 @@ class ScheduleItem {
     required this.category,
     required this.condition,
     required this.handling,
+    this.photoUrl,
   });
 
-  factory ScheduleItem.fromJson(Map<String, dynamic> json) => ScheduleItem(
-    id: _string(json, 'id'),
-    name: _string(json, 'nama_barang'),
-    category: _string(json, 'kategori_barang'),
-    condition: _string(json, 'kondisi_barang'),
-    handling: _string(json, 'kategori_penanganan'),
-  );
+  factory ScheduleItem.fromJson(Map<String, dynamic> json) {
+    // Server lama belum mengirim `foto_url`; anggap barang tanpa foto.
+    final photo = json['foto_url'];
+    if (photo != null && photo is! String) {
+      throw const FormatException('Field "foto_url" tidak sesuai kontrak.');
+    }
+    return ScheduleItem(
+      id: _string(json, 'id'),
+      name: _string(json, 'nama_barang'),
+      category: _string(json, 'kategori_barang'),
+      condition: _string(json, 'kondisi_barang'),
+      handling: _string(json, 'kategori_penanganan'),
+      photoUrl: photo as String?,
+    );
+  }
+
+  /// URL foto pertama barang dari server, atau `null` bila belum ada foto.
+  final String? photoUrl;
+
+  /// [photoUrl] yang siap ditampilkan, atau `null` untuk memakai ikon.
+  String? get imageUrl => normalizeScheduleImageUrl(photoUrl);
 
   final String id;
   final String name;
