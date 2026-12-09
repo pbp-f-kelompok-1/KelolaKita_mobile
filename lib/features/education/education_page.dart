@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../account/account_controller.dart';
+import '../account/account_header_button.dart';
 import 'article_detail_page.dart';
 import 'article_list_page.dart';
 import 'distribution_list_page.dart';
@@ -33,11 +34,13 @@ class _HubSnapshot {
 class EducationPage extends StatefulWidget {
   const EducationPage({
     super.key,
+    this.onOpenProfile,
     this.api,
     this.accountController,
     this.mapTileProvider,
   });
 
+  final VoidCallback? onOpenProfile;
   final EducationApi? api;
   final AccountController? accountController;
   final TileProvider? mapTileProvider;
@@ -259,6 +262,8 @@ class _EducationPageState extends State<EducationPage> {
                         ),
                       ),
                       const SizedBox(width: 12),
+                      AccountHeaderButton(onPressed: widget.onOpenProfile),
+                      const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: _checkingStaff ? null : _openManageFlow,
                         style: OutlinedButton.styleFrom(

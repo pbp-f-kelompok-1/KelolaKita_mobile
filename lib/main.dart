@@ -83,19 +83,39 @@ class _AppShellState extends State<_AppShell> {
     super.dispose();
   }
 
+  void _openProfile() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: const Text('Profil')),
+          body: SafeArea(child: AccountPage(controller: _account)),
+        ),
+      ),
+    );
+  }
+
+  void _selectTab(int index) => setState(() => selected = index);
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: SafeArea(
       child: switch (selected) {
         0 => HomePage(
           accountController: _account,
-          onSelectTab: (index) => setState(() => selected = index),
+          onSelectTab: _selectTab,
+          onOpenProfile: _openProfile,
         ),
-        1 => const LocationPage(),
-        2 => SubmissionPage(accountController: _account),
-        3 => const SchedulePage(),
-        4 => EducationPage(accountController: _account),
-        _ => AccountPage(controller: _account),
+        1 => LocationPage(onOpenProfile: _openProfile),
+        2 => SubmissionPage(onOpenProfile: _openProfile),
+        3 => SchedulePage(
+          accountController: _account,
+          onOpenProfile: _openProfile,
+        ),
+        4 => EducationPage(
+          accountController: _account,
+          onOpenProfile: _openProfile,
+        ),
+        _ => throw StateError('Invalid bottom navigation index: $selected'),
       },
     ),
     bottomNavigationBar: NavigationBar(
@@ -108,7 +128,7 @@ class _AppShellState extends State<_AppShell> {
         ),
         NavigationDestination(
           icon: Icon(Icons.location_on_outlined),
-          label: 'Lokasi',
+          label: 'Peta',
         ),
         NavigationDestination(icon: _AddNavigationIcon(), label: 'Ajukan'),
         NavigationDestination(
@@ -118,10 +138,6 @@ class _AppShellState extends State<_AppShell> {
         NavigationDestination(
           icon: Icon(Icons.menu_book_outlined),
           label: 'Edukasi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline),
-          label: 'Profil',
         ),
       ],
     ),

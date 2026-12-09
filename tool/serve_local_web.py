@@ -21,16 +21,21 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
-        if self.path.startswith(("/accounts/", "/api/v1/accounts/")):
+        if self.path.startswith(("/accounts/", "/api/")):
             self.proxy()
         else:
             self.send_error(404)
 
-    def do_PATCH(self):
-        if urlsplit(self.path).path == "/api/v1/accounts/me/":
+    def _proxy_api_only(self):
+        # REST writes (jadwal: ubah/batal) only exist under /api/.
+        if self.path.startswith("/api/"):
             self.proxy()
         else:
-            self.send_error(404)
+            self.send_error(405)
+
+    do_PUT = _proxy_api_only
+    do_PATCH = _proxy_api_only
+    do_DELETE = _proxy_api_only
 
     def proxy(self):
         upstream = self.server.django
