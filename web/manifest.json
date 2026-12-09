@@ -1,11 +1,11 @@
 {
-    "name": "kelolakita_mobile",
-    "short_name": "kelolakita_mobile",
+    "name": "KelolaKita",
+    "short_name": "KelolaKita",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#101713",
     "theme_color": "#101713",
-    "description": "A new Flutter project.",
+    "description": "Aplikasi pengelolaan barang dan sampah: Recycle, Reduce, Reuse.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
