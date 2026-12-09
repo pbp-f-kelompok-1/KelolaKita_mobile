@@ -1,6 +1,6 @@
 import '../../account/account_header_button.dart';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../account/account_profile.dart';
