@@ -15,7 +15,7 @@ class ApiClient {
     String baseUrl = const String.fromEnvironment('API_BASE_URL'),
     http.Client? client,
   }) : _base = Uri.tryParse(baseUrl.trim()),
-       _client = client ?? http.Client(),
+       _client = client ?? createAccountClient(),
        _ownsClient = client == null;
 
   static const _penangananPath = '/api/v1/pengajuan/';

@@ -12,7 +12,7 @@
 </p>
 
 <a href="https://pbp-f-kelompok-1.github.io/KelolaKita_mobile/">
-  <img src="docs/demo/kelolakita-demo-poster.jpg" alt="Cuplikan video demo KelolaKita Mobile" width="760" />
+  <img src="docs/demo/preview-dua-layar.jpg" alt="Pratinjau KelolaKita Mobile di HP dan versi web di laptop" width="920" />
 </a>
 
 <p>
