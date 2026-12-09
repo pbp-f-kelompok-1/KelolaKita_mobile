@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'account_access_page.dart';
@@ -109,9 +109,7 @@ class AccountPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Masuk untuk mengelola profil akunmu.',
-                  ),
+                  const Text('Masuk untuk mengelola profil akunmu.'),
                 ],
               ),
             ),

@@ -114,7 +114,10 @@ class EducationApi {
           .timeout(const Duration(seconds: 12));
       if (response.statusCode != 200) {
         throw EducationApiException(
-          _extractErrorMessage(response, fallback: 'Gagal memuat data edukasi.'),
+          _extractErrorMessage(
+            response,
+            fallback: 'Gagal memuat data edukasi.',
+          ),
           statusCode: response.statusCode,
         );
       }
@@ -135,7 +138,9 @@ class EducationApi {
         'Tidak dapat terhubung ke server KelolaKita.',
       );
     } on FormatException {
-      throw const EducationApiException('Format data dari server tidak sesuai.');
+      throw const EducationApiException(
+        'Format data dari server tidak sesuai.',
+      );
     }
   }
 
@@ -154,7 +159,9 @@ class EducationApi {
     for (final entry in query.entries) {
       if (entry.value.isNotEmpty) filtered[entry.key] = entry.value;
     }
-    return filtered.isEmpty ? baseUri : baseUri.replace(queryParameters: filtered);
+    return filtered.isEmpty
+        ? baseUri
+        : baseUri.replace(queryParameters: filtered);
   }
 
   Future<PaginatedResult<EducationArticle>> fetchArticles({
@@ -564,7 +571,10 @@ class EducationApi {
       return;
     }
     try {
-      final response = await _sendAuth('GET', _origin.resolve('/accounts/login/'));
+      final response = await _sendAuth(
+        'GET',
+        _origin.resolve('/accounts/login/'),
+      );
       _updateCsrfFromHtml(utf8.decode(response.bodyBytes));
     } catch (_) {
       // Lanjutkan; server akan menolak jika memang memerlukan token.
@@ -607,7 +617,10 @@ class EducationApi {
             statusCode: 404,
           );
         }
-        throw EducationApiException(error.message, statusCode: error.statusCode);
+        throw EducationApiException(
+          error.message,
+          statusCode: error.statusCode,
+        );
       }
     }
 
@@ -672,7 +685,10 @@ class EducationApi {
       try {
         csrf = await transport.csrf();
       } on AccountException catch (error) {
-        throw EducationApiException(error.message, statusCode: error.statusCode);
+        throw EducationApiException(
+          error.message,
+          statusCode: error.statusCode,
+        );
       }
       transportGen = transport.cookies.generation;
       request.headers['X-CSRFToken'] = csrf;
@@ -758,7 +774,10 @@ class EducationApi {
       );
     }
     throw EducationApiException(
-      _extractErrorMessage(response, fallback: 'Permintaan tidak dapat diproses.'),
+      _extractErrorMessage(
+        response,
+        fallback: 'Permintaan tidak dapat diproses.',
+      ),
       statusCode: response.statusCode,
     );
   }

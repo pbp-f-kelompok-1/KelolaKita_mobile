@@ -107,123 +107,133 @@ void main() {
       );
     });
 
-    test('fetchArticles forwards query/category and normalizes cover and next URL', () async {
-      late Uri capturedUri;
-      final publicClient = MockClient((request) async {
-        capturedUri = request.url;
-        return http.Response(
-          jsonEncode({
-            'count': 2,
-            'next':
-                'http://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/api/education/articles/?page=2',
-            'previous': null,
-            'results': [
-              {
-                'slug': 'kurangi-plastik',
-                'title': 'Kurangi Plastik',
-                'summary': 'Ringkasan singkat',
-                'category': 'reduce',
-                'category_label': 'Pengurangan sampah',
-                'published_at': '2026-11-20T09:00:00Z',
-                'read_minutes': 3,
-                'cover_url':
-                    'http://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/static/a.webp',
-              },
-            ],
-          }),
-          200,
-        );
-      });
-      final api = EducationApi(
-        baseUrl: origin,
-        publicClient: publicClient,
-        authClient: MockClient((_) async => http.Response('{}', 200)),
-      );
-      addTearDown(api.close);
-
-      final result = await api.fetchArticles(query: 'plastik', category: 'reduce');
-      expect(capturedUri.queryParameters['q'], 'plastik');
-      expect(capturedUri.queryParameters['category'], 'reduce');
-      expect(
-        result.next,
-        'https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/api/education/articles/?page=2',
-      );
-      expect(
-        result.results.single.coverUrl,
-        'https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/static/a.webp',
-      );
-      expect(result.results.single.category, 'reduce');
-    });
-
-    test('fetchDistributions parses stats and falls back when stats absent', () async {
-      final apiWithStats = EducationApi(
-        baseUrl: origin,
-        publicClient: MockClient((_) async {
+    test(
+      'fetchArticles forwards query/category and normalizes cover and next URL',
+      () async {
+        late Uri capturedUri;
+        final publicClient = MockClient((request) async {
+          capturedUri = request.url;
           return http.Response(
             jsonEncode({
               'count': 2,
-              'next': null,
+              'next': 'http://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/api/education/articles/?page=2',
               'previous': null,
-              'stats': {
-                'total_records': 12,
-                'total_quantity': 85,
-                'total_destinations': 4,
-              },
               'results': [
                 {
-                  'id': 5,
-                  'item_name': 'Buku bacaan',
-                  'description': 'Layak baca',
-                  'quantity': 10,
-                  'distributed_at': '2026-11-18',
-                  'destination_name': 'Panti Harapan',
-                  'destination_category': 'Panti Asuhan',
+                  'slug': 'kurangi-plastik',
+                  'title': 'Kurangi Plastik',
+                  'summary': 'Ringkasan singkat',
+                  'category': 'reduce',
+                  'category_label': 'Pengurangan sampah',
+                  'published_at': '2026-11-20T09:00:00Z',
+                  'read_minutes': 3,
+                  'cover_url': 'http://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/static/a.webp',
                 },
               ],
             }),
             200,
           );
-        }),
-        authClient: MockClient((_) async => http.Response('{}', 200)),
-      );
-      addTearDown(apiWithStats.close);
+        });
+        final api = EducationApi(
+          baseUrl: origin,
+          publicClient: publicClient,
+          authClient: MockClient((_) async => http.Response('{}', 200)),
+        );
+        addTearDown(api.close);
 
-      final withStats = await apiWithStats.fetchDistributions();
-      expect(withStats.stats.totalRecords, 12);
-      expect(withStats.stats.totalQuantity, 85);
-      expect(withStats.stats.totalDestinations, 4);
-      expect(withStats.page.results.single.destinationCategory, 'Panti Asuhan');
+        final result = await api.fetchArticles(
+          query: 'plastik',
+          category: 'reduce',
+        );
+        expect(capturedUri.queryParameters['q'], 'plastik');
+        expect(capturedUri.queryParameters['category'], 'reduce');
+        expect(
+          result.next,
+          'https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/api/education/articles/?page=2',
+        );
+        expect(
+          result.results.single.coverUrl,
+          'https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/static/a.webp',
+        );
+        expect(result.results.single.category, 'reduce');
+      },
+    );
 
-      final apiNoStats = EducationApi(
-        baseUrl: origin,
-        publicClient: MockClient((_) async {
-          return http.Response(
-            jsonEncode({
-              'count': 1,
-              'next': null,
-              'previous': null,
-              'results': [
-                {
-                  'id': 6,
-                  'item_name': 'Tas kain',
-                  'quantity': 7,
-                  'distributed_at': '2026-11-19',
-                  'destination_name': 'Komunitas Hijau',
+    test(
+      'fetchDistributions parses stats and falls back when stats absent',
+      () async {
+        final apiWithStats = EducationApi(
+          baseUrl: origin,
+          publicClient: MockClient((_) async {
+            return http.Response(
+              jsonEncode({
+                'count': 2,
+                'next': null,
+                'previous': null,
+                'stats': {
+                  'total_records': 12,
+                  'total_quantity': 85,
+                  'total_destinations': 4,
                 },
-              ],
-            }),
-            200,
-          );
-        }),
-        authClient: MockClient((_) async => http.Response('{}', 200)),
-      );
-      addTearDown(apiNoStats.close);
+                'results': [
+                  {
+                    'id': 5,
+                    'item_name': 'Buku bacaan',
+                    'description': 'Layak baca',
+                    'quantity': 10,
+                    'distributed_at': '2026-11-18',
+                    'destination_name': 'Panti Harapan',
+                    'destination_category': 'Panti Asuhan',
+                  },
+                ],
+              }),
+              200,
+            );
+          }),
+          authClient: MockClient((_) async => http.Response('{}', 200)),
+        );
+        addTearDown(apiWithStats.close);
 
-      final fallback = await apiNoStats.fetchDistributions();
-      expect(fallback.stats.totalRecords, 1);
-      expect(fallback.stats.totalQuantity, 7);
-      expect(fallback.stats.totalDestinations, 1);
-    });
+        final withStats = await apiWithStats.fetchDistributions();
+        expect(withStats.stats.totalRecords, 12);
+        expect(withStats.stats.totalQuantity, 85);
+        expect(withStats.stats.totalDestinations, 4);
+        expect(
+          withStats.page.results.single.destinationCategory,
+          'Panti Asuhan',
+        );
+
+        final apiNoStats = EducationApi(
+          baseUrl: origin,
+          publicClient: MockClient((_) async {
+            return http.Response(
+              jsonEncode({
+                'count': 1,
+                'next': null,
+                'previous': null,
+                'results': [
+                  {
+                    'id': 6,
+                    'item_name': 'Tas kain',
+                    'quantity': 7,
+                    'distributed_at': '2026-11-19',
+                    'destination_name': 'Komunitas Hijau',
+                  },
+                ],
+              }),
+              200,
+            );
+          }),
+          authClient: MockClient((_) async => http.Response('{}', 200)),
+        );
+        addTearDown(apiNoStats.close);
+
+        final fallback = await apiNoStats.fetchDistributions();
+        expect(fallback.stats.totalRecords, 1);
+        expect(fallback.stats.totalQuantity, 7);
+        expect(fallback.stats.totalDestinations, 1);
+      },
+    );
 
     test('fetchEventDetail and fetchPartners parse full metadata and throw EducationApiException on error', () async {
       final api = EducationApi(
@@ -282,7 +292,11 @@ void main() {
       await expectLater(
         () => api.fetchArticleDetail('missing'),
         throwsA(
-          isA<EducationApiException>().having((e) => e.statusCode, 'statusCode', 404),
+          isA<EducationApiException>().having(
+            (e) => e.statusCode,
+            'statusCode',
+            404,
+          ),
         ),
       );
     });
@@ -333,132 +347,146 @@ void main() {
   });
 
   group('EducationApi staff auth & CRUD', () {
-    test('staffLogin extracts CSRF/cookies and sends X-CSRFToken on CRUD POST', () async {
-      String? capturedCookieOnCreate;
-      String? capturedCsrfOnCreate;
-      String? capturedBodyOnCreate;
+    test(
+      'staffLogin extracts CSRF/cookies and sends X-CSRFToken on CRUD POST',
+      () async {
+        String? capturedCookieOnCreate;
+        String? capturedCsrfOnCreate;
+        String? capturedBodyOnCreate;
 
-      final authClient = MockClient((request) async {
-        if (request.url.path == '/accounts/login/' && request.method == 'GET') {
-          return http.Response(
-            '<form><input type="hidden" name="csrfmiddlewaretoken" value="login-csrf-1"></form>',
-            200,
-            headers: {'set-cookie': 'csrftoken=cookie-csrf-1; Path=/'},
-          );
-        }
-        if (request.url.path == '/accounts/login/' && request.method == 'POST') {
-          return http.Response(
-            '',
-            302,
-            headers: {
-              'set-cookie':
-                  'sessionid=sess-abc; HttpOnly; Path=/, csrftoken=cookie-csrf-2; Path=/',
-            },
-          );
-        }
-        if (request.url.path == '/api/education/staff/status/') {
-          return http.Response(
-            jsonEncode({
-              'authenticated': true,
-              'is_staff': true,
-              'username': 'admin_edu',
-            }),
-            200,
-          );
-        }
-        if (request.url.path == '/api/education/manage/articles/' &&
-            request.method == 'POST') {
-          capturedCookieOnCreate = request.headers['cookie'];
-          capturedCsrfOnCreate = request.headers['x-csrftoken'];
-          capturedBodyOnCreate = request.body;
-          return http.Response(
-            jsonEncode({
-              'id': 42,
-              'slug': 'panduan-baru',
-              'title': 'Panduan Baru',
-              'summary': 'Ringkasan',
-              'body': 'Isi',
-              'category': 'panduan',
-              'category_label': 'Panduan',
-              'is_published': true,
-              'read_minutes': 1,
-              'cover_url': '$origin/static/cover.webp',
-            }),
-            201,
-          );
-        }
-        return http.Response('{}', 404);
-      });
-
-      final api = EducationApi(
-        baseUrl: origin,
-        publicClient: MockClient((_) async => http.Response('{}', 200)),
-        authClient: authClient,
-      );
-      addTearDown(api.close);
-
-      final status = await api.staffLogin('admin_edu', 'secret123');
-      expect(status.isStaff, isTrue);
-      expect(status.username, 'admin_edu');
-
-      final created = await api.createArticle({
-        'title': 'Panduan Baru',
-        'summary': 'Ringkasan',
-        'body': 'Isi',
-        'category': 'panduan',
-        'is_published': true,
-      });
-      expect(created.id, 42);
-      expect(capturedCsrfOnCreate, 'cookie-csrf-2');
-      expect(capturedCookieOnCreate, contains('sessionid=sess-abc'));
-      expect(jsonDecode(capturedBodyOnCreate!), containsPair('title', 'Panduan Baru'));
-    });
-
-    test('forbidden or validation errors surface EducationApiException', () async {
-      final api = EducationApi(
-        baseUrl: origin,
-        publicClient: MockClient((_) async => http.Response('{}', 200)),
-        authClient: MockClient((request) async {
-          if (request.url.path == '/accounts/login/') {
+        final authClient = MockClient((request) async {
+          if (request.url.path == '/accounts/login/' &&
+              request.method == 'GET') {
             return http.Response(
-              '<input name="csrfmiddlewaretoken" value="tok">',
+              '<form><input type="hidden" name="csrfmiddlewaretoken" value="login-csrf-1"></form>',
+              200,
+              headers: {'set-cookie': 'csrftoken=cookie-csrf-1; Path=/'},
+            );
+          }
+          if (request.url.path == '/accounts/login/' &&
+              request.method == 'POST') {
+            return http.Response(
+              '',
+              302,
+              headers: {
+                'set-cookie': 'sessionid=sess-abc; HttpOnly; Path=/, csrftoken=cookie-csrf-2; Path=/',
+              },
+            );
+          }
+          if (request.url.path == '/api/education/staff/status/') {
+            return http.Response(
+              jsonEncode({
+                'authenticated': true,
+                'is_staff': true,
+                'username': 'admin_edu',
+              }),
               200,
             );
           }
-          if (request.url.path == '/api/education/manage/events/' &&
+          if (request.url.path == '/api/education/manage/articles/' &&
               request.method == 'POST') {
+            capturedCookieOnCreate = request.headers['cookie'];
+            capturedCsrfOnCreate = request.headers['x-csrftoken'];
+            capturedBodyOnCreate = request.body;
             return http.Response(
               jsonEncode({
-                'end_at': ['Waktu selesai tidak boleh lebih awal.'],
+                'id': 42,
+                'slug': 'panduan-baru',
+                'title': 'Panduan Baru',
+                'summary': 'Ringkasan',
+                'body': 'Isi',
+                'category': 'panduan',
+                'category_label': 'Panduan',
+                'is_published': true,
+                'read_minutes': 1,
+                'cover_url': '$origin/static/cover.webp',
               }),
-              400,
+              201,
             );
           }
-          return http.Response(jsonEncode({'detail': 'Forbidden'}), 403);
-        }),
-      );
-      addTearDown(api.close);
+          return http.Response('{}', 404);
+        });
 
-      await expectLater(
-        () => api.fetchManageArticles(),
-        throwsA(
-          isA<EducationApiException>().having((e) => e.statusCode, 'statusCode', 403),
-        ),
-      );
+        final api = EducationApi(
+          baseUrl: origin,
+          publicClient: MockClient((_) async => http.Response('{}', 200)),
+          authClient: authClient,
+        );
+        addTearDown(api.close);
 
-      await expectLater(
-        () => api.createEvent({'title': 'Tes'}),
-        throwsA(
-          isA<EducationApiException>()
-              .having((e) => e.statusCode, 'statusCode', 400)
-              .having(
-                (e) => e.message,
-                'message',
-                contains('Waktu selesai tidak boleh lebih awal.'),
-              ),
-        ),
-      );
-    });
+        final status = await api.staffLogin('admin_edu', 'secret123');
+        expect(status.isStaff, isTrue);
+        expect(status.username, 'admin_edu');
+
+        final created = await api.createArticle({
+          'title': 'Panduan Baru',
+          'summary': 'Ringkasan',
+          'body': 'Isi',
+          'category': 'panduan',
+          'is_published': true,
+        });
+        expect(created.id, 42);
+        expect(capturedCsrfOnCreate, 'cookie-csrf-2');
+        expect(capturedCookieOnCreate, contains('sessionid=sess-abc'));
+        expect(
+          jsonDecode(capturedBodyOnCreate!),
+          containsPair('title', 'Panduan Baru'),
+        );
+      },
+    );
+
+    test(
+      'forbidden or validation errors surface EducationApiException',
+      () async {
+        final api = EducationApi(
+          baseUrl: origin,
+          publicClient: MockClient((_) async => http.Response('{}', 200)),
+          authClient: MockClient((request) async {
+            if (request.url.path == '/accounts/login/') {
+              return http.Response(
+                '<input name="csrfmiddlewaretoken" value="tok">',
+                200,
+              );
+            }
+            if (request.url.path == '/api/education/manage/events/' &&
+                request.method == 'POST') {
+              return http.Response(
+                jsonEncode({
+                  'end_at': ['Waktu selesai tidak boleh lebih awal.'],
+                }),
+                400,
+              );
+            }
+            return http.Response(jsonEncode({'detail': 'Forbidden'}), 403);
+          }),
+        );
+        addTearDown(api.close);
+
+        await expectLater(
+          () => api.fetchManageArticles(),
+          throwsA(
+            isA<EducationApiException>().having(
+              (e) => e.statusCode,
+              'statusCode',
+              403,
+            ),
+          ),
+        );
+
+        await expectLater(
+          () => api.createEvent({'title': 'Tes'}),
+          throwsA(
+            isA<EducationApiException>()
+                .having((e) => e.statusCode, 'statusCode', 400)
+                .having(
+                  (e) => e.message,
+                  'message',
+                  contains('Waktu selesai tidak boleh lebih awal.'),
+                ),
+          ),
+        );
+      },
+    );
 
     test('accountTransport shares cookies/CSRF with checkStaffStatus, staffLocations, and multipart uploads', () async {
       final sampleBytes = Uint8List.fromList([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -501,8 +529,7 @@ void main() {
               }),
               200,
               headers: {
-                'set-cookie':
-                    'csrftoken=raw2; Path=/, sessionid=shared-sess-42; Max-Age=3600; HttpOnly; Path=/',
+                'set-cookie': 'csrftoken=raw2; Path=/, sessionid=shared-sess-42; Max-Age=3600; HttpOnly; Path=/',
               },
             );
           }
@@ -609,7 +636,10 @@ void main() {
       expect(locs.single.latitude, -6.4025);
       expect(locs.single.longitude, 106.7942);
 
-      final photo = PickedEducationImage(filename: 'sample.png', bytes: sampleBytes);
+      final photo = PickedEducationImage(
+        filename: 'sample.png',
+        bytes: sampleBytes,
+      );
       final article = await api.createArticle({
         'title': 'Artikel Foto',
         'summary': 'Ringkas',
@@ -640,9 +670,18 @@ void main() {
       expect(uploadHeaders.length, 3);
       for (int i = 0; i < 3; i++) {
         expect(uploadHeaders[i]['x-csrftoken'], 'masked-csrf-2');
-        expect(uploadHeaders[i]['cookie'], contains('sessionid=shared-sess-42'));
-        expect(uploadHeaders[i]['content-type'], startsWith('multipart/form-data'));
-        expect(uploadBodies[i], contains('name="image"; filename="sample.png"'));
+        expect(
+          uploadHeaders[i]['cookie'],
+          contains('sessionid=shared-sess-42'),
+        );
+        expect(
+          uploadHeaders[i]['content-type'],
+          startsWith('multipart/form-data'),
+        );
+        expect(
+          uploadBodies[i],
+          contains('name="image"; filename="sample.png"'),
+        );
       }
     });
   });
