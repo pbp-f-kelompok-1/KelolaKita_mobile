@@ -11,14 +11,14 @@
   <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
 </p>
 
-<a href="docs/demo/kelolakita-demo.mp4">
+<a href="https://pbp-f-kelompok-1.github.io/KelolaKita_mobile/">
   <img src="docs/demo/kelolakita-demo-poster.jpg" alt="Cuplikan video demo KelolaKita Mobile" width="760" />
 </a>
 
 <p>
-  <a href="docs/demo/kelolakita-demo.mp4"><strong>Tonton video demo</strong></a>
+  <a href="https://pbp-f-kelompok-1.github.io/KelolaKita_mobile/"><strong>Buka halaman preview</strong></a>
   &nbsp;|&nbsp;
-  <a href="https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/">Buka website KelolaKita</a>
+  <a href="https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/">Website KelolaKita</a>
   &nbsp;|&nbsp;
   <a href="https://github.com/pbp-f-kelompok-1/KelolaKita_mobile/releases/latest">Unduh APK</a>
   &nbsp;|&nbsp;
@@ -499,7 +499,7 @@ Implementasi penuh modul **Penyaluran, Komunitas & Edukasi** (`Glenn Josia Devan
 | `GET /api/education/distributions/` | Catatan penyaluran tersalurkan beserta agregasi `stats` (`total_records`, `total_quantity`, `total_destinations`) |
 | `GET /api/education/partners/` | Direktori panti asuhan & komunitas aktif; mendukung `?q=` dan `?category=` |
 
-### Endpoint Pengelola (Staff Aktif · Session + CSRF)
+### Endpoint Pengelola (Staff Aktif, Session + CSRF)
 
 | Endpoint | Fungsi |
 |---|---|
