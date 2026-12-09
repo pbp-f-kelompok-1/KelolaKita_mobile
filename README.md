@@ -16,7 +16,7 @@
 </a>
 
 <p>
-  <a href="https://pbp-f-kelompok-1.github.io/KelolaKita_mobile/"><strong>Buka halaman preview</strong></a>
+  <a href="https://pbp-f-kelompok-1.github.io/KelolaKita_mobile/"><strong>Coba aplikasi versi web</strong></a>
   &nbsp;|&nbsp;
   <a href="https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/">Website KelolaKita</a>
   &nbsp;|&nbsp;
