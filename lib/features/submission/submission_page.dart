@@ -199,6 +199,9 @@ class _SubmissionPageState extends State<SubmissionPage> {
           statusLabel: submission.kategoriPenanganan,
           isPending: submission.kategoriPenanganan.toLowerCase() == 'menunggu',
           submittedAtText: dateText,
+          imageUrl: submission.fotoBarang.isNotEmpty
+              ? submission.fotoBarang.first.gambar
+              : null,
         ),
       ),
     );

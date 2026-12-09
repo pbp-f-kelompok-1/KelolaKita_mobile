@@ -18,6 +18,7 @@ class SubmissionConfirm extends StatefulWidget {
     required this.condition,
     required this.description,
     this.imageBytes,
+    this.imageName,
     this.imageUrl,
     this.accountController,
     this.apiClient,
@@ -28,6 +29,7 @@ class SubmissionConfirm extends StatefulWidget {
   final String condition;
   final String description;
   final Uint8List? imageBytes;
+  final String? imageName;
   final String? imageUrl;
   final AccountController? accountController;
   final ApiClient? apiClient;
@@ -106,6 +108,8 @@ class _SubmissionConfirmState extends State<SubmissionConfirm> {
           'kondisi_barang': widget.condition,
           'catatan_tambahan': widget.description,
         },
+        imageBytes: widget.imageBytes,
+        imageName: widget.imageName,
       );
       if (!mounted) return;
 
