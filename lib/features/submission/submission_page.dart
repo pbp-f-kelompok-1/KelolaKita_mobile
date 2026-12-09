@@ -71,7 +71,12 @@ class _SubmissionPageState extends State<SubmissionPage> {
   }
 
   Future<List<Pemeriksaan>> _fetchSubmissions() async {
-    final response = await _apiClient.getPenanganan();
+    final controller = widget.accountController;
+    final response = controller == null
+        ? await _apiClient.getPenanganan()
+        : await _apiClient.getPenangananWithSession(
+            transport: controller.api.transport,
+          );
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('Server returned HTTP ${response.statusCode}.');
     }
@@ -183,13 +188,17 @@ class _SubmissionPageState extends State<SubmissionPage> {
     );
   }
 
-  void _openDetail(Pemeriksaan submission) {
+  Future<void> _openDetail(Pemeriksaan submission) async {
     final dateText = _formatSubmissionDate(submission.createdAt);
-    Navigator.push<void>(
+    final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute<void>(
+      MaterialPageRoute<bool>(
         builder: (_) => SubmissionDetail(
           code: submission.id ?? 'Pengajuan',
+          submissionId: submission.id,
+          apiClient: _apiClient,
+          accountController: widget.accountController,
+          onUpdated: _refresh,
           dateText: dateText,
           itemName: submission.namaBarang,
           category: submission.kategoriBarang,
@@ -205,6 +214,7 @@ class _SubmissionPageState extends State<SubmissionPage> {
         ),
       ),
     );
+    if (changed == true && mounted) await _refresh();
   }
 
   Future<void> _openAccount() async {

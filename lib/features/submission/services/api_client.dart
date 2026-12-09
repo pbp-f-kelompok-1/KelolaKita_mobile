@@ -63,6 +63,28 @@ class ApiClient {
     required AccountTransport transport,
   }) => transport.request('GET', _penangananPath, requiresSession: true);
 
+  Future<http.Response> patchPenangananWithSession({
+    required AccountTransport transport,
+    required String id,
+    required Map<String, dynamic> data,
+  }) => transport.request(
+    'PATCH',
+    '$_penangananPath${Uri.encodeComponent(id)}/',
+    jsonBody: data,
+    requiresSession: true,
+    unsafe: true,
+  );
+
+  Future<http.Response> deletePenangananWithSession({
+    required AccountTransport transport,
+    required String id,
+  }) => transport.request(
+    'DELETE',
+    '$_penangananPath${Uri.encodeComponent(id)}/',
+    requiresSession: true,
+    unsafe: true,
+  );
+
   Future<http.Response> postPenangananWithSession({
     required AccountTransport transport,
     required Map<String, dynamic> data,
@@ -85,8 +107,9 @@ class ApiClient {
           if (e.value != null) e.key: e.value.toString(),
       },
       imageBytes: imageBytes,
-      imageName:
-          (imageName == null || imageName.isEmpty) ? 'foto.jpg' : imageName,
+      imageName: (imageName == null || imageName.isEmpty)
+          ? 'foto.jpg'
+          : imageName,
     );
   }
 
