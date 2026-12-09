@@ -503,27 +503,30 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
     ];
   }
 
-  /// Ringkasan barang dari langkah 1, dengan jalan kembali untuk mengubahnya.
+  /// Ringkasan barang dari langkah 1 (bukan daftar lengkap), dengan jalan
+  /// kembali untuk mengubahnya.
   List<Widget> _buildItems(ScheduleOptions options) {
     final error = _errors['barang'];
-    final items = options.items.where((item) => _itemIds.contains(item.id));
+    final items = options.items
+        .where((item) => _itemIds.contains(item.id))
+        .toList(growable: false);
     return [
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Barang yang disetor (${_itemIds.length})',
+            'Barang yang disetor',
             style: ScheduleText.labelM.copyWith(
               color: error == null ? EduColors.text : EduColors.danger,
             ),
           ),
-          for (final item in items) ...[
+          if (items.isNotEmpty) ...[
             const SizedBox(height: 8),
             ScheduleListRow(
               icon: ScheduleIcons.book,
-              title: item.name,
-              subtitle: '${item.category} · ${item.condition}',
-              status: 'Siap disetor · ${item.handling}',
+              title: '${items.length} barang akan disetor',
+              subtitle: itemNamesSummary(items),
+              status: handlingSummary(items),
             ),
           ],
           if (error != null) ...[
@@ -544,5 +547,23 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
         ],
       ),
     ];
+  }
+
+  /// Nama barang yang diringkas: dua nama pertama, sisanya "+N lainnya".
+  @visibleForTesting
+  static String itemNamesSummary(List<ScheduleItem> items, {int shown = 2}) {
+    final names = items.take(shown).map((item) => item.name).join(', ');
+    final rest = items.length - shown;
+    return rest > 0 ? '$names +$rest lainnya' : names;
+  }
+
+  /// Rincian kategori penanganan, mis. "2 Recycle · 1 Reuse".
+  @visibleForTesting
+  static String handlingSummary(List<ScheduleItem> items) {
+    final counts = <String, int>{};
+    for (final item in items) {
+      counts[item.handling] = (counts[item.handling] ?? 0) + 1;
+    }
+    return counts.entries.map((e) => '${e.value} ${e.key}').join(' · ');
   }
 }

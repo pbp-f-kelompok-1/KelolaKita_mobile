@@ -42,10 +42,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pilih barang'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Langkah 1 dari 2: Barang'),
-      findsOneWidget,
-    );
+    expect(find.bySemanticsLabel('Langkah 1 dari 2: Barang'), findsOneWidget);
     expect(find.text('Buat jadwal'), findsNothing);
 
     // Lebih dari satu barang: belum ada yang dipilih otomatis.
@@ -64,12 +61,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Buat jadwal'), findsOneWidget);
-    expect(
-      find.bySemanticsLabel('Langkah 2 dari 2: Jadwal'),
-      findsOneWidget,
-    );
-    expect(find.text('Barang yang disetor (1)'), findsOneWidget);
+    expect(find.bySemanticsLabel('Langkah 2 dari 2: Jadwal'), findsOneWidget);
+    expect(find.text('1 barang akan disetor'), findsOneWidget);
     expect(find.text('Buku pelajaran'), findsOneWidget);
+    expect(find.text('1 Reuse'), findsOneWidget);
     expect(find.text('Botol plastik'), findsNothing);
 
     // Kembali ke langkah 1 tanpa kehilangan pilihan.

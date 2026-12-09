@@ -97,8 +97,10 @@ void main() {
     // Langkah 2: tanggal pertama yang masih punya slot (21 Nov) dan sesi
     // yang tersedia (siang) dipilih otomatis.
     expect(find.text('Buat jadwal'), findsOneWidget);
-    expect(find.text('Barang yang disetor (1)'), findsOneWidget);
-    expect(find.text('Siap disetor · Recycle'), findsOneWidget);
+    expect(find.text('Barang yang disetor'), findsOneWidget);
+    expect(find.text('1 barang akan disetor'), findsOneWidget);
+    expect(find.text('Botol plastik'), findsOneWidget);
+    expect(find.text('1 Recycle'), findsOneWidget);
     expect(find.text('Sabtu, 21 November 2026'), findsOneWidget);
     expect(find.text('Siang · 13.00–16.30'), findsOneWidget);
 
