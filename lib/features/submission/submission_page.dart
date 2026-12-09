@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import '../account/account_access_page.dart';
 import '../account/account_controller.dart';
 import '../account/account_page.dart';
+import '../account/account_transport.dart';
 import 'submission_detail.dart';
 import 'submission_form.dart';
 import 'models/pemeriksaan.dart';
@@ -55,23 +57,74 @@ class _SubmissionPageState extends State<SubmissionPage> {
   late final ApiClient _apiClient;
   late final bool _ownsApiClient;
   late Future<List<Pemeriksaan>> _submissionsFuture;
+  int? _accountId;
 
   @override
   void initState() {
     super.initState();
     _ownsApiClient = widget.apiClient == null;
     _apiClient = widget.apiClient ?? ApiClient();
+    _accountId = widget.accountController?.profile?.id;
+    widget.accountController?.addListener(_onAccountChanged);
     _submissionsFuture = _fetchSubmissions();
+  }
+
+  /// Daftar dan foto hanya milik akun yang sedang masuk. Saat akun berubah
+  /// (masuk, keluar, ganti akun) buang cache foto dan muat ulang daftar.
+  void _onAccountChanged() {
+    if (!mounted) return;
+    final id = widget.accountController?.profile?.id;
+    if (id != _accountId) {
+      _accountId = id;
+      _photoCache.clear();
+      _refresh();
+    } else {
+      setState(() {});
+    }
   }
 
   @override
   void dispose() {
+    widget.accountController?.removeListener(_onAccountChanged);
     if (_ownsApiClient) _apiClient.close();
     super.dispose();
   }
 
+  final Map<String, Future<Uint8List?>> _photoCache = {};
+
+  bool get _isRestoringSession {
+    final status = widget.accountController?.authStatus;
+    return status == AuthStatus.initial || status == AuthStatus.restoring;
+  }
+
+  AccountTransport? get _sessionTransport {
+    final controller = widget.accountController;
+    return controller != null && controller.hasVerifiedSession
+        ? controller.api.transport
+        : null;
+  }
+
+  /// Null bila tidak ada sesi: pemanggil memakai `Image.network` biasa.
+  Future<Uint8List?> Function(String url)? get _photoLoader {
+    final transport = _sessionTransport;
+    if (transport == null) return null;
+    return (url) => _photoCache.putIfAbsent(
+      url,
+      () => _apiClient.getPhotoWithSession(transport: transport, url: url),
+    );
+  }
+
   Future<List<Pemeriksaan>> _fetchSubmissions() async {
-    final response = await _apiClient.getPenanganan();
+    final transport = _sessionTransport;
+    final controller = widget.accountController;
+    if (controller != null &&
+        transport == null &&
+        controller.authStatus != AuthStatus.unavailable) {
+      throw const _SignInRequired();
+    }
+    final response = transport == null
+        ? await _apiClient.getPenanganan()
+        : await _apiClient.getPenangananWithSession(transport: transport);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception('Server returned HTTP ${response.statusCode}.');
     }
@@ -162,6 +215,8 @@ class _SubmissionPageState extends State<SubmissionPage> {
         builder: (_) => SubmissionForm(accountController: controller),
       ),
     );
+    if (!mounted) return;
+    if (controller?.hasVerifiedSession ?? false) await _refresh();
   }
 
   void _showSessionNotice(String message, {bool offerRetry = false}) {
@@ -183,9 +238,17 @@ class _SubmissionPageState extends State<SubmissionPage> {
     );
   }
 
-  void _openDetail(Pemeriksaan submission) {
+  Future<void> _openDetail(Pemeriksaan submission) async {
     final dateText = _formatSubmissionDate(submission.createdAt);
-    Navigator.push<void>(
+    final photoUrl = submission.fotoBarang.isNotEmpty
+        ? submission.fotoBarang.first.gambar
+        : null;
+    final loader = _photoLoader;
+    final photoBytes = (photoUrl != null && loader != null)
+        ? await loader(photoUrl)
+        : null;
+    if (!mounted) return;
+    await Navigator.push<void>(
       context,
       MaterialPageRoute<void>(
         builder: (_) => SubmissionDetail(
@@ -199,9 +262,8 @@ class _SubmissionPageState extends State<SubmissionPage> {
           statusLabel: submission.kategoriPenanganan,
           isPending: submission.kategoriPenanganan.toLowerCase() == 'menunggu',
           submittedAtText: dateText,
-          imageUrl: submission.fotoBarang.isNotEmpty
-              ? submission.fotoBarang.first.gambar
-              : null,
+          imageBytes: photoBytes,
+          imageUrl: photoUrl,
         ),
       ),
     );
@@ -238,8 +300,6 @@ class _SubmissionPageState extends State<SubmissionPage> {
         ),
       ),
     );
-    if (!mounted) return;
-    if (controller.hasVerifiedSession) await _refresh();
   }
 
   Future<void> _refresh() {
@@ -321,13 +381,23 @@ class _SubmissionPageState extends State<SubmissionPage> {
                 ],
               ),
               const SizedBox(height: 24),
-              if (snapshot.connectionState == ConnectionState.waiting)
+              if (snapshot.connectionState == ConnectionState.waiting ||
+                  (snapshot.error is _SignInRequired && _isRestoringSession))
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 48),
                   child: Center(
                     child: CircularProgressIndicator(
                       semanticsLabel: 'Memuat daftar pengajuan',
                     ),
+                  ),
+                )
+              else if (snapshot.error is _SignInRequired)
+                _SubmissionMessage(
+                  icon: Icons.lock_outline,
+                  message: 'Masuk untuk melihat pengajuan barang Anda.',
+                  action: TextButton(
+                    onPressed: _openAccount,
+                    child: const Text('Masuk'),
                   ),
                 )
               else if (snapshot.hasError)
@@ -378,6 +448,7 @@ class _SubmissionPageState extends State<SubmissionPage> {
                   _SubmissionItemCard(
                     submission: submissions[index],
                     statusColor: _statusColor(submissions[index]),
+                    photoLoader: _photoLoader,
                     onTap: () => _openDetail(submissions[index]),
                   ),
                   if (index < submissions.length - 1)
@@ -416,6 +487,11 @@ class _SubmissionPageState extends State<SubmissionPage> {
         ? _statusAcceptedColor
         : _statusPendingColor;
   }
+}
+
+/// Daftar tidak dapat dimuat karena belum ada sesi akun yang terverifikasi.
+class _SignInRequired implements Exception {
+  const _SignInRequired();
 }
 
 class _StatCard extends StatelessWidget {
@@ -462,11 +538,13 @@ class _SubmissionItemCard extends StatelessWidget {
     required this.submission,
     required this.statusColor,
     required this.onTap,
+    this.photoLoader,
   });
 
   final Pemeriksaan submission;
   final Color statusColor;
   final VoidCallback onTap;
+  final Future<Uint8List?> Function(String url)? photoLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -481,18 +559,11 @@ class _SubmissionItemCard extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: colors.secondaryContainer,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  Icons.inventory_2_outlined,
-                  color: colors.onSurface,
-                  size: 26,
-                ),
+              _SubmissionThumbnail(
+                imageUrl: submission.fotoBarang.isNotEmpty
+                    ? submission.fotoBarang.first.gambar
+                    : null,
+                loader: photoLoader,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -528,6 +599,58 @@ class _SubmissionItemCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SubmissionThumbnail extends StatelessWidget {
+  const _SubmissionThumbnail({this.imageUrl, this.loader});
+
+  final String? imageUrl;
+  final Future<Uint8List?> Function(String url)? loader;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final url = imageUrl;
+
+    Widget placeholder() =>
+        Icon(Icons.inventory_2_outlined, color: colors.onSurface, size: 26);
+
+    Widget photo(String url) {
+      final load = loader;
+      if (load == null) {
+        return Image.network(
+          url,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => placeholder(),
+          loadingBuilder: (_, child, progress) =>
+              progress == null ? child : placeholder(),
+        );
+      }
+      return FutureBuilder<Uint8List?>(
+        future: load(url),
+        builder: (_, snapshot) {
+          final bytes = snapshot.data;
+          if (bytes == null) return placeholder();
+          return Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => placeholder(),
+          );
+        },
+      );
+    }
+
+    return Container(
+      width: 56,
+      height: 56,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: colors.secondaryContainer,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: (url == null || url.isEmpty) ? placeholder() : photo(url),
     );
   }
 }
