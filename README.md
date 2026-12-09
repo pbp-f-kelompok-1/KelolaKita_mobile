@@ -11,13 +11,9 @@
   <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
 </p>
 
-<a href="https://pbp-f-kelompok-1.github.io/KelolaKita_mobile/">
-  <img src="docs/demo/preview-dua-layar.jpg" alt="Pratinjau KelolaKita Mobile di HP dan versi web di laptop" width="920" />
-</a>
+<img src="docs/demo/preview-dua-layar.jpg" alt="Pratinjau KelolaKita Mobile di HP dan di laptop" width="920" />
 
 <p>
-  <a href="https://pbp-f-kelompok-1.github.io/KelolaKita_mobile/"><strong>Coba aplikasi versi web</strong></a>
-  &nbsp;|&nbsp;
   <a href="https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/">Website KelolaKita</a>
   &nbsp;|&nbsp;
   <a href="https://github.com/pbp-f-kelompok-1/KelolaKita_mobile/releases/latest">Unduh APK</a>
