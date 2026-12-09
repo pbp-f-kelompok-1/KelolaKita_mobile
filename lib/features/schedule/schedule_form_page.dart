@@ -524,6 +524,7 @@ class _ScheduleFormPageState extends State<ScheduleFormPage> {
             const SizedBox(height: 8),
             ScheduleListRow(
               icon: ScheduleIcons.book,
+              imageUrl: items.first.imageUrl,
               title: '${items.length} barang akan disetor',
               subtitle: itemNamesSummary(items),
               status: handlingSummary(items),

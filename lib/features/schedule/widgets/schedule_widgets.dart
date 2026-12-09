@@ -320,10 +320,15 @@ class ScheduleListRow extends StatelessWidget {
     this.statusColor = EduColors.success,
     this.trailing = ListRowTrailing.none,
     this.selected = false,
+    this.imageUrl,
     this.onTap,
   });
 
   final ScheduleIcons icon;
+
+  /// Foto kecil pengganti [icon]; ikon tetap tampil saat foto belum ada,
+  /// sedang dimuat, atau gagal dimuat.
+  final String? imageUrl;
   final String title;
   final String subtitle;
   final String? status;
@@ -353,16 +358,7 @@ class ScheduleListRow extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Container(
-                width: 52,
-                height: 60,
-                decoration: BoxDecoration(
-                  color: EduColors.raised,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: ScheduleIcon(icon),
-              ),
+              _RowThumbnail(icon: icon, imageUrl: imageUrl),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -399,6 +395,45 @@ class ScheduleListRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Kotak 52×60 di kiri [ScheduleListRow]: foto bila ada, selain itu ikon.
+class _RowThumbnail extends StatelessWidget {
+  const _RowThumbnail({required this.icon, this.imageUrl});
+
+  final ScheduleIcons icon;
+  final String? imageUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Center(child: ScheduleIcon(icon));
+    final url = imageUrl;
+    return Container(
+      width: 52,
+      height: 60,
+      decoration: BoxDecoration(
+        color: EduColors.raised,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: url == null
+          ? fallback
+          : ExcludeSemantics(
+              child: Image.network(
+                url,
+                key: ValueKey(url),
+                width: 52,
+                height: 60,
+                fit: BoxFit.cover,
+                // `<img>` di web: tidak kena CORS seperti fetch ke host lain.
+                webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+                loadingBuilder: (_, child, progress) =>
+                    progress == null ? child : fallback,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+            ),
+    );
+  }
 }
 
 enum ButtonIntent { primary, secondary, danger }
