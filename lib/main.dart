@@ -106,7 +106,10 @@ class _AppShellState extends State<_AppShell> {
           onOpenProfile: _openProfile,
         ),
         1 => LocationPage(onOpenProfile: _openProfile),
-        2 => SubmissionPage(onOpenProfile: _openProfile),
+        2 => SubmissionPage(
+          accountController: _account,
+          onOpenProfile: _openProfile,
+        ),
         3 => SchedulePage(
           accountController: _account,
           onOpenProfile: _openProfile,
