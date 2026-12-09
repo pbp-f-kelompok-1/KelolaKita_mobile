@@ -11,7 +11,6 @@ class AccountProfile {
     this.address = '',
     this.avatarUrl = '',
     this.role = 'user',
-    this.points = 0,
     this.updatedAt = '',
   });
 
@@ -26,7 +25,6 @@ class AccountProfile {
   final String address;
   final String avatarUrl;
   final String role;
-  final int points;
   final String updatedAt;
 
   String get fullName => serverFullName.isNotEmpty
@@ -69,7 +67,6 @@ class AccountProfile {
       serverFullName: field<String>(account, 'full_name'),
       isActive: field<bool>(account, 'is_active'),
       role: role,
-      points: field<int>(nested, 'points'),
       phoneNumber: field<String>(nested, 'phone_number'),
       address: field<String>(nested, 'address'),
       avatarUrl: field<String>(nested, 'avatar_url'),

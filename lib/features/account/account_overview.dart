@@ -90,35 +90,6 @@ class AccountOverview extends StatelessWidget {
                 style: TextStyle(color: colors.onSurfaceVariant),
               ),
               const SizedBox(height: 20),
-              ForestGlass(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(LucideIcons.leaf, color: accountSage, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Poin lingkungan',
-                            style: theme.textTheme.labelMedium,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${profile.points} poin dampak',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: colors.onSecondaryContainer,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
               AccountAction(
                 'Edit profil',
                 icon: LucideIcons.pencil,

@@ -194,7 +194,7 @@ class _AccountAccessPageState extends State<AccountAccessPage> {
                         _login
                             ? 'Selamat datang kembali'
                             : 'Mulai perjalananmu',
-                        subtitle: _login ? 'Masuk untuk membuka profilmu.' : 'Buat akun untuk menyimpan profil dan melihat poinmu.',
+                        subtitle: _login ? 'Masuk untuk membuka profilmu.' : 'Buat akun untuk menyimpan profilmu.',
                       ),
                     ],
                   ),

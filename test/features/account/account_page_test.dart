@@ -18,7 +18,6 @@ const user = AccountProfile(
   firstName: 'Rayna',
   lastName: 'Kayla',
   email: 'rayna@example.com',
-  points: 17,
 );
 
 class FakeAccountApi extends AccountApi {
@@ -150,7 +149,6 @@ void main() {
       await tester.tap(find.text('Masuk ke KelolaKita'));
       await tester.pumpAndSettle();
       expect(find.text('Rayna Kayla'), findsOneWidget);
-      expect(find.text('17 poin dampak'), findsOneWidget);
       expect(api.password, ' secret pass ');
       expect(api.rememberMe, isFalse);
       expect(find.byType(BackButton), findsOneWidget);
