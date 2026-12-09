@@ -15,7 +15,8 @@ HOP_HEADERS = {"connection", "keep-alive", "proxy-authenticate", "proxy-authoriz
 
 class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path.startswith(("/accounts/", "/api/")):
+        # /media/ = foto unggahan (mis. foto barang) yang URL-nya memakai Host proxy.
+        if self.path.startswith(("/accounts/", "/api/", "/media/")):
             self.proxy()
         else:
             super().do_GET()
