@@ -5,11 +5,21 @@ import 'package:latlong2/latlong.dart';
 // Import relatif agar tes dapat memuat file tanpa mengandalkan nama package.
 import 'package:kelolakita_mobile/features/location/location_form_page.dart';
 
+/// Form memakai ListView yang membangun anak secara lazy, dan `validate()`
+/// hanya memeriksa field yang sedang terbangun. Layar tinggi memastikan semua
+/// field dan tombol simpan ikut terbangun tanpa perlu menggulir.
+void _useTallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   group('LocationFormPage', () {
     testWidgets('menampilkan pesan validasi jika field wajib kosong', (
       tester,
     ) async {
+      _useTallScreen(tester);
       await tester.pumpWidget(
         MaterialApp(
           home: LocationFormPage(
@@ -18,14 +28,6 @@ void main() {
         ),
       );
 
-      final saveButton = find.text('Simpan perubahan');
-
-      await tester.scrollUntilVisible(
-        saveButton,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.tap(saveButton);
       await tester.tap(find.text('Simpan perubahan'));
       await tester.pumpAndSettle();
 
@@ -58,6 +60,7 @@ void main() {
     });
 
     testWidgets('menyimpan data form dan mengembalikan hasil', (tester) async {
+      _useTallScreen(tester);
       Map<String, dynamic>? result;
 
       await tester.pumpWidget(

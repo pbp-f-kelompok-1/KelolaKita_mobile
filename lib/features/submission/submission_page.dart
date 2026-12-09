@@ -367,19 +367,23 @@ class _SubmissionPageState extends State<SubmissionPage> {
                     ),
                   ),
                   const SizedBox(width: 16),
-                  InkWell(
-                    onTap: _openAccount,
-                    borderRadius: BorderRadius.circular(24),
-                    child: Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: colors.secondaryContainer,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.person_outline,
-                        color: colors.onSurface,
+                  // Tooltip "Profil" sama dengan tombol profil di tab lain.
+                  Tooltip(
+                    message: 'Profil',
+                    child: InkWell(
+                      onTap: _openAccount,
+                      borderRadius: BorderRadius.circular(24),
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: colors.secondaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.person_outline,
+                          color: colors.onSurface,
+                        ),
                       ),
                     ),
                   ),
