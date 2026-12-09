@@ -2,22 +2,32 @@
 
 # KelolaKita Mobile
 
-**Satu KelolaKita, dua layar — kelola barang dan sampah lebih terarah.**
+**Satu KelolaKita, dua layar.**
 
 <p>
   <img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
   <img src="https://img.shields.io/badge/Dart-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart" />
   <img src="https://img.shields.io/badge/Django_REST_Framework-A30000?style=for-the-badge&logo=django&logoColor=white" alt="Django REST Framework" />
-  <a href="https://github.com/pbp-f-kelompok-1/KelolaKita_mobile/releases/latest"><img src="https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK" /></a>
+  <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
 </p>
 
 <a href="docs/demo/kelolakita-demo.mp4">
   <img src="docs/demo/kelolakita-demo-poster.jpg" alt="Cuplikan video demo KelolaKita Mobile" width="760" />
 </a>
 
-**▶️ [Tonton video demo](docs/demo/kelolakita-demo.mp4)** · **[Website](https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/)** · **[Unduh APK](https://github.com/pbp-f-kelompok-1/KelolaKita_mobile/releases/latest)** · **[Desain Figma](https://www.figma.com/design/E6eEv496fcyYML29RvCyhH/KelolaKita_ProyekAkhirSemester_PBP)**
+<p>
+  <a href="docs/demo/kelolakita-demo.mp4"><strong>Tonton video demo</strong></a>
+  &nbsp;|&nbsp;
+  <a href="https://rafa-darussalam-kelolakita.pws.cs.ui.ac.id/">Buka website KelolaKita</a>
+  &nbsp;|&nbsp;
+  <a href="https://github.com/pbp-f-kelompok-1/KelolaKita_mobile/releases/latest">Unduh APK</a>
+  &nbsp;|&nbsp;
+  <a href="https://www.figma.com/design/E6eEv496fcyYML29RvCyhH/KelolaKita_ProyekAkhirSemester_PBP">Desain Figma</a>
+</p>
 
-PBP F · Kelompok 01
+<p>
+  <strong>Kelas</strong> PBP F | <strong>Kelompok</strong> 01
+</p>
 
 </div>
 
