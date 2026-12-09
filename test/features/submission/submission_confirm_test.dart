@@ -66,7 +66,7 @@ Future<AccountController> _authenticatedController({
           },
         );
       }
-      if (request.url.path == '/api/v1/penanganan/') {
+      if (request.url.path == '/api/v1/pengajuan/') {
         onSubmission(request);
         return http.Response(
           submissionStatus == 201
@@ -109,7 +109,7 @@ void main() {
     var submissionSent = false;
     final controller = await _guestController(
       onRequest: (request) {
-        if (request.url.path == '/api/v1/penanganan/') submissionSent = true;
+        if (request.url.path == '/api/v1/pengajuan/') submissionSent = true;
       },
     );
     addTearDown(controller.dispose);
