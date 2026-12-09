@@ -50,7 +50,7 @@ class AccountProfile {
     }
 
     final role = field<String>(nested, 'role');
-    if (!const {'user', 'manager', 'partner'}.contains(role)) {
+    if (!const {'user', 'manager', 'partner', 'superuser'}.contains(role)) {
       throw const FormatException('Invalid account role.');
     }
     final updated = field<String>(nested, 'updated_at');
