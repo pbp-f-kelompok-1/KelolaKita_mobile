@@ -10,6 +10,8 @@ import 'package:kelolakita_mobile/features/account/session_store.dart';
 import 'package:kelolakita_mobile/features/submission/submission_confirm.dart';
 import 'package:kelolakita_mobile/features/submission/submission_success.dart';
 
+import 'multipart_test_utils.dart';
+
 class _MemorySessionStore implements SessionStore {
   final values = <String, String>{};
 
@@ -163,7 +165,7 @@ void main() {
       contains('sessionid=session-cookie'),
     );
     expect(submissionRequest?.headers.containsKey('authorization'), isFalse);
-    expect(jsonDecode(submissionRequest!.body), {
+    expect(multipartFields(submissionRequest!), {
       'nama_barang': 'Buku',
       'kategori_barang': 'Pakaian',
       'kondisi_barang': 'Layak pakai',

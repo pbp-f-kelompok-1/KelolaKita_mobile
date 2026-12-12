@@ -110,16 +110,29 @@ class AccountTransport {
     }
   }
 
+  /// Sends one same-origin request in this Django session.
+  ///
+  /// The body is either [jsonBody] (`application/json`) or a multipart form
+  /// built from [fields] and [files] (`multipart/form-data`, for uploads).
+  /// The two cannot be combined. Session cookies, CSRF and error handling are
+  /// the same for both, so uploads need no transport logic of their own.
   Future<http.Response> request(
     String method,
     String sameOriginPath, {
     Map<String, dynamic>? jsonBody,
+    Map<String, String>? fields,
+    List<http.MultipartFile>? files,
     bool requiresSession = false,
     bool unsafe = false,
     bool notifySessionExpired = true,
+    Duration timeout = const Duration(seconds: 15),
   }) async {
     if (!sameOriginPath.startsWith('/') || sameOriginPath.startsWith('//')) {
       throw ArgumentError('A same-origin absolute path is required.');
+    }
+    final multipart = fields != null || files != null;
+    if (multipart && jsonBody != null) {
+      throw ArgumentError('Use either jsonBody or fields/files, not both.');
     }
     final uri = origin.resolve(sameOriginPath);
     if (uri.origin != origin.origin) {
@@ -127,7 +140,21 @@ class AccountTransport {
     }
     if (unsafe && _csrfToken == null) await csrf();
     final generation = cookies.generation;
-    final outgoing = http.Request(method, uri)..followRedirects = false;
+    final http.BaseRequest outgoing;
+    if (multipart) {
+      // MultipartRequest sets Content-Type itself, including the boundary.
+      outgoing = http.MultipartRequest(method, uri)
+        ..fields.addAll(fields ?? const {})
+        ..files.addAll(files ?? const []);
+    } else {
+      final plain = http.Request(method, uri);
+      if (jsonBody != null) {
+        plain.headers['Content-Type'] = 'application/json';
+        plain.body = jsonEncode(jsonBody);
+      }
+      outgoing = plain;
+    }
+    outgoing.followRedirects = false;
     outgoing.headers['Accept'] = 'application/json';
     if (!kIsWeb) {
       outgoing.headers['Referer'] = uri.toString();
@@ -135,16 +162,10 @@ class AccountTransport {
       if (cookie != null) outgoing.headers['Cookie'] = cookie;
     }
     if (unsafe) outgoing.headers['X-CSRFToken'] = _csrfToken!;
-    if (jsonBody != null) {
-      outgoing.headers['Content-Type'] = 'application/json';
-      outgoing.body = jsonEncode(jsonBody);
-    }
     try {
-      final streamed = await _client
-          .send(outgoing)
-          .timeout(const Duration(seconds: 15));
+      final streamed = await _client.send(outgoing).timeout(timeout);
       final response = await http.Response.fromStream(streamed)
-          .timeout(const Duration(seconds: 15));
+          .timeout(timeout);
       if (cookies.generation != generation) {
         throw const AccountException('Sesi telah berubah. Coba lagi.');
       }

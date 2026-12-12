@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +7,8 @@ import 'package:http/testing.dart';
 import 'package:kelolakita_mobile/features/account/account_transport.dart';
 import 'package:kelolakita_mobile/features/account/session_store.dart';
 import 'package:kelolakita_mobile/features/submission/services/api_client.dart';
+
+import 'multipart_test_utils.dart';
 
 class _MemorySessionStore implements SessionStore {
   final values = <String, String>{};
@@ -64,7 +67,7 @@ void main() {
       expect(jsonDecode(capturedRequest!.body), payload);
     });
 
-    test('session POST sends Django session cookie and CSRF header', () async {
+    test('session POST sends multipart with Django session and CSRF', () async {
       http.Request? submissionRequest;
       final transport = AccountTransport(
         baseUrl: 'https://example.test',
@@ -104,7 +107,76 @@ void main() {
         contains('sessionid=session-cookie'),
       );
       expect(submissionRequest?.headers.containsKey('authorization'), isFalse);
-      expect(jsonDecode(submissionRequest!.body), {'nama_barang': 'Buku'});
+      expect(
+        submissionRequest?.headers['content-type'],
+        startsWith('multipart/form-data; boundary='),
+      );
+      expect(multipartFields(submissionRequest!), {'nama_barang': 'Buku'});
+      expect(
+        multipartParts(submissionRequest!).where((p) => p.filename != null),
+        isEmpty,
+      );
+    });
+
+    test('session POST with photo sends it as the foto file part', () async {
+      http.Request? submissionRequest;
+      final transport = AccountTransport(
+        baseUrl: 'https://example.test',
+        store: _MemorySessionStore(),
+        client: MockClient((request) async {
+          if (request.url.path == '/api/v1/accounts/csrf/') {
+            return http.Response(
+              jsonEncode({'csrf_token': 'masked-csrf'}),
+              200,
+              headers: {
+                'set-cookie': 'csrftoken=csrf-cookie; Path=/, sessionid=session-cookie; Max-Age=3600; HttpOnly; Path=/',
+              },
+            );
+          }
+          submissionRequest = request;
+          return http.Response('{}', 201);
+        }),
+      );
+      final client = ApiClient(baseUrl: 'https://example.test');
+      addTearDown(transport.close);
+      addTearDown(client.close);
+
+      final response = await client.postPenangananWithSession(
+        transport: transport,
+        data: {
+          'nama_barang': 'Meja',
+          'kategori_barang': 'Furnitur rumah',
+          'catatan_tambahan': null,
+        },
+        imageBytes: Uint8List.fromList([0xff, 0xd8, 0x00, 0x7f, 0xff, 0xd9]),
+        imageName: 'meja.jpg',
+      );
+
+      expect(response.statusCode, 201);
+      expect(submissionRequest?.headers['x-csrftoken'], 'masked-csrf');
+      expect(
+        submissionRequest?.headers['cookie'],
+        contains('sessionid=session-cookie'),
+      );
+      // Nilai null tidak dikirim: multipart tidak punya konsep null.
+      expect(multipartFields(submissionRequest!), {
+        'nama_barang': 'Meja',
+        'kategori_barang': 'Furnitur rumah',
+      });
+      final files = multipartParts(submissionRequest!)
+          .where((p) => p.filename != null)
+          .toList();
+      expect(files, hasLength(1));
+      expect(files.single.name, 'foto');
+      expect(files.single.filename, 'meja.jpg');
+      expect(latin1.encode(files.single.body), [
+        0xff,
+        0xd8,
+        0x00,
+        0x7f,
+        0xff,
+        0xd9,
+      ]);
     });
 
     test('session PATCH and DELETE address the selected submission', () async {
