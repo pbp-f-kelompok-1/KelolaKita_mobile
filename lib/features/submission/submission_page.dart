@@ -275,8 +275,9 @@ class _SubmissionPageState extends State<SubmissionPage> {
           itemName: submission.namaBarang,
           category: submission.kategoriBarang,
           conditionSummary: submission.kondisiBarang,
-          description:
-              submission.catatanTambahan ?? 'Tidak ada catatan tambahan.',
+          // Kirim catatan apa adanya: label "tidak ada catatan" hanya untuk
+          // tampilan di detail, agar tidak ikut tersimpan saat diedit.
+          description: submission.catatanTambahan ?? '',
           statusLabel: submission.kategoriPenanganan,
           isPending: submission.kategoriPenanganan.toLowerCase() == 'menunggu',
           submittedAtText: dateText,

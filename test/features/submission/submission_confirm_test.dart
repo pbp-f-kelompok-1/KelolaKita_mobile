@@ -173,6 +173,38 @@ void main() {
     });
   });
 
+  testWidgets('empty optional notes show a neutral label, not sample text', (
+    tester,
+  ) async {
+    http.Request? submissionRequest;
+    final controller = await _authenticatedController(
+      submissionStatus: 201,
+      onSubmission: (request) => submissionRequest = request,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SubmissionConfirm(
+          itemName: 'Buku',
+          category: 'Pakaian',
+          condition: 'Layak pakai',
+          description: '',
+          accountController: controller,
+        ),
+      ),
+    );
+
+    expect(find.text('Tidak ada catatan tambahan.'), findsOneWidget);
+    expect(find.textContaining('Meja kayu kokoh'), findsNothing);
+
+    await tester.tap(find.text('Kirim pengajuan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubmissionSuccess), findsOneWidget);
+    expect(multipartFields(submissionRequest!)['catatan_tambahan'], '');
+  });
+
   testWidgets('shows an error and stays on confirmation when request fails', (
     tester,
   ) async {

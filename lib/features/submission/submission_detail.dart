@@ -222,10 +222,19 @@ class _SubmissionDetailState extends State<SubmissionDetail> {
             const SizedBox(height: 18),
 
             // === Deskripsi Barang ===
+            // Catatan opsional: bila kosong tampilkan label netral. Label ini
+            // hanya tampilan; nilai `description` tetap kosong untuk form edit.
             Text(
-              description,
+              description.trim().isEmpty
+                  ? 'Tidak ada catatan tambahan.'
+                  : description,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: colors.onSurface.withValues(alpha: 0.9),
+                color: description.trim().isEmpty
+                    ? colors.onSurfaceVariant
+                    : colors.onSurface.withValues(alpha: 0.9),
+                fontStyle: description.trim().isEmpty
+                    ? FontStyle.italic
+                    : FontStyle.normal,
                 height: 1.45,
               ),
             ),
