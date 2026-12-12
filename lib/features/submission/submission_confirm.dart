@@ -243,9 +243,10 @@ class _SubmissionConfirmState extends State<SubmissionConfirm> {
     final displayCondition = widget.condition.trim().isEmpty
         ? 'Layak pakai'
         : widget.condition.trim();
-    final displayDescription = widget.description.trim().isEmpty
-        ? 'Meja kayu kokoh dengan goresan kecil. Semua bagian masih lengkap.'
-        : widget.description.trim();
+    // Catatan tambahan opsional: bila kosong, tampilkan keterangan netral,
+    // bukan contoh isi, agar ringkasan sesuai dengan data yang dikirim.
+    final description = widget.description.trim();
+    final hasDescription = description.isNotEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -366,9 +367,16 @@ class _SubmissionConfirmState extends State<SubmissionConfirm> {
 
                           // Deskripsi
                           Text(
-                            displayDescription,
+                            hasDescription
+                                ? description
+                                : 'Tidak ada catatan tambahan.',
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colors.onSurface.withValues(alpha: 0.9),
+                              color: hasDescription
+                                  ? colors.onSurface.withValues(alpha: 0.9)
+                                  : colors.onSurfaceVariant,
+                              fontStyle: hasDescription
+                                  ? FontStyle.normal
+                                  : FontStyle.italic,
                               height: 1.45,
                             ),
                           ),

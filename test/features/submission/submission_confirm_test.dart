@@ -10,6 +10,8 @@ import 'package:kelolakita_mobile/features/account/session_store.dart';
 import 'package:kelolakita_mobile/features/submission/submission_confirm.dart';
 import 'package:kelolakita_mobile/features/submission/submission_success.dart';
 
+import 'multipart_test_utils.dart';
+
 class _MemorySessionStore implements SessionStore {
   final values = <String, String>{};
 
@@ -163,12 +165,44 @@ void main() {
       contains('sessionid=session-cookie'),
     );
     expect(submissionRequest?.headers.containsKey('authorization'), isFalse);
-    expect(jsonDecode(submissionRequest!.body), {
+    expect(multipartFields(submissionRequest!), {
       'nama_barang': 'Buku',
       'kategori_barang': 'Pakaian',
       'kondisi_barang': 'Layak pakai',
       'catatan_tambahan': 'Kondisi baik',
     });
+  });
+
+  testWidgets('empty optional notes show a neutral label, not sample text', (
+    tester,
+  ) async {
+    http.Request? submissionRequest;
+    final controller = await _authenticatedController(
+      submissionStatus: 201,
+      onSubmission: (request) => submissionRequest = request,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SubmissionConfirm(
+          itemName: 'Buku',
+          category: 'Pakaian',
+          condition: 'Layak pakai',
+          description: '',
+          accountController: controller,
+        ),
+      ),
+    );
+
+    expect(find.text('Tidak ada catatan tambahan.'), findsOneWidget);
+    expect(find.textContaining('Meja kayu kokoh'), findsNothing);
+
+    await tester.tap(find.text('Kirim pengajuan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SubmissionSuccess), findsOneWidget);
+    expect(multipartFields(submissionRequest!)['catatan_tambahan'], '');
   });
 
   testWidgets('shows an error and stays on confirmation when request fails', (

@@ -106,4 +106,24 @@ void main() {
     );
     transport.close();
   });
+
+  test('JSON and multipart bodies cannot be combined', () async {
+    final transport = AccountTransport(
+      baseUrl: 'https://example.com',
+      store: MemorySessionStore(),
+      client: MockClient((_) async {
+        fail('request should not reach HTTP');
+      }),
+    );
+    await expectLater(
+      transport.request(
+        'POST',
+        '/api/v1/pengajuan/',
+        jsonBody: {'a': 'b'},
+        fields: {'a': 'b'},
+      ),
+      throwsArgumentError,
+    );
+    transport.close();
+  });
 }

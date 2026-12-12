@@ -6,8 +6,10 @@ import 'package:material_ui/material_ui.dart';
 import '../account/account_access_page.dart';
 import '../account/account_controller.dart';
 import '../account/account_page.dart';
+import '../account/account_profile.dart';
 import '../account/account_transport.dart';
 import 'submission_detail.dart';
+import 'submission_evaluation.dart';
 import 'submission_form.dart';
 import 'models/pemeriksaan.dart';
 import 'services/api_client.dart';
@@ -91,6 +93,18 @@ class _SubmissionPageState extends State<SubmissionPage> {
   }
 
   final Map<String, Future<Uint8List?>> _photoCache = {};
+
+  /// Id pengajuan yang hasil pemeriksaannya sedang disimpan.
+  String? _evaluatingId;
+
+  /// Hanya pengelola (role `manager`) yang boleh memeriksa pengajuan. Backend
+  /// tetap menolak PATCH hasil pemeriksaan dari role lain.
+  bool get _isManager {
+    final controller = widget.accountController;
+    return controller != null &&
+        controller.hasVerifiedSession &&
+        controller.profile?.role == 'manager';
+  }
 
   bool get _isRestoringSession {
     final status = widget.accountController?.authStatus;
@@ -261,8 +275,9 @@ class _SubmissionPageState extends State<SubmissionPage> {
           itemName: submission.namaBarang,
           category: submission.kategoriBarang,
           conditionSummary: submission.kondisiBarang,
-          description:
-              submission.catatanTambahan ?? 'Tidak ada catatan tambahan.',
+          // Kirim catatan apa adanya: label "tidak ada catatan" hanya untuk
+          // tampilan di detail, agar tidak ikut tersimpan saat diedit.
+          description: submission.catatanTambahan ?? '',
           statusLabel: submission.kategoriPenanganan,
           isPending: submission.kategoriPenanganan.toLowerCase() == 'menunggu',
           submittedAtText: dateText,
@@ -272,6 +287,75 @@ class _SubmissionPageState extends State<SubmissionPage> {
       ),
     );
     if (changed == true && mounted) await _refresh();
+  }
+
+  Future<void> _openEvaluation(Pemeriksaan submission) async {
+    final id = submission.id;
+    final controller = widget.accountController;
+    if (id == null || controller == null || _evaluatingId != null) return;
+
+    final sessionStatus = await SubmissionAccountService.ensureVerified(
+      context: context,
+      controller: controller,
+    );
+    if (!mounted) return;
+    if (sessionStatus != SubmissionSessionStatus.verified) {
+      if (sessionStatus != SubmissionSessionStatus.cancelled) {
+        _showMessage('Masuk sebagai pengelola untuk memeriksa pengajuan.');
+      }
+      return;
+    }
+    if (!_isManager) {
+      _showMessage('Hanya pengelola yang dapat memeriksa pengajuan.');
+      return;
+    }
+
+    final current = submission.kategoriPenanganan;
+    final result = await Navigator.push<EvaluationResult>(
+      context,
+      MaterialPageRoute<EvaluationResult>(
+        builder: (_) => SubmissionEvaluation(
+          // Pengajuan baru belum punya kategori: biarkan default formulir.
+          initialCategory: current.toLowerCase() == 'menunggu'
+              ? 'Reuse'
+              : current,
+          initialPartnerOrLocation: submission.mitraRekomendasi ?? '',
+          initialNotes: submission.rekomendasiPenanganan ?? '',
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    setState(() => _evaluatingId = id);
+    try {
+      final response = await _apiClient.patchPenangananWithSession(
+        transport: controller.api.transport,
+        id: id,
+        data: result.toJson(),
+      );
+      if (!mounted) return;
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        _showMessage('Hasil pemeriksaan "${submission.namaBarang}" disimpan.');
+        await _refresh();
+        return;
+      }
+      _showMessage(switch (response.statusCode) {
+        400 => 'Hasil pemeriksaan tidak valid. Periksa kembali isian.',
+        403 => 'Akun ini tidak memiliki izin memeriksa pengajuan.',
+        404 => 'Pengajuan tidak ditemukan.',
+        final code => 'Gagal menyimpan hasil pemeriksaan (HTTP $code).',
+      });
+    } on AccountException catch (error) {
+      if (mounted) _showMessage('Gagal menyimpan hasil pemeriksaan: $error');
+    } finally {
+      if (mounted) setState(() => _evaluatingId = null);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _openAccount() async {
@@ -459,6 +543,13 @@ class _SubmissionPageState extends State<SubmissionPage> {
                     statusColor: _statusColor(submissions[index]),
                     photoLoader: _photoLoader,
                     onTap: () => _openDetail(submissions[index]),
+                    // Tombol Periksa hanya ada untuk pengelola.
+                    onEvaluate: _isManager
+                        ? () => _openEvaluation(submissions[index])
+                        : null,
+                    evaluating:
+                        _evaluatingId != null &&
+                        _evaluatingId == submissions[index].id,
                   ),
                   if (index < submissions.length - 1)
                     const SizedBox(height: 12),
@@ -548,12 +639,18 @@ class _SubmissionItemCard extends StatelessWidget {
     required this.statusColor,
     required this.onTap,
     this.photoLoader,
+    this.onEvaluate,
+    this.evaluating = false,
   });
 
   final Pemeriksaan submission;
   final Color statusColor;
   final VoidCallback onTap;
   final Future<Uint8List?> Function(String url)? photoLoader;
+
+  /// Null bila pengguna bukan pengelola: tombol Periksa tidak ditampilkan.
+  final VoidCallback? onEvaluate;
+  final bool evaluating;
 
   @override
   Widget build(BuildContext context) {
@@ -604,6 +701,33 @@ class _SubmissionItemCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onEvaluate != null) ...[
+                const SizedBox(width: 12),
+                FilledButton(
+                  onPressed: evaluating ? null : onEvaluate,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    minimumSize: const Size(0, 40),
+                  ),
+                  child: evaluating
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.onSurface,
+                            semanticsLabel: 'Menyimpan hasil pemeriksaan',
+                          ),
+                        )
+                      : const Text(
+                          'Periksa',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                ),
+              ],
             ],
           ),
         ),

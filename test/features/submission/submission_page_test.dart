@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:kelolakita_mobile/features/submission/services/api_client.dart';
+import 'package:kelolakita_mobile/features/submission/submission_edit.dart';
 import 'package:kelolakita_mobile/features/submission/submission_page.dart';
 
 Widget _buildPage(ApiClient apiClient) {
@@ -141,6 +142,52 @@ void main() {
       expect(find.text('Furnitur rumah'), findsOneWidget);
       expect(find.text('Layak pakai'), findsOneWidget);
       expect(find.text('Ada goresan kecil.'), findsOneWidget);
+    });
+
+    testWidgets('null notes are shown as a label but edited as empty', (
+      tester,
+    ) async {
+      final apiClient = ApiClient(
+        baseUrl: 'https://example.test',
+        client: MockClient(
+          (_) async => http.Response(
+            jsonEncode([
+              {
+                'id': 'submission-123',
+                'nama_barang': 'Meja belajar',
+                'kategori_barang': 'Furnitur rumah',
+                'kondisi_barang': 'Layak pakai',
+                'catatan_tambahan': null,
+                'kategori_penanganan': 'Menunggu',
+              },
+            ]),
+            200,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(_buildPage(apiClient));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Meja belajar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tidak ada catatan tambahan.'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Edit pengajuan'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Edit pengajuan'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SubmissionEdit), findsOneWidget);
+      // Label tampilan tidak boleh masuk ke form edit lalu tersimpan.
+      final texts = tester
+          .widgetList<EditableText>(find.byType(EditableText))
+          .map((field) => field.controller.text);
+      expect(texts, contains('Meja belajar'));
+      expect(texts, isNot(contains('Tidak ada catatan tambahan.')));
     });
   });
 }
